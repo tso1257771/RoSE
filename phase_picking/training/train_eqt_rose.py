@@ -5,6 +5,12 @@ By default the model is initialised from the INSTANCE pretrained weights
 Train + dev only. Uses the split column injected by build_rose_split_index.py
 (salt "ROMPLUS-singleEQ-v1") so the train/dev partition matches RED-PAN.
 
+With --include-noise the noise windows of the train and val splits are added. Each is an
+example without a pick: the noise label is 1 everywhere (and the EQTransformer detection
+target 0). WindowAroundSample starts a window without picks at the first sample, so PhaseNet
+(6000-sample candidate window) sees the first 60 s of each 100 s noise window and
+EQTransformer any 60 s of it.
+
 EQTransformer outputs three sequence-prediction heads:
   - Detection (per-sample event probability)
   - P-pick probability
@@ -87,15 +93,18 @@ class Config:
     init_weights: str = "instance"
     # norm: "peak" matches pick-benchmark and all SeisBench pretrained weights.
     norm: str = "peak"
+    include_noise: bool = False
 
 
 def build_dataset(cfg: Config) -> tuple[sbd.WaveformDataset, sbd.WaveformDataset]:
-    # RoSE leaves the noise chunks out and returns the published "val" split as dev.
+    # RoSE returns the published "val" split as dev. The noise chunks (100 s windows without
+    # arrivals, split by event like the traces) are loaded only with --include-noise.
     data = RoSE(
         path=cfg.rose_dir,
         sampling_rate=cfg.sampling_rate,
         component_order=cfg.component_order,
         cache=cfg.cache,
+        include_noise=cfg.include_noise,
     )
     train, dev, _ = data.train_dev_test()
 
@@ -112,6 +121,10 @@ def build_dataset(cfg: Config) -> tuple[sbd.WaveformDataset, sbd.WaveformDataset
 
     logger.info("RoSE loaded: train=%d dev=%d (cache=%s smoke=%d)",
                 len(train), len(dev), cfg.cache, cfg.smoke_test)
+    if cfg.include_noise:
+        logger.info("noise windows: train=%d dev=%d",
+                    int((train.metadata.trace_category == "noise").sum()),
+                    int((dev.metadata.trace_category == "noise").sum()))
     return train, dev
 
 
@@ -275,6 +288,8 @@ def main() -> None:
     ap.add_argument("--norm", type=str, default="peak",
                     choices=["peak", "std"],
                     help="Model normalization mode (only used when init=scratch).")
+    ap.add_argument("--include-noise", action="store_true",
+                    help="Also train on the noise windows of the train split (dev: val split).")
     ap.add_argument("--detection-factor", type=float, default=1.4,
                     help="DetectionLabeller factor: labelled event box runs from "
                          "P to S + factor*(S - P). Default 1.4 (Mousavi 2020 / "
@@ -306,6 +321,7 @@ def main() -> None:
         init_weights=args.init_weights,
         norm=args.norm,
         detection_factor=args.detection_factor,
+        include_noise=args.include_noise,
     )
 
     is_distributed, rank, world_size, local_rank = setup_distributed()
@@ -440,6 +456,19 @@ def main() -> None:
     best_dev = float("inf")
     best_path = out_dir / "eqt_rose_best.pt"
     last_path = out_dir / "eqt_rose_last.pt"
+    if resume_state is not None and start_epoch > 1:
+        # Continue the run in the same --out-dir: keep the history of the earlier epochs and the
+        # best dev loss so far, and draw new shuffles and windows (the start seed would repeat
+        # those of epoch 1 onwards).
+        if (out_dir / "history.json").is_file():
+            history = [r for r in json.loads((out_dir / "history.json").read_text())
+                       if r["epoch"] < start_epoch]
+        if best_path.is_file():
+            best_dev = float(safe_torch_load(best_path, map_location="cpu").get("dev_loss", best_dev))
+        torch.manual_seed(cfg.seed + rank + 1000 * start_epoch)
+        np.random.seed(cfg.seed + rank + 1000 * start_epoch)
+        if is_main:
+            logger.info("  ↳ kept %d history rows; best dev so far %.4f", len(history), best_dev)
 
     for epoch in range(start_epoch, cfg.epochs + 1):
         if train_sampler is not None:

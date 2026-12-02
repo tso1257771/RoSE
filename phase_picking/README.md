@@ -14,7 +14,7 @@ phase_picking/
 │                   (build_rose_split_index.py · train_eqt_rose.py · train_phasenet_rose.py · cloud/)
 └── benchmark/   ── the benchmark pipeline: run_inference.py (a) + build_leaderboard.py (b)
                     + config.json + the bench_*/build_* stage scripts + data/ (pinned test indices)
-                    + the standalone tools (eval_eqt_rose.py · bench_joint_rose.py · viz_models_rose.py)
+                    + the standalone tools (bench_joint_rose.py · viz_models_rose.py)
 ```
 
 - **Use a picker** on your own data → `from rose import load_eqt_rose, ...`

@@ -1,13 +1,15 @@
 """Export the RoSE noise windows of one split in the layout bench_noise_fp.py reads.
 
-bench_noise_fp.py counts false picks on STEAD's noise set: ``metadata_noise.csv``
-(one row per trace, keyed by ``trace_name``) plus ``noise_waveforms/<trace_name>.npy``,
-one float32 array of shape (samples, 3) in E, N, Z order. This script writes the
-RoSE noise windows of one split (the ``noise{YEAR}`` chunks of dataset version 3
-or later, 100 s each) in that layout, so the same script counts false picks on
-them. A noise window has the split of its event, so the test-split windows come
-from test events and none of the RoSE-trained pickers saw them; how the windows
-were chosen is in docs/SEISBENCH_FORMAT.md ("Noise chunks").
+bench_noise_fp.py counts false picks on a noise set in the STEAD noise layout:
+``metadata_noise.csv`` (one row per trace, keyed by ``trace_name``) plus
+``noise_waveforms/<trace_name>.npy``, one float32 array of shape (samples, 3) in
+E, N, Z order. This script writes the RoSE noise windows of one split (the
+``noise{YEAR}`` chunks of dataset version 3 or later, 100 s each) in that layout.
+The RoSE benchmark counts its false positives on the test-split windows;
+run_inference.py runs this export and bench_noise_fp.py on them. A noise window
+has the split of its event, so the test-split windows come from test events and
+none of the RoSE-trained pickers saw them; how the windows were chosen is in
+docs/SEISBENCH_FORMAT.md ("Noise chunks").
 
 By default each window is cut to its middle 60 s (20-80 s): the part that all
 four screening pickers covered, and the length of the data in a STEAD noise
@@ -17,7 +19,7 @@ trace and of one RED-PAN-60s window. ``--window-s 100`` keeps whole windows.
         --out-dir rose_noise_test_60s
     python phase_picking/benchmark/bench_noise_fp.py --noise-dir rose_noise_test_60s \\
         --out-dir phase_picking/benchmark/eval/bench_noise_fp_rose
-    python phase_picking/benchmark/build_rose_noise_benchmark.py
+    python phase_picking/benchmark/build_rose_final_benchmark.py --eval-dir phase_picking/benchmark/eval
 """
 from __future__ import annotations
 

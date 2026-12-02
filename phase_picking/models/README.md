@@ -10,14 +10,14 @@ earthquakes) and on STEAD. The checkpoints live here (`eqt_rose/`,
 
 | If you want…                                            | Choose          | Has a detection head? | Window     |
 |---|---|---|---|
-| Best phase-pick F1 on the RoSE test set                 | **RED-PAN-60s**  | yes                    | 60 s |
+| Best P- and S-pick F1 on the RoSE test set, picks only  | **PhaseNet-RoSE**| no                     | 30 s |
 | Best earthquake-detection F1 / SeisBench-native PyTorch | **EQT-RoSE**     | yes                    | 60 s |
-| Smaller / faster, picks-only                            | **PhaseNet-RoSE**| no                     | 30 s |
+| Best P-pick F1 on the STEAD test set; the model that made the RoSE repicks | **RED-PAN-60s**  | yes                    | 60 s |
 
 | Model | Framework | Init / warm-start | Training data | Input | Heads | Checkpoint |
 |---|---|---|---|---|---|---|
-| **EQT-RoSE**       | PyTorch / SeisBench `EQTransformer` | INSTANCE (Italy)            | RoSE train split                     | ZNE, 6000 @ 100 Hz (60 s) | P, S, detection                | `eqt_rose/eqt_rose.pt`           (1.6 MB) |
-| **PhaseNet-RoSE**  | PyTorch / SeisBench `PhaseNet`      | INSTANCE (Italy)            | RoSE train split                     | ZNE, 3001 @ 100 Hz (30 s) | P, S, Noise                    | `phasenet_rose/phasenet_rose.pt` (1.1 MB) |
+| **EQT-RoSE**       | PyTorch / SeisBench `EQTransformer` | INSTANCE (Italy)            | RoSE train split and its noise windows | ZNE, 6000 @ 100 Hz (60 s) | P, S, detection                | `eqt_rose/eqt_rose.pt`           (1.6 MB) |
+| **PhaseNet-RoSE**  | PyTorch / SeisBench `PhaseNet`      | INSTANCE (Italy)            | RoSE train split and its noise windows | ZNE, 3001 @ 100 Hz (30 s) | P, S, Noise                    | `phasenet_rose/phasenet_rose.pt` (1.1 MB) |
 | **RED-PAN-60s**    | TensorFlow / Keras                  | published RED-PAN(60 s) ([RED-PAN-Motion](https://github.com/tso1257771/RED-PAN-Motion) `redpan_60s`) | Taiwan + STEAD + INSTANCE + Romanian (RO) events, same dev/test split as RoSE | ENZ, 6000 @ 100 Hz (60 s) | P / S / "Others" + event mask  | `redpan_tf60/train.hdf5`         (5.8 MB) |
 
 Each PyTorch checkpoint is a dict `{model: state_dict, config: {...}, epoch, dev_loss}`;
@@ -32,11 +32,21 @@ Each PyTorch checkpoint is a dict `{model: state_dict, config: {...}, epoch, dev
   ~370 K parameters.
 * **Pre-training** — `seisbench.models.EQTransformer.from_pretrained("instance")`
   (Italian INSTANCE catalogue).
-* **Fine-tuning** — RoSE training split. 30 epochs, Adam (lr 1e-4), 1–45 Hz
+* **Training data** — the RoSE training split: 157,256 earthquake traces and the
+  63,205 noise windows of the training events, each an example without a pick
+  (detection target 0). The development split (32,356 traces and 13,149 noise
+  windows) selects the checkpoint. The test split is not used.
+* **Fine-tuning** — 100 epochs, batch 64, Adam (lr 1e-4), seed 42, 1–45 Hz
   bandpass, per-channel peak normalisation (`norm="peak"`), weighted BCE per head
-  (detection 0.05 / P 0.40 / S 0.55), detection-label width factor 0.7.
-* **Checkpoint** — `eqt_rose.pt`, selected at epoch 30 (dev loss 0.016).
-* **Released** — 2026-04-30.
+  (detection 0.05 / P 0.40 / S 0.55), detection-label width factor 0.7, one GPU.
+  The run stopped after epoch 30 and was resumed from the epoch-30 checkpoint
+  for epochs 31–100 (`--resume`, which draws new shuffles and windows).
+* **Checkpoint** — `eqt_rose.pt`, selected at epoch 100 (lowest dev loss,
+  0.0113, noise windows included).
+* **Command** — `python phase_picking/training/train_eqt_rose.py --rose-dir <rose> --epochs 100
+  --batch-size 64 --lr 1e-4 --sigma 10 --seed 42 --bandpass-low 1.0 --bandpass-high 45.0
+  --detection-factor 0.7 --init-weights instance --norm peak --include-noise`
+* **Trained** — 30 November to 1 December 2026.
 
 ## PhaseNet-RoSE
 
@@ -44,10 +54,17 @@ Each PyTorch checkpoint is a dict `{model: state_dict, config: {...}, epoch, dev
   (P, S, Noise), ~270 K parameters.
 * **Pre-training** — `seisbench.models.PhaseNet.from_pretrained("instance")`
   (Italian INSTANCE catalogue).
-* **Fine-tuning** — RoSE training split. 30 epochs, Adam (lr 1e-4), per-channel
-  peak normalisation (`norm="peak"`), Gaussian label width σ = 10 samples,
-  blinding `(200, 200)` samples at inference.
-* **Checkpoint** — `phasenet_rose.pt`, selected at epoch 29 (dev loss 0.032).
+* **Training data** — as for EQT-RoSE. The 30 s window is drawn from 60 s
+  around the picks, and from the first 60 s of each 100 s noise window.
+* **Fine-tuning** — 100 epochs, batch 256, Adam (lr 1e-4), seed 42, per-channel
+  peak normalisation (`norm="peak"`), Gaussian label width σ = 10 samples, one
+  GPU, blinding `(200, 200)` samples at inference. The run stopped after epoch 30
+  and was resumed from the epoch-30 checkpoint for epochs 31–100.
+* **Checkpoint** — `phasenet_rose.pt`, selected at epoch 82 (lowest dev loss,
+  0.0239, noise windows included).
+* **Command** — `python phase_picking/training/train_phasenet_rose.py --rose-dir <rose> --epochs 100
+  --batch-size 256 --lr 1e-4 --sigma 10 --seed 42 --init-weights instance --norm peak --include-noise`
+* **Trained** — 30 November to 1 December 2026.
 
 ## RED-PAN-60s
 

@@ -4,8 +4,12 @@
 This is the inference half of the benchmark. It runs the four stage scripts
 (`bench_pickers_rose.py`, `bench_redpan_rose.py`, `bench_noise_fp.py`,
 `bench_stead_test.py`) on the RoSE and STEAD test sets, writing per-model tally
-files under `$eval_dir/`. Then run `benchmark/build_leaderboard.py` to turn
-those into the leaderboard CSVs.
+files under `$eval_dir/`. Each pool is scored with its own noise: for the RoSE
+leg, `export_rose_noise.py` first writes the middle 60 s of the RoSE test-split
+noise windows to `$eval_dir/rose_noise_test_60s/`, and `bench_noise_fp.py`
+counts the false picks on them into `$eval_dir/bench_noise_fp_rose/`; the STEAD
+leg scores the STEAD noise traces inside `bench_stead_test.py`. Then run
+`benchmark/build_leaderboard.py` to turn those into the leaderboard CSVs.
 
     python benchmark/run_inference.py                       # uses benchmark/config.json
     python benchmark/run_inference.py --num-test 200        # quick subset
@@ -13,10 +17,9 @@ those into the leaderboard CSVs.
     python benchmark/run_inference.py --rose-dir /path --stead-dir /path
     python benchmark/run_inference.py --skip-stead          # RoSE leg only
 
-Needs the RoSE dataset ($ROSE_DATA_DIR or config.rose_dir) and the STEAD test
-set ($STEAD_DIR or config.stead_dir — required even for the RoSE leg, because
-RoSE false positives are counted on dedicated STEAD-noise traces). Run with a
-Python env that has seisbench + torch + tensorflow.
+Needs the RoSE dataset with its noise chunks ($ROSE_DATA_DIR or config.rose_dir)
+for the RoSE leg, and the STEAD test set ($STEAD_DIR or config.stead_dir) for
+the STEAD leg. Run with a Python env that has seisbench + torch + tensorflow.
 
 `--jobs N` runs the per-(model, dataset) stage scripts concurrently with N
 workers, each capped at ~(cores // N) threads so they don't oversubscribe. The
@@ -33,7 +36,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _pipeline import (  # noqa: E402
-    add_common_args, ckpt_paths, load_config, py, resolve, run_parallel,
+    add_common_args, ckpt_paths, load_config, py, resolve, run, run_parallel,
     threadcap_env, thresholds_str,
 )
 
@@ -72,7 +75,7 @@ def main() -> None:
     env = threadcap_env(tpt)
 
     need_rose = not args.skip_rose
-    need_stead = (not args.skip_stead) or need_rose   # the RoSE FP convention needs STEAD noise too
+    need_stead = not args.skip_stead   # the RoSE leg uses the RoSE noise windows, not STEAD noise
     if need_rose and not cfg.get("rose_dir"):
         ap.error("rose_dir not set (config.rose_dir, $ROSE_DATA_DIR, or --rose-dir)")
     if need_stead and not cfg.get("stead_dir"):
@@ -87,6 +90,15 @@ def main() -> None:
     print(f"=== run_inference.py ===  rose={cfg['rose_dir']}  stead={cfg['stead_dir']}")
     print(f"    eval_dir={eval_dir}  num_test={n} (0=full)  thresholds={thr}")
     print(f"    jobs={jobs}  threads/task={tpt}  python={sys.executable}\n")
+
+    # ------ RoSE noise windows of the test split, for the RoSE false positives ----
+    # (the middle 60 s of each 100-s window, in the layout bench_noise_fp.py reads)
+    rose_noise_dir = eval_dir / "rose_noise_test_60s"
+    if not args.skip_rose:
+        run(py("export_rose_noise.py") + [
+            "--rose-dir", cfg["rose_dir"], "--out-dir", str(rose_noise_dir),
+            "--split", "test", "--num-windows", n,
+        ], env=env, label="export RoSE test noise windows")
 
     # ------ build the task list: (label, cmd, env) ------------------------------
     # Slowest tasks first, so a small pool picks them up immediately. The three
@@ -115,12 +127,13 @@ def main() -> None:
                 "--num-test", n, "--sweep-thresholds", thr, *bp, "--tf-threads", str(tpt),
                 # Asymmetric pick tolerance (P=0.5 s, S=1.0 s), matching Tables 2-3.
                 "--pick-tol-p", "0.5", "--pick-tol-s-phase", "1.0",
-                "--resume",
+                # Per-label pick file (RED-PAN-60s.preds.csv) for build_subset_tables.py.
+                "--dump-predictions", "--resume",
             ], env))
         redpan_tasks.append((
-            "noise-fp (9 models)",
+            "rose-noise-fp (9 models)",
             py("bench_noise_fp.py") + [
-                "--stead-dir", cfg["stead_dir"], "--out-dir", str(eval_dir / "bench_noise_fp"),
+                "--noise-dir", str(rose_noise_dir), "--out-dir", str(eval_dir / "bench_noise_fp_rose"),
                 "--num-noise", n, "--sweep-thresholds", thr, *bp,
                 "--eqt-rose-ckpt", ck["eqt_rose"], "--phasenet-rose-ckpt", ck["phasenet_rose"],
                 "--redpan-tf", ck["redpan_tf60"], "--tf-threads", str(tpt),

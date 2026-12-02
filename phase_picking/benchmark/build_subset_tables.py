@@ -10,13 +10,20 @@ bench_redpan_rose.py with --dump-predictions (each row is one
 source depth).
 
 Re-applies the same greedy-nearest match as match_picks() at a chosen
-(threshold, tolerance), so the OVERALL numbers reproduce the published
-Tables 2-3 and the manual-only / depth-stratified breakdowns are exactly
-consistent with them. Precision/F1 reuse the STEAD-noise false-positive
-counts already computed by bench_noise_fp (pick-count convention, the
-same as build_rose_final_benchmark.py). For the manual-only subset those
-counts are scaled by the subset's share of the labels, so the ratio of noise
-to labels, and with it precision, is the same as in the full table.
+(threshold, tolerance). Before anything is printed, the OVERALL true
+positives are checked against the leaderboard (sweep_comparison.csv) for
+every model and phase, and the script stops if one differs, so the
+manual-only / depth-stratified breakdowns are exactly consistent with it.
+The pick files must hold the full-precision residuals and peak values
+(bench_pickers_rose.py / bench_redpan_rose.py write them so); values rounded
+to 4 decimals let a peak just below the threshold, or a residual just
+outside the tolerance, count as a match. Precision/F1 reuse the false-positive
+counts of bench_noise_fp.py on the RoSE test noise windows
+(<eval-dir>/bench_noise_fp_rose, --noise-run to change; pick-count
+convention, the same counts as build_rose_final_benchmark.py). For the
+manual-only subset those counts are scaled by the subset's share of the
+labels, so the ratio of noise to labels, and with it precision, is the same
+as in the full table.
 
     python build_subset_tables.py                 # eval/, threshold 0.3, P 0.5 s, S 1.0 s
     python build_subset_tables.py --eval-dir /path/to/eval --threshold 0.5
@@ -27,22 +34,19 @@ from __future__ import annotations
 import argparse
 import glob
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 BENCH = Path(__file__).resolve().parent
+sys.path.insert(0, str(BENCH))
+from build_rose_final_benchmark import MODEL_TO_NOISE_KEY, load_noise_counts  # noqa: E402
 EVAL = BENCH / "eval"  # --eval-dir
 
-# Model display name -> STEAD-noise tally key (matches MODEL_TO_NOISE_KEY).
-NOISE_KEY = {
-    "EQT-RoSE": "eqt_rose", "PhaseNet-RoSE": "phasenet_rose",
-    "EQT-instance": "eqt_instance", "PhaseNet-instance": "phasenet_instance",
-    "EQT-ethz": "eqt_ethz", "PhaseNet-ethz": "phasenet_ethz",
-    "EQT-stead": "eqt_stead", "PhaseNet-stead": "phasenet_stead",
-    "RED-PAN-60s": "redpan",
-}
+NOISE_RUN = None  # --noise-run (default <eval-dir>/bench_noise_fp_rose)
+_NOISE_CACHE: dict = {}
 DISPLAY = {"RED-PAN-60s": "RED-PAN", "EQT-instance": "EQT-INSTANCE",
            "EQT-ethz": "EQT-ETHZ", "EQT-stead": "EQT-STEAD",
            "PhaseNet-instance": "PhaseNet-INSTANCE", "PhaseNet-ethz": "PhaseNet-ETHZ",
@@ -71,12 +75,54 @@ def load_preds():
 
 
 def noise_fp(model, phase, thr):
-    p = EVAL / "bench_noise_fp" / f"{NOISE_KEY.get(model, '?')}.json"
-    if not p.is_file():
-        return None
-    blk = json.loads(p.read_text()).get(str(thr), {})
-    v = blk.get(f"n_picks_{phase}")
-    return int(v) if v is not None else None
+    """False picks of one model and phase on the RoSE test noise windows at a threshold."""
+    if model not in _NOISE_CACHE:
+        _NOISE_CACHE[model] = load_noise_counts(NOISE_RUN, MODEL_TO_NOISE_KEY[model])
+    counts = _NOISE_CACHE[model]
+    if str(float(thr)) not in counts:
+        raise SystemExit(f"{model}: threshold {thr} is not in the noise run {NOISE_RUN}")
+    return int(counts[str(float(thr))][phase])
+
+
+# Tolerances of the RoSE passes in run_inference.py, at which sweep_comparison.csv was counted.
+SWEEP_TOL = {"P": 0.5, "S": 1.0}
+
+
+def check_against_sweep(df):
+    """Stop unless the pick files reproduce the leaderboard TP for every model and phase.
+
+    Checked at every threshold of the sweep with the tolerances of the RoSE passes, so it does
+    not depend on the --threshold and --tol-* chosen for the tables."""
+    rows = []
+    for sub in ("bench_rose_full_sweep", "bench_redpan_rose_full"):
+        path = EVAL / sub / "sweep_comparison.csv"
+        if path.is_file():
+            rows.append(pd.read_csv(path))
+    if not rows:
+        raise SystemExit(f"no sweep_comparison.csv under {EVAL}")
+    sweep = pd.concat(rows, ignore_index=True)
+    missing = sorted(set(sweep.model) - set(df["model"]))
+    if missing:
+        raise SystemExit(f"no pick file (<model>.preds.csv) for {', '.join(missing)}; run the RoSE "
+                         "passes with --dump-predictions")
+    sweep = sweep.set_index(["model", "phase", sweep.threshold.round(4)]).sort_index()
+    bad = []
+    for (m, phase), sub in df.groupby(["model", "phase"]):
+        for thr in sorted(set(sweep.loc[(m, phase)].index)):
+            s = stat(sub, thr, SWEEP_TOL[phase])
+            ref = sweep.loc[(m, phase, thr)]
+            if s["tp"] != int(ref.tp) or s["n"] != int(ref.tp) + int(ref.fn):
+                bad.append(f"{m} {phase} threshold {thr}: pick files TP {s['tp']} of {s['n']}, "
+                           f"leaderboard TP {int(ref.tp)} of {int(ref.tp) + int(ref.fn)}")
+    if bad:
+        raise SystemExit(
+            "The pick files do not reproduce the leaderboard. Causes: pick files with rounded values "
+            "(written by an older bench_pickers_rose.py / bench_redpan_rose.py), a RED-PAN pick file "
+            "from a pass resumed from its partial file (it lacks the traces before the restart; run "
+            "that pass again without the partial file), or RoSE passes run with tolerances other "
+            "than P 0.5 s / S 1.0 s.\n  " + "\n  ".join(bad))
+    print(f"  pick files reproduce the leaderboard TP for {df.groupby(['model', 'phase']).ngroups} "
+          f"model and phase pairs at the {sweep.index.get_level_values(2).nunique()} sweep thresholds")
 
 
 def stat(sub, thr, tol, model=None, phase=None, with_fp=False, fp_scale=1.0):
@@ -105,12 +151,15 @@ def order_models(models):
 
 
 def main():
-    global EVAL
+    global EVAL, NOISE_RUN
     ap = argparse.ArgumentParser()
     ap.add_argument("--eval-dir", default=str(EVAL),
                     help="Stage (a) output directory: bench_rose_full_sweep/ and "
-                         "bench_redpan_rose_full/ with the *.preds.csv pick files, "
-                         "and bench_noise_fp/.")
+                         "bench_redpan_rose_full/ with the *.preds.csv pick files "
+                         "and sweep_comparison.csv, and bench_noise_fp_rose/.")
+    ap.add_argument("--noise-run", default=None,
+                    help="bench_noise_fp.py output on the RoSE test noise windows "
+                         "(default: <eval-dir>/bench_noise_fp_rose)")
     ap.add_argument("--threshold", type=float, default=0.3)
     ap.add_argument("--tol-p", type=float, default=0.5)
     ap.add_argument("--tol-s", type=float, default=1.0,
@@ -122,9 +171,11 @@ def main():
                          "--threshold) to this CSV.")
     args = ap.parse_args()
     EVAL = Path(args.eval_dir)
+    NOISE_RUN = Path(args.noise_run) if args.noise_run else EVAL / "bench_noise_fp_rose"
     thr, tol_p, tol_s = args.threshold, args.tol_p, args.tol_s
     TOL = {"P": tol_p, "S": tol_s}
     df = load_preds()
+    check_against_sweep(df)
     models = order_models(df["model"].unique().tolist())
     def disp(m):
         return DISPLAY.get(m, m)

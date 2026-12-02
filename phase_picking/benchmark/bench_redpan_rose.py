@@ -329,9 +329,11 @@ def evaluate_redpan_sweep(
                 if phase not in true_picks:
                     continue
                 tt = true_picks[phase]
+                # Full precision: build_subset_tables.py re-applies the threshold and
+                # tolerance, and rounded values would let near-misses count as matches.
                 preds = [
-                    [round(float(p.peak_time - tt), 4),
-                     round(float(getattr(p, "peak_value", float("nan"))), 4)]
+                    [float(p.peak_time - tt),
+                     float(getattr(p, "peak_value", float("nan")))]
                     for p in all_picks
                     if str(getattr(p, "phase", "")).upper() == phase
                 ]

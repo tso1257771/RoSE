@@ -1,21 +1,21 @@
 """Count picks emitted on noise traces per (model, phase, threshold).
 
-Designed to slot into the RoSE benchmark. RoSE had no noise of its own
-when the benchmark was run, so the published tables use STEAD's 23,526
-noise traces as the "no-event" set. The RoSE noise windows (dataset
-version 3 on) can be counted the same way: export_rose_noise.py writes
-them in the STEAD noise layout, pass that folder as --noise-dir, and
-build_rose_noise_benchmark.py rescores the leaderboard with them. For
-each model we run the same SeisBench-API inference path and tally:
+Designed to slot into the RoSE benchmark, which counts the RoSE false
+positives on the noise windows of the RoSE test split (dataset version 3
+on): export_rose_noise.py writes them in the STEAD noise layout, pass that
+folder as --noise-dir (run_inference.py does both, into
+eval/bench_noise_fp_rose), and build_rose_final_benchmark.py scores the
+leaderboard with them. Any folder in that layout can be counted; the folder
+must be given, so the noise set is always chosen explicitly. For each model
+we run the same SeisBench-API inference path and tally:
     n_traces_evaluated
     n_traces_with_any_pick          (T1 false positive rate at trace level)
     total_picks_emitted_above_thr   (per-phase, per-threshold)
     mean / max picks per trace
 
-Combined with the per-event TP/FP/FN already in the RoSE bench, this
-yields:
-    augmented_precision = TP / (TP + FP_event + FP_noise)
-    proper T1 = (event/noise classification by "any pick emitted")
+Combined with the per-event TP/FN of the RoSE bench, this yields:
+    precision = TP / (TP + FP_noise)
+    T1 = (event/noise classification by "any pick emitted")
 """
 from __future__ import annotations
 
@@ -47,7 +47,6 @@ from _classify import classify  # noqa: E402  one event loop for every classify(
 
 logger = logging.getLogger("bench_noise_fp")
 
-STEAD_DEFAULT = Path(os.environ["STEAD_DIR"]) if "STEAD_DIR" in os.environ else None
 SAMPLING_RATE = 100.0
 DT = 1.0 / SAMPLING_RATE
 SYNTH_T0 = UTCDateTime("2000-01-01")
@@ -223,11 +222,10 @@ def evaluate_noise(model, model_kind, components, noise_df, wf_dir,
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--noise-dir", "--stead-dir", dest="noise_dir",
-                    default=(str(STEAD_DEFAULT) if STEAD_DEFAULT else None),
+    ap.add_argument("--noise-dir", "--stead-dir", dest="noise_dir", required=True,
                     help="folder with metadata_noise.csv + noise_waveforms/ "
-                         "(STEAD's test set, or export_rose_noise.py output); "
-                         "default $STEAD_DIR")
+                         "(export_rose_noise.py output for the RoSE benchmark, or "
+                         "another noise set in that layout)")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--num-noise", type=int, default=0,
                     help="0 = every noise trace in the folder.")
@@ -256,8 +254,6 @@ def main() -> None:
     ap.add_argument("--shard", type=int, default=0)
     ap.add_argument("--total-shards", type=int, default=1)
     args = ap.parse_args()
-    if args.noise_dir is None:
-        ap.error("--noise-dir is required (or set the STEAD_DIR environment variable)")
     if args.device.startswith("cuda"):
         # cuDNN convolutions default to TF32, which moved EQT probabilities by up to 0.05
         torch.backends.cudnn.allow_tf32 = False

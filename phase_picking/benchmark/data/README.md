@@ -20,7 +20,7 @@ bash ../regenerate_results.sh                # or: --num-test 200 for a quick su
 
 | File | Rows | Columns | Description |
 |---|---:|---|---|
-| `rose_test_index.csv`   | 32 374  | `trace_name, source_id, split, year` | RoSE traces assigned to the **test** split. Derived from the repo-root `rose_split_index.csv` (the full deterministic train/dev/test assignment produced by `phase_picking/training/build_rose_split_index.py`, salt `ROMPLUS-singleEQ-v1`). All rows have `split == test`; `trace_name` is the SeisBench bucket key into `waveforms*.hdf5`. |
+| `rose_test_index.csv`   | 32 821  | `trace_name, source_id, split, year, trace_chunk` | RoSE traces of the **test** split of dataset version 6, taken from the `split` column of the released metadata (all chunks). For every trace this split equals `rose.splits.hash_split` with salt `ROMPLUS-singleEQ-v1` (the release's `val` is SeisBench's `dev`). All rows have `split == test`; `trace_name` is the SeisBench bucket key into `waveforms{trace_chunk}.hdf5`. Bucket names repeat across the chunks `{YEAR}` and `{YEAR}b`, so read `trace_name` together with `trace_chunk`. |
 | `stead_test_index.csv`  | 103 040 | `trace_name, p_sample, s_sample, p_sample_original, s_sample_original, ps_residual_sec, ps_group` | STEAD **event** test traces with P/S sample positions (in the 27 000-sample, 100 Hz, ENZ window used by `phase_picking/benchmark/bench_stead_test.py`). |
 | `stead_noise_index.csv` | 23 526  | `trace_name` | STEAD **noise** test traces — the real-negative pool for trace-level event-vs-noise (T1) metrics. |
 
@@ -29,19 +29,18 @@ and reproducible; only the waveform arrays themselves need to be fetched.
 
 ## RoSE waveforms
 
-* **Format**: SeisBench `WaveformDataset` — yearly `waveforms{YEAR}.hdf5` +
-  `metadata{YEAR}.csv` and a `chunks` list (channels Z, N, E at 100 Hz). The
+* **Format**: SeisBench `WaveformDataset` — `waveforms{CHUNK}.hdf5` +
+  `metadata{CHUNK}.csv` for the chunks `{YEAR}` and `{YEAR}b`, and a `chunks`
+  list (channels Z, N, E at 100 Hz). The
   test-split earthquake traces are 90–178 s long (median 128 s; one trace of
   45 s), with the P arrival about 30 s after the start, so RED-PAN-60s runs on
-  them in sliding windows. Dataset version 3 adds 100-s noise windows in
+  them in sliding windows. The 100-s noise windows are in the
   `noise{YEAR}` chunks; `../export_rose_noise.py` writes the test-split ones in
   the STEAD noise layout below.
 * **Source**: published RoSE bundle (TRANSFORM² consortium release / Zenodo).
-* **Build the split column yourself**: after downloading, run
-  `python phase_picking/training/build_rose_split_index.py --rose-dir /path/to/rose`. It
-  writes the `split` column into each `metadata{YEAR}.csv` (read directly by
-  `WaveformDataset.train_dev_test()`) and re-emits `rose_split_index.csv` /
-  `rose_split_index.json`. Re-running with the same salt is idempotent.
+* **Split column**: the released `metadata{CHUNK}.csv` carry the `split`
+  column (`train` / `val` / `test`); `rose.dataset.RoSE.dev()` and
+  `train_dev_test()` read `val` as SeisBench's `dev`. Nothing needs to be built.
 * Then `export ROSE_DATA_DIR=/path/to/rose` and pass `--rose-dir "$ROSE_DATA_DIR"`.
 
 ## STEAD waveforms
@@ -69,10 +68,10 @@ and reproducible; only the waveform arrays themselves need to be fetched.
 
 | Dataset | Traces | Waveform disk | Index file (here) |
 |---|---:|---:|---|
-| RoSE test    |  32 374 | ~13 GB | `rose_test_index.csv` (1.5 MB) |
+| RoSE test    |  32 821 | 38.0 GB (all earthquake chunks; the test traces are in every chunk) | `rose_test_index.csv` (1.7 MB) |
 | STEAD events | 103 040 | ~30 GB | `stead_test_index.csv` (5.4 MB) |
 | STEAD noise  |  23 526 |  ~6 GB | `stead_noise_index.csv` (0.6 MB) |
-| **Total**    | **158 940** | **~49 GB** | |
+| **Total**    | **159 387** | **~74 GB** | |
 
 If disk is tight, run a subset with `--num-test N` (caps each pool at `N`
 traces — for the RoSE pool it draws a random sample; for the STEAD pools it
