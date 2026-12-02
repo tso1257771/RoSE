@@ -142,8 +142,8 @@ copy_tables() {
         fi
     done
     # The published USGS table holds the USGS values only. The catalog's origin
-    # time, location, depth and ML stay out while the redistribution rights are
-    # reviewed (magnitudes/README.md).
+    # time, location, depth and ML stay out while the data record's files are
+    # restricted (magnitudes/README.md).
     if [[ -f "$dst/usgs_cross_validation.csv" ]]; then
         python - "$dst/usgs_cross_validation.csv" <<'EOF'
 import sys

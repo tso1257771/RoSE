@@ -3,7 +3,7 @@
 This folder makes the relocated catalogue of RoSE from the data record. Every event is located with
 ADLoc and station terms on a 1-D velocity model. The located events are then relocated with hypoDD. The
 steps use [QuakeConsensus](https://github.com/tso1257771/QuakeConsensus) (`quakeconsensus.pipeline`)
-unchanged, as a library.
+unchanged, as a library. QuakeConsensus is not public yet, so the steps cannot be rerun elsewhere until it is.
 
 ## Outputs
 
