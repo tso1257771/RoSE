@@ -13,17 +13,96 @@
 
 ## Source tables
 
-`convert_all` requires an event table and a phase pick table. These tables are
+`convert_all` reads an event table. The phase pick table is an input of the build that writes the
+intermediate files, whose station attributes carry the picks to `convert_all`. These tables are
 not part of this repository or its GitHub releases. They are in the RoSE
 data record on Zenodo, whose files are restricted until the RoSE data paper is
 accepted. Until then, users must provide local copies that they are authorized
 to use. The published ROMPLUS 984--2022 release covers event
 catalog fields. It does not include phase picks, waveforms, or response files.
 
-By default, the code looks for the local files
-`data/Enhanced_ROMPLUS_catalog.csv` and
-`data/Enhanced_ROMPLUS_picks.csv`. Use `--catalog-csv` to give another event
+By default, the converter looks for the local file
+`data/Enhanced_ROMPLUS_catalog.csv`. Use `--catalog-csv` to give another event
 table path.
+
+## Pick table
+
+`Enhanced_ROMPLUS_picks.csv` has one row per event, stream and phase
+(version 6).
+
+| Column | Description |
+|---|---|
+| `event_index` | Event, as in the catalog |
+| `station_id` | Stream `NET.STA.LOC.BAND` the pick was made on. The dataset has a trace of the pick only where the metadata list that event and stream |
+| `station` | Station code of the pick, the STA of `station_id` (version 6; versions 1 to 5 also held picks of another station code on a few streams) |
+| `phase_hint` | `p` or `s` |
+| `manual_arrival` | Analyst arrival time (NIEP bulletin), UTC |
+| `theo_arrival` | Origin time plus the travel time from the given hypocenter (version 6: tables of the 1D relocation model, no station terms); empty where `TRes` is empty |
+| `back_azimuth`, `epi_dist`, `hyp_dist` | Station to source azimuth (degrees), epicentral and hypocentral distance (km); `hyp_dist` uses depth plus station elevation |
+| `final_arrival` | Released arrival: the RED-PAN-60s repick or the analyst time (rule in SEISBENCH_FORMAT.md, *Version 6*), UTC |
+| `TRes` | `final_arrival - theo_arrival` (s); empty at stations outside the relocation |
+| `station_term` | Version 6: ADLoc station term (s) of the site and phase; `TRes - station_term` is the residual with the term |
+| `final_snr` | SNR of `final_arrival`, a linear RMS amplitude ratio (5 s after over 5 s before); empty in 3 rows of version 6, repicks before the start of their record |
+| `pick_source` | `manual` or `repick` (RED-PAN-60s) |
+
+## Channel epoch list
+
+`rose_channel_epochs.csv` (version 6) has one row for each of the 1,600
+channel epochs of the station files that hold the start of an earthquake trace
+or noise window (225 stations).
+
+| Column | Description |
+|---|---|
+| `network`, `station`, `location`, `channel` | Codes of the channel, as in the station file. `channel` has the component letter; `location` is empty in every row |
+| `start_time`, `end_time` | Start and end of the channel epoch, UTC; `end_time` is empty for an open epoch |
+| `sample_rate`, `sensor` | Sample rate and sensor description of the station file |
+| `input_unit`, `sensitivity`, `sensitivity_frequency_hz` | Input unit (`M/S` or `M/S**2`), instrument sensitivity (counts per input unit) and its frequency; empty where the file gives none |
+| `response` | `stages` (response stages present), `sensitivity_only` or `none` |
+| `stages_from` | Where the stages come from, and whether from the same epoch or a longer one that holds it |
+| `stages_over_sensitivity` | Response of the stages at the sensitivity frequency, divided by the sensitivity |
+| `earthquake_components`, `earthquake_components_without_sensitivity` | Components of earthquake traces on this epoch with a sensitivity in the metadata, and without one |
+| `noise_components`, `noise_components_without_sensitivity` | The same for the noise windows |
+| `flag` | See below |
+
+| `flag` | Channel epochs | Meaning |
+|---|---|---|
+| `ok` | 1,474 | The metadata use the sensitivity, and the response stages are present |
+| `sensitivity_only` | 69 | The metadata use the sensitivity; no source gives response stages (22 streams at 20 RO stations) |
+| `not_used` | 36 | The station file has a sensitivity, the metadata give none |
+| `stage_gain_differs` | 9 | The stages give more than 1 % more or less than the sensitivity (RO.TLCR, HU.MORH, HU.TRPA) |
+| `response_removed` | 6 | RO.BURAR BH from 2017-10-05: the response is left out of the station file (see SEISBENCH_FORMAT.md, *Version 6*) |
+| `partly_used` | 3 | The metadata give no sensitivity for some rows of the epoch (MN.VTS) |
+| `sensitivity_replaced` | 3 | RO.NEHR HH: sensitivity and stages of the operator's earlier inventories (see SEISBENCH_FORMAT.md, *Version 6*) |
+
+## Trace flag list
+
+`rose_trace_flags.csv` (version 6) lists the traces and noise windows with a
+faulty component: 11,960 rows for 11,698 traces and noise windows. A trace
+with two flags has two rows. Join it to the metadata on `trace_name_original`.
+The flags are computed from the released waveforms (100 samples per second,
+counts).
+
+| Column | Description |
+|---|---|
+| `trace_name_original` | Name of the trace or noise window, as in the metadata |
+| `trace_chunk`, `trace_category`, `split` | As in the metadata |
+| `station_network_code`, `station_code`, `station_location_code`, `station_channel` | Stream of the trace, as in the metadata |
+| `flag` | See below |
+| `components` | Letters Z, N, E separated by commas: the components with the fault. For `near_dead` the low components (the fault can be in another one); for `duplicate` each item is a pair (`ZN`, `ZE`, `NE`) |
+| `note` | The measured values behind the flag |
+
+| `flag` | Rows | Definition |
+|---|---|---|
+| `constant` | 3,768 | A component with one value over the whole trace |
+| `duplicate` | 1,440 | Two components, neither constant, whose first differences have a correlation coefficient of 0.99 or more in size and a rank correlation coefficient of 0.5 or more in size; a negative coefficient is an inverted copy |
+| `near_dead` | 6,596 | A component, not constant, whose median absolute first difference is below 10 % of the larger median of the other two components, and whose mean absolute first difference is below 10 % of their larger mean |
+| `flat_5s` | 153 | A component, not constant, with 500 or more identical samples in a row (5 s) |
+| `huge_value` | 3 | A component with a value above 2**31 in size |
+
+Both measures of `duplicate` and `near_dead` vary without a gap, so each
+threshold is a choice, and a trace just outside one is not listed; `note`
+gives the measured values for a stricter or looser cut. `near_dead` marks the
+trace, not the faulty component: use the list to leave out whole traces.
 
 ## Hierarchy
 
@@ -55,7 +134,7 @@ catalog SAC archive.
 | `time` | str | Catalog origin time of the solution named in `source` |
 | `event_time_utc` | str | Same, kept as ISO string |
 | `latitude`, `longitude`, `depth` | float | Hypocenter (deg, deg, km) |
-| `ML_ROMPLUS`, `Mw_ROMPLUS` | float | ML and Mw of the ROMPLUS catalog. Version 5 takes them from the ROMPLUS file of 2026-08-24 (18,295 events). Not used to calibrate the measured magnitudes below |
+| `ML_ROMPLUS`, `Mw_ROMPLUS` | float | ML and Mw of the ROMPLUS catalog. Versions 5 and 6 take them from the ROMPLUS file of 2026-08-24 (18,295 events). Not used to calibrate the measured magnitudes below |
 | `ML_NIEP`, `Mw_NIEP` | float | Version 5 and later: ML of the NIEP analyst bulletin (19,076 events) and Mw of the NIEP FDSN event service (118 events) |
 | `Mw` | float | Moment magnitude from S-wave spectral inversion (SourceSpec 1.8). 19,188 events |
 | `Mw_sigma` | float | Combined station-scatter and systematic uncertainty (1 sigma) |
@@ -65,18 +144,19 @@ catalog SAC archive.
 | `ML` | float | Local magnitude from Wood-Anderson amplitudes with per-station corrections. 18,361 events |
 | `ML_nstations` | int (float64 when empty) | Stations used (minimum 3) |
 | `ML_warning` | int (float64 when empty) | `0` normal, `1` amplitude quality warning (33 events) |
-| `source` | str | Hypocenter solution: `hypoDD_3D`, `SSST`, `ROMPLUS` |
+| `source` | str | Hypocenter solution. Versions 1 to 5: `hypoDD_3D`, `SSST`, `ROMPLUS`. Version 6: `hypoDD`, `ADLoc`, `ROMPLUS` (relocation on the 1D model of Koulakov et al. 2010; see SEISBENCH_FORMAT.md, *Version 6*) |
 | `raw_time`, `raw_lat`, `raw_lon`, `raw_depth` | str/float | Original ROMPLUS solution |
-| `Nsta`, `Npha` | int | Stations / phases used by the relocation |
+| `raw_depth_fixed` | int | Version 6: 1 when the NIEP bulletin gives the depth with error 0.0 (depth fixed by the analyst), else 0 |
+| `Nsta`, `Npha` | int | Versions 1 to 5: stations / phases used by the relocation. Version 6: the number of station codes with a pick row of the event, and the number of its pick rows (all rows of the pick table, including those without a residual) |
 | `gap` | float | Azimuthal gap in degrees |
-| `TRes_MAE`, `TRes_MAD` | float | Travel-time residual statistics (s) |
+| `TRes_MAE`, `TRes_MAD` | float | Travel-time residual statistics (s). Version 6: mean and median of \|TRes\| over the event's picks with a residual (the second is not a median absolute deviation) |
 | `year` | int | Convenience |
 
 `Mw` to `ML_warning` are the magnitudes measured for this dataset. They are in
 data versions 2 to 4 only, and the converter writes the matching metadata
 columns only when the event table has them.
 
-**Which magnitude to use.** Data version 5 has only the bulletin magnitudes.
+**Which magnitude to use.** Data versions 5 and 6 have only the bulletin magnitudes.
 Its preferred magnitude is the ROMPLUS ML, or the NIEP ML where ROMPLUS gives
 none. The NIEP ML equals the ROMPLUS ML in 17,224 of the 18,218 events that
 have both, and differs by more than 0.1 in 91. The two Mw columns differ: in

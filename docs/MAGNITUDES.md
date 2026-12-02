@@ -1,7 +1,7 @@
 # Magnitude fields produced for the RoSE event table
 
-Data version 5 does not contain the measured magnitudes described here. Its
-event table has only the ROMPLUS and NIEP bulletin magnitudes; see
+Data versions 5 and 6 do not contain the measured magnitudes described here. Their
+event tables have only the ROMPLUS and NIEP bulletin magnitudes; see
 [Bulletin columns](#bulletin-columns). This page describes the Mw and ML of
 data versions 2 to 4, with the numbers of version 4, and the scales that
 `rose.magnitudes` and `magnitudes/calibration/` implement.
@@ -68,10 +68,10 @@ exists for.
 events have neither, and the two are equal in 932 rows. Neither column enters
 `Mw` or `ML`.
 
-Version 5 takes `ML_ROMPLUS` and `Mw_ROMPLUS` from the ROMPLUS file of
-2026-08-24 (18,295 of 19,230 events) and adds `ML_NIEP`, the ML of the NIEP
+Versions 5 and 6 take `ML_ROMPLUS` and `Mw_ROMPLUS` from the ROMPLUS file of
+2026-08-24 (18,295 of 19,230 events) and add `ML_NIEP`, the ML of the NIEP
 analyst bulletin (19,076 events), and `Mw_NIEP`, the Mw of the NIEP FDSN event
-service (118 events). Its preferred magnitude `source_magnitude` is the ROMPLUS
+service (118 events). Their preferred magnitude `source_magnitude` is the ROMPLUS
 ML, or the NIEP ML for the 858 events that ROMPLUS does not list. 77 events
 have no magnitude. The NIEP ML equals the ROMPLUS ML in 17,224 of the 18,218
 events that have both. In the 118 events with both Mw, NIEP Mw and ROMPLUS Mw

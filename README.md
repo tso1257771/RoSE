@@ -10,8 +10,8 @@
 
 This repository contains software for the **RoSE Romanian seismic dataset**
 (2014–2024) in [SeisBench](https://github.com/seisbench/seisbench) format. The
-dataset has about 19,230 events and 416,000 picks in yearly waveform chunks
-with per-trace metadata, plus 89,693 noise windows of 100 s from the same
+dataset has 19,230 events and 429,913 picks in yearly waveform chunks
+with per-trace metadata, plus 89,670 noise windows of 100 s from the same
 stations in chunks `noise{YEAR}` (dataset version 3 and later; see
 [`docs/SEISBENCH_FORMAT.md`](docs/SEISBENCH_FORMAT.md#noise-chunks)). Event
 parameters through 2022 come from the published
@@ -44,6 +44,7 @@ produces them (`phase_picking/benchmark/`).
 | **Pick which magnitude to use**                    | [`docs/MAGNITUDES.md`](docs/MAGNITUDES.md) |
 | Apply the released magnitude scale to another earthquake | `rose.magnitudes` — see [`magnitudes/README.md`](magnitudes/README.md) |
 | Reproduce the magnitude calibration tables         | `ROMANIA_ROOT=… bash magnitudes/regenerate_magnitudes.sh` (needs the driver inputs, which are not published; see [`magnitudes/README.md`](magnitudes/README.md#rerunning-the-drivers)) |
+| Reproduce the relocated catalogue (ADLoc, station terms, hypoDD) | `bash relocation/run_all.sh` — see [`relocation/README.md`](relocation/README.md) (needs the data record and QuakeConsensus) |
 | Deposit or update the Zenodo records                | [`docs/ZENODO.md`](docs/ZENODO.md) |
 | Load RoSE weights via `seisbench.models.X.from_pretrained("rose")` | [`seisbench_compat/README.md`](seisbench_compat/README.md) — converter + smoke test + the upstream-submission procedure |
 
@@ -181,25 +182,25 @@ everyone.
 
 ## Benchmark headlines
 
-Threshold 0.30, on the RoSE (Romanian local-earthquake; dataset version 4, whose waveforms and splits version 5 keeps) and STEAD test sets.
+Threshold 0.30, on the RoSE (Romanian local-earthquake; dataset version 6) and STEAD test sets.
 Full tables — all 9 models (the 3 bundled checkpoints + off-the-shelf EQT /
-PhaseNet baselines), all 6 thresholds, onset residuals, plus the EQT-RoSE
-Münchmeyer-Section-3 numbers — are in [`results/README.md`](phase_picking/results/README.md);
+PhaseNet baselines), all 6 thresholds, onset residuals — are in
+[`results/README.md`](phase_picking/results/README.md);
 the raw CSVs are `phase_picking/results/*.csv`.
 
 | Pool  | Best phase-pick F1 (P / S)        | Best event-detection F1                  |
 |---|---|---|
-| **RoSE**  | **RED-PAN-60s** 0.829 / 0.829     | **EQT-RoSE** 0.976 (MCC 0.947)           |
-| **STEAD** | **RED-PAN-60s** 0.974 (P); **PhaseNet-stead** 0.983 (S) | **EQT-stead** 0.998; **EQT-RoSE** 0.991  |
+| **RoSE**  | **PhaseNet-RoSE** 0.831 (P); **PhaseNet-RoSE** 0.828 (S) | **EQT-RoSE** 0.997 (MCC 0.991)  |
+| **STEAD** | **RED-PAN-60s** 0.974 (P); **PhaseNet-stead** 0.983 (S) | **EQT-stead** 0.998; **EQT-RoSE** 0.990  |
 
 (Produced by `bash phase_picking/benchmark/regenerate_results.sh` →
 `phase_picking/results/*.csv`; see [`phase_picking/benchmark/README.md`](phase_picking/benchmark/README.md).)
-The RoSE false positives are counted on STEAD noise; `results/README.md`
-also counts them on RoSE noise, scores the analysts' picks alone (41% of the
-test labels are RED-PAN-60s repicks, and on the analysts' picks PhaseNet-RoSE
-and PhaseNet-stead lead), and describes the fix to RED-PAN-60s's padding of
-records longer than 60 s; its RoSE and STEAD rows come from the rerun with
-that fix.
+Each pool is scored with its own noise: the RoSE false positives are counted on
+the 13,316 noise windows of the RoSE test split, and the STEAD ones on the STEAD
+noise traces. `results/README.md` also scores the analysts' picks alone (39% of the
+P and 40% of the S test labels are RED-PAN-60s repicks, and on the analysts'
+picks PhaseNet-RoSE leads both phases), and describes how RED-PAN-60s pads
+records longer than 60 s.
 
 ---
 
@@ -212,10 +213,13 @@ Path inputs come from env vars (`ROSE_DATA_DIR`, `STEAD_DIR`; see
 ```bash
 pip install -e ".[cuda,bench]"          # or ".[cpu,bench]"; .[tf] adds TF for RED-PAN-60s
 
-# Fine-tune EQT / PhaseNet on RoSE (DDP, AMP, Adam, INSTANCE-init)
-python phase_picking/training/build_rose_split_index.py
-python phase_picking/training/train_eqt_rose.py      --epochs 30 --batch-size 64  --lr 1e-4
-python phase_picking/training/train_phasenet_rose.py --epochs 30 --batch-size 256 --lr 1e-4
+# Fine-tune EQT / PhaseNet on RoSE (DDP, AMP, Adam, INSTANCE-init); the released
+# metadata carry the split column, and --include-noise adds the noise windows
+python phase_picking/training/train_eqt_rose.py --epochs 100 --batch-size 64 --lr 1e-4 \
+    --sigma 10 --seed 42 --bandpass-low 1.0 --bandpass-high 45.0 --detection-factor 0.7 \
+    --init-weights instance --norm peak --include-noise
+python phase_picking/training/train_phasenet_rose.py --epochs 100 --batch-size 256 --lr 1e-4 \
+    --sigma 10 --seed 42 --init-weights instance --norm peak --include-noise
 
 # Reproduce the benchmark CSVs (all 9 pickers × RoSE/STEAD test sets)
 bash phase_picking/benchmark/regenerate_results.sh                # full run
@@ -225,7 +229,7 @@ bash phase_picking/benchmark/regenerate_results.sh --num-test 200 # quick subset
 Splits use `rose.splits.hash_split` (salt `ROMPLUS-singleEQ-v1`), so every
 trace of one event stays in the same split. 45 pairs of events are one
 earthquake entered twice in the bulletin, and 23 of these pairs are in
-different splits (70 test traces); they are listed in
+different splits (71 test traces); they are listed in
 [`docs/SEISBENCH_FORMAT.md`](docs/SEISBENCH_FORMAT.md#known-issues-in-the-earthquake-traces).
 PyTorch checkpoints are loaded via `rose.checkpoint_io.safe_torch_load`
 (`weights_only=True`). The RED-PAN `.hdf5` is a Keras model — verify against
@@ -259,7 +263,7 @@ The unit suite exercises the `rose` package directly (no large dataset needed):
 
 ```bash
 pip install -e ".[dev]"
-pytest tests/ -q          # 130 tests
+pytest tests/ -q          # 132 tests
 ```
 
 `tests/test_splits.py` pins the deterministic split partition bit-for-bit.
@@ -283,6 +287,7 @@ RoSE/                              # ── the RoSE software toolkit
 │   ├── calibration/               #   every coefficient of both scales, with its standard error
 │   ├── ml/                        #   local magnitude drivers + README (the method)
 │   └── mw/                        #   moment magnitude drivers + README (the method)
+├── relocation/                    # ── the relocation of the catalogue (data version 6): ADLoc, station terms, hypoDD
 ├── phase_picking/                 # ── the phase-picking extension (built on the `rose` API + SeisBench)
 │   ├── README.md
 │   ├── models/                    #   the 3 published checkpoints + SHA256SUMS + model cards
@@ -306,15 +311,15 @@ RoSE/                              # ── the RoSE software toolkit
 
 | Concern | Provenance |
 |---|---|
-| Event hypocenters | relocated: hypoDD for 18,574 events and NonLinLoc with source-specific station terms for 416; the other 240 keep the ROMPLUS (984–2022) or NIEP bulletin (2023–2024) solution, which the `raw_*` columns keep for every event |
+| Event hypocenters | dataset version 6: relocated with ADLoc and hypoDD on a 1D model ([`relocation/`](relocation/README.md)): hypoDD for 15,282 events and ADLoc for 770; the other 3,178 keep the ROMPLUS (984–2022) or NIEP bulletin (2023–2024) solution, which the `raw_*` columns keep for every event. Versions 1 to 5 had another relocation; see [`docs/SEISBENCH_FORMAT.md`](docs/SEISBENCH_FORMAT.md#version-6) |
 | Origin time | ROMPLUS 984–2022 or the current NIEP bulletin (`source_*_raw`) |
-| Magnitude | dataset version 5: ML and Mw of the ROMPLUS catalog and of NIEP, side by side. Versions 2 to 4 also have Mw and ML measured for this dataset; see [`docs/MAGNITUDES.md`](docs/MAGNITUDES.md) |
-| Analyst picks | supplied separately by Alexandru Mărmureanu for this study; not part of ROMPLUS and not distributed while permission is reviewed |
+| Magnitude | dataset versions 5 and 6: ML and Mw of the ROMPLUS catalog and of NIEP, side by side. Versions 2 to 4 also have Mw and ML measured for this dataset; see [`docs/MAGNITUDES.md`](docs/MAGNITUDES.md) |
+| Analyst picks | supplied separately by Alexandru Mărmureanu for this study; not part of ROMPLUS |
 | ML-assisted repicks | RED-PAN 60 s, searched within ±3 s (P) and ±5 s (S) of the analyst pick, or of the theoretical arrival (NonLinLoc, 3D model) when the analyst phase is missing |
 | Pick selection | higher-SNR among manual / RED-PAN; theoretical-only never used |
 | Sampling | resampled to 100 Hz on a uniform reference axis with median-pad fill. In dataset versions 1 to 3, 3,067 BH traces resampled from 20 or 50 Hz have one wrong sample at their end; version 4 repairs them; see [`docs/SEISBENCH_FORMAT.md`](docs/SEISBENCH_FORMAT.md#known-issues-in-the-earthquake-traces) for the cause and the repair |
 | Component order | **ZNE** on disk (canonical SeisBench order) |
-| Instrument response | The StationXML archive in the data record has files for **211 / 226 stations**. A full three-component response is available for 210,545 traces, 144 have a vertical response only, and 8,583 lack a full three-component response. |
+| Instrument response | Dataset version 6: the StationXML archive in the data record has a file for each of the **226 stations**. The metadata give a sensitivity for all three components of 216,966 earthquake traces, for the vertical only of 144, and for none of 5,323 (`missing_response`); `rose_channel_epochs.csv` lists the channel epochs used. |
 | Event coverage | **19 228 / 19 230** catalog events have waveforms (two excluded for missing all-three-component recordings: `2014_0001698`, `2020_0000816`). |
 
 ---
@@ -388,6 +393,4 @@ them under CC BY 4.0 at that time.
 The archived v0.1.0 and v0.3.0 code records are also restricted because their
 original source packages contained the event catalog. ROMPLUS is the source
 event catalog through 2022. It is not the source or license for the phase
-picks, waveforms, or StationXML files. Written permission should also state
-whether it covers distribution of the trained weights and numerical products
-derived from those files.
+picks, waveforms, or StationXML files.

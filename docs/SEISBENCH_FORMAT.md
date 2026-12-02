@@ -5,11 +5,16 @@ Reference for the dataset directory produced by
 
 ```
 data/rose/
-    chunks                 text file, one chunk name (year) per line
+    chunks                 text file, one chunk name per line
     metadata2014.csv       SeisBench metadata for chunk "2014"
     waveforms2014.hdf5     HDF5 with bucketed waveform arrays
+    metadata2014b.csv      version 6: traces added in chunk "2014b"
+    waveforms2014b.hdf5
     metadata2015.csv
     waveforms2015.hdf5
+    ...
+    metadatanoise2014.csv  noise windows of chunk "noise2014" (version 2 on)
+    waveformsnoise2014.hdf5
     ...
 ```
 
@@ -28,7 +33,11 @@ data/rose/
 ```
 
 Each row in `metadata{YEAR}.csv` carries `trace_name = "bucket{i}$row,:3,:N"`,
-which SeisBench uses to slice the right window out of the bucket array.
+which SeisBench uses to slice the right window out of the bucket array. A trace
+alone in its bucket (14 traces in version 6) is stored as its own dataset, and
+its `trace_name` is that dataset's name, `{source_id}_{NET.STA.LOC.BAND}`. The
+same `trace_name` occurs in several chunks; `trace_chunk` and `trace_name`
+together address one waveform, and `trace_name_original` names one trace.
 
 ## Metadata columns
 
@@ -37,7 +46,7 @@ which SeisBench uses to slice the right window out of the bucket array.
 |---|---|
 | `trace_name` | SeisBench bucket address (auto) |
 | `trace_name_original` | `{event_index}_{NET.STA.LOC.BAND}` (pre-bucket) |
-| `trace_chunk` | Chunk name, matches the chunk file: the year, or `noise{YEAR}` for a noise window |
+| `trace_chunk` | Chunk name, matches the chunk file: the year, `{YEAR}b` for the traces added in version 6, or `noise{YEAR}` for a noise window. Read it as text |
 | `trace_start_time` | UTC ISO of sample 0 |
 | `trace_sampling_rate_hz` | 100.0 |
 | `trace_dt_s` | 0.01 |
@@ -52,18 +61,24 @@ which SeisBench uses to slice the right window out of the bucket array.
 | `trace_p_arrival_sample`, `trace_s_arrival_sample` | sample index on the trace axis; empty (NaN) when there is no pick (SeisBench reads NaN as "no arrival"; dataset version 1 wrote `-1`, which its labellers read as an onset at sample 0); a negative value is a pick shortly before the trace start. 51 P picks lie 5 to 15 ms before the trace start, where the sample would be `-1`; the converter reads `-1` as no pick, so their sample is empty while their time is kept and `trace_p_in_window` is False |
 | `trace_p_arrival_time`, `trace_s_arrival_time` | UTC ISO |
 | `trace_p_status`, `trace_s_status` | `manual` or `repick` |
-| `trace_p_snr_db`, `trace_s_snr_db` | SNR of the chosen pick |
+| `trace_p_snr_db`, `trace_s_snr_db` | SNR of the chosen pick: a linear ratio of the RMS amplitudes in the 5 s after and the 5 s before the pick, not dB despite the name; empty where it could not be computed |
 | `trace_p_in_window`, `trace_s_in_window` | bool |
-| `trace_p_residual_s`, `trace_s_residual_s` | (final − theoretical) travel-time residual |
-| `trace_p_theoretical_time`, `trace_s_theoretical_time` | NLLoc theoretical arrival, UTC |
+| `trace_p_residual_s`, `trace_s_residual_s` | (final − theoretical) travel-time residual, s |
+| `trace_p_theoretical_time`, `trace_s_theoretical_time` | theoretical arrival, UTC. Versions 1 to 5: from NonLinLoc. Version 6: origin time plus the travel time on the tables of the 1D model used for the relocation, from the released hypocentre, without station terms |
 | `trace_p_manual_time`, `trace_s_manual_time` | manual catalog pick (if any), UTC |
+
+The label of a trace is the row of `Enhanced_ROMPLUS_picks.csv` with the same
+event, stream (`station_id`) and phase. In versions 1 to 5 the table also held
+picks of another station code on some streams, so a pick
+of another station code on the same stream could be the label (102 labels on 62
+traces; see *Version 6*).
 
 ### Units / instrument response
 | Column | Description |
 |---|---|
 | `trace_units` | what is stored on disk; always `"counts"` |
 | `trace_unit_physical` | derived target, `"M/S"` or `"M/S**2"` |
-| `trace_sensitivity_e`, `_n`, `_z` | per-component divisor (counts / sens → physical) |
+| `trace_sensitivity_e`, `_n`, `_z` | per-component divisor (counts / sens → physical): the instrument sensitivity of the response in the station's file of `rose_stationxml.zip`, at the start time of that component |
 | `trace_status_physical` | `ok`, `partial_response`, `missing_response` |
 | `trace_missing_response_components` | comma list of components without response |
 
@@ -91,14 +106,14 @@ it raises on missing-response traces so you can filter or skip cleanly.
 | `source_id` | `event_index` |
 | `source_origin_time` | catalog (relocated) origin time |
 | `source_latitude_deg`, `source_longitude_deg`, `source_depth_km` | hypocenter of the solution named in `source_catalog` |
-| `source_magnitude`, `source_magnitude_type` | preferred magnitude and the scale it is on. From version 5 it is the ROMPLUS ML, or the NIEP ML where ROMPLUS gives none, and the type is `ml`. Both are empty for the 77 events with neither (447 traces). In versions 2 to 4 the type is `mw` where a moment magnitude was measured, otherwise `ml`, empty if neither |
+| `source_magnitude`, `source_magnitude_type` | preferred magnitude and the scale it is on. From version 5 it is the ROMPLUS ML, or the NIEP ML where ROMPLUS gives none, and the type is `ml`. Both are empty for the 77 events with neither (447 traces in version 5, 456 in version 6). In versions 2 to 4 the type is `mw` where a moment magnitude was measured, otherwise `ml`, empty if neither |
 | `source_ml_romplus`, `source_mw_romplus` | ML and Mw of the ROMPLUS catalog. From version 5 they come from the ROMPLUS file of 2026-08-24 (18,295 events); see *Version 5* below |
 | `source_ml_niep`, `source_mw_niep` | version 5 and later: ML of the NIEP analyst bulletin (19,076 events) and Mw of the NIEP FDSN event service (118 events, 2017 to 2020) |
 | `source_magnitude_uncertainty`, `source_mw`, `source_mw_sigma`, `source_mw_quality`, `source_mw_nstations`, `source_mw_fc_hz`, `source_ml`, `source_ml_nstations`, `source_ml_warning` | versions 2 to 4 only: the moment and local magnitudes measured for this dataset and their quality fields ([`MAGNITUDES.md`](MAGNITUDES.md)). `source_magnitude_uncertainty` is `Mw_sigma` when the preferred magnitude is Mw. The integer fields are `-1` when the event has no magnitude on that scale |
-| `source_catalog` | `hypoDD_3D` / `SSST` / `ROMPLUS` |
+| `source_catalog` | which hypocenter is given. Versions 1 to 5: `hypoDD_3D` / `SSST` / `ROMPLUS`. Version 6: `hypoDD` / `ADLoc` / `ROMPLUS` (see *Version 6*) |
 | `source_gap_deg` | azimuthal gap |
-| `source_tres_mae_s`, `source_tres_mad_s` | travel-time residual statistics |
-| `source_nsta`, `source_npha` | stations / phases used |
+| `source_tres_mae_s`, `source_tres_mad_s` | travel-time residual statistics. Version 6: the mean and the median of \|TRes\| over the event's picks that have a residual (the second is not a median absolute deviation, despite the name) |
+| `source_nsta`, `source_npha` | stations / phases used. Version 6: the distinct station codes with a pick row of the event, and its pick rows |
 | `source_origin_time_raw` | original (pre-relocation) ROMPLUS time |
 | `source_latitude_raw_deg`, `source_longitude_raw_deg`, `source_depth_raw_km` | pre-relocation hypocenter |
 
@@ -118,13 +133,18 @@ dataset. From dataset version 2 on there are also noise chunks (`noise2014` …
 `noise2024`); `RoSE(path)` leaves them out, `RoSE(path, include_noise=True)`
 loads both classes, and
 `RoSE(path, chunks=[f"noise{y}" for y in range(2014, 2025)])` the noise alone.
+Version 6 adds the chunks `2014b` … `2024b`, the traces added in version 6;
+`RoSE(path)` loads them with the year chunks. SeisBench sorts chunk names, so
+chunk `{year}b` follows chunk `{year}`.
 Toolkit versions before v0.4.0, and a plain `seisbench.data.WaveformDataset`,
-load every chunk; pass them `chunks=[str(y) for y in range(2014, 2025)]` to
-keep the noise out. To restrict to a subset of years:
+load every chunk; to keep the noise out, pass them
+`chunks=[f"{y}{b}" for y in range(2014, 2025) for b in ("", "b")]` for version 6,
+or `chunks=[str(y) for y in range(2014, 2025)]` for versions 1 to 5. To restrict
+to a subset of years:
 
 ```python
 data = RoSE(path)
-data.filter(data.metadata["trace_chunk"].isin(["2018", "2019", "2020"]),
+data.filter(data.metadata["trace_chunk"].astype(str).str[:4].isin(["2018", "2019", "2020"]),
             inplace=True)
 ```
 
@@ -139,7 +159,7 @@ SeisBench calls the validation split `dev`: its own
 overwrite the column, e.g. by year:
 
 ```python
-year = data.metadata["trace_chunk"].astype(str).str[-4:]   # "2023" for chunks 2023 and noise2023
+year = data.metadata["trace_chunk"].astype(str).str.extract(r"(\d{4})")[0]   # "2023" for 2023, 2023b and noise2023
 data.metadata["split"] = "train"                            # replaces the published split
 data.metadata.loc[year == "2023", "split"] = "dev"
 data.metadata.loc[year == "2024", "split"] = "test"
@@ -154,6 +174,123 @@ data.metadata.loc[year == "2024", "split"] = "test"
 * The published RoSE dataset stores **counts** only on disk; physical units
   are derivable per trace from the `trace_sensitivity_{e,n,z}` columns and
   the `trace_unit_physical` column.
+
+## Version 6
+
+Dataset version 6 has a new pick table, relocated hypocenters, the labels taken
+from them, and a revised list of traces and noise windows. The waveforms of the
+traces it shares with version 5 are the same files, and so are the splits.
+
+* **Picks.** `final_arrival` is the RED-PAN-60s repick when the repick has a
+  higher SNR than the analyst pick, or, where there is no analyst pick, when
+  the repick lies within 3 s (P) or 5 s (S) of the earlier theoretical time;
+  otherwise it is the analyst time. A repick more than 3 s (P) or 5 s (S) from
+  the analyst time is never used. The pick table has 429,913 rows (analyst
+  259,897, RED-PAN 170,016). 14,070 of the analyst rows are not in version 5,
+  which did not keep the analyst time where the repick was too far from it or
+  where the RED-PAN output had no row for the pick. No stream has a final S at
+  or before its final P (both phases of 29 such streams are left out). The
+  picks of the 21 RO.SCHL..HH records of 2022 whose Z file holds the record of
+  RO.SCHLR, 3.4 km away, are left out (42 rows). `final_snr` and
+  `trace_p_snr_db` are empty for three repicks that lie 0.05 to 0.07 s before
+  the start of their record.
+* **Relocated hypocenters.** Every event was relocated with ADLoc and hypoDD on
+  travel-time tables of the 1D model of Koulakov et al. (2010, Table 2).
+  `source` in the catalog and `source_catalog` in the metadata name the
+  hypocenter given: `hypoDD` (15,282 events), `ADLoc` (770) or `ROMPLUS`, the
+  bulletin origin (3,178). The theoretical times, residuals and path columns
+  are those of the given hypocenter; `Nsta`, `Npha`, `gap`, `TRes_MAE` and
+  `TRes_MAD` are computed from the released picks of the event at it (the 21
+  events with left-out RO.SCHL..HH picks were located with those picks). The
+  pick table has a new column `station_term` (the ADLoc station term of the
+  site and phase) and the catalog a new column `raw_depth_fixed` (1 when the
+  bulletin depth was fixed by the analyst).
+* **New traces.** 3,234 traces of event and stream pairs that have picks but
+  no trace in version 5 are in the chunks `{year}b` (`metadata{year}b.csv`,
+  `waveforms{year}b.hdf5`), cut from the same SAC files with the steps of the
+  other traces. The index of a version 5 trace shifts; join version 5 and
+  version 6 rows by `trace_name_original`.
+* **Picks of the stream's own station.** Every pick row has the station code
+  of its stream, and a label is the pick row of the trace's event, stream and
+  phase. The build had 147 more rows: picks of one station code made on the
+  record of another station (TIR on GE.TIRR, BUC and BUC1 on each other's
+  streams, SCHL on RO.SCHLR; 79 event and station pairs), because the script
+  that wrote the SAC archive matched raw files by the first letters of the
+  station code. They are left out; they had no residual and were never a
+  label. No trace has a component file that holds another station's record.
+* **Station files and responses.** `rose_stationxml.zip` holds 226 station
+  files: 193 from the build's station folder, 17 from the operators' FDSN
+  station services, and 16 from the version 5 archive (converted from a
+  SeisComP inventory). Every sensitivity in the metadata equals the
+  sensitivity of the channel epoch of its station file at the trace start.
+  The 193 files of the station folder are the operator's export at channel
+  level; their response stages were added from other StationXML of the same
+  channels (same codes, sample rate, sensitivity and input unit; the same
+  epoch, or for 153 epochs a longer one that holds it). 98.6 % of the
+  earthquake components with a sensitivity use an epoch with stages; 22
+  streams at 20 RO stations have the sensitivity only. At the sensitivity
+  frequency the stages of RO.TLCR EH give 1.0104 times the stated sensitivity,
+  and those of HU.MORH and HU.TRPA BH 1.0117 times. At RO.NEHR HH the station
+  file and the metadata have the sensitivity and stages of the operator's
+  earlier inventories (884663000.0), which the amplitudes agree with, not the
+  export's 7077310000.0. The RO.BURAR BH rows from 2017-10-05 are
+  `missing_response`: amplitudes computed with the operator's response of
+  those channel epochs read several times low, so that response is left out
+  of the station file. `rose_channel_epochs.csv` lists the 1,600 channel
+  epochs that the traces and noise windows use, with the number of components
+  on each and a flag (`ok`, `sensitivity_only`, `stage_gain_differs`,
+  `not_used`, `partly_used`, `sensitivity_replaced`, `response_removed`). The operator files are those of the
+  stations where 52 traces of the release, compared with the operators'
+  waveforms of the same times, hold the operators' own counts (CZ.VRAC, GE.TIRR, HU.AMBH, HU.BSZH, HU.LTVH, HU.MORH, HU.TRPA, KO.BCA, KO.BZK, KO.CTYL, KO.EZN, KO.KDZE, KO.KLYT, KO.KTUT, KO.PHSR, KO.SILT and MN.BLY;
+  7,864 rows). At the 16 stations whose file comes from the version 5
+  archive, a row has a sensitivity only where that file and the operator's
+  station file agree within 0.1 % on all three components (358 rows of
+  CZ.MORC, GE.APE, GE.PSZ, MN.VTS, SJ.FRGS and SJ.GRUS). 1,331 rows at these
+  33 stations are `missing_response`: SJ.BOVS and eight TU stations (878,
+  no operator file), SJ.DJES (435, other or no values in the operator's file
+  and no operator waveforms to compare), and 18 rows where the operator's file
+  has no entry for the time. II.KIV and IU.ANTO (picks only) have no file.
+* **Trace flags.** `rose_trace_flags.csv` lists the traces and noise windows
+  with a faulty component, one row per trace and flag (11,960 rows, 11,698 of
+  the 312,103 traces and noise windows; 1,384 earthquake traces and 318 noise
+  windows of the test split): `constant` (a component with one value, 3,768
+  traces, mostly RO.LELR HH N in 2023 and 2024 and BS.BLKB HH Z), `duplicate`
+  (two components almost the same or inverted, 1,440, nearly always Z and N),
+  `near_dead` (components that differ more than tenfold in their
+  sample-to-sample change; the listed ones are the low ones, 6,596),
+  `flat_5s` (identical samples for 5 s or more, 153) and `huge_value` (3).
+  Join it to the metadata on `trace_name_original` and use it to leave out
+  whole traces: in part of the `near_dead` rows the fault is in a component
+  that is not listed. [`DATASET.md`](DATASET.md#trace-flag-list) gives the
+  columns and the definitions. The list is not a full quality check.
+* **Station positions** come from `RO_station.csv`. At 13 stations they differ
+  from every StationXML epoch by more than 0.001 degree or 10 m, mostly because
+  the provider files give the elevation about ten times too large (for example
+  RO.MFTR: 980 m in the StationXML, 41 m in `RO_station.csv`). The metadata keep
+  the `RO_station.csv` values.
+* **Noise windows.** Every window meets the selection rules below with the
+  version 6 picks and traces, except in the reference P of 12 windows
+  (RO.SCHLR HN 10, RO.BUC EH 2): it was taken from one of the 147 pick rows
+  that are left out, and the rules now give a reference P that differs by
+  0.003 to 0.749 s. A window with an earthquake trace of the same
+  event and stream has the position, region, response status and
+  sensitivities of that trace; the others have those of their station and its
+  station file. There is no IU.ANTO window:
+  its horizontal channels BH1 and BH2 point to 196° and 286°.
+* **Names.** Every `trace_name_original` has the form
+  `{source_id}_{NET.STA.LOC.BAND}`.
+
+73 version 5 traces are not in version 6 (train 52, val 10, test 11): 17 have
+no label once the S-at-or-before-P streams are left out, 35 have no pick of
+their own station code (RO.SCHLR..HN 33, GE.TIRR..BH 2), and 21 are the
+RO.SCHL..HH records above. 23 version 5 noise windows are not in version 6
+(train 19, val 3, test 1): 21 do not meet the selection rules with the version
+6 picks and traces, and 2 are the IU.ANTO windows. Their samples remain in the
+HDF5 files, and no metadata row points to them. Version 6 has 222,433
+earthquake traces (train 157,256, val 32,356, test 32,821), 416,720 labels
+inside the traces (P 202,537, S 214,183; RED-PAN share 39.15 %; test P 29,899,
+test S 31,614) and 89,670 noise windows (train 63,205, val 13,149, test
+13,316).
 
 ## Known issues in the earthquake traces
 
@@ -293,40 +430,41 @@ the 211 station files made for the Mw calculation.
 when it is missing. The waveform files, the splits and all other columns are
 those of version 4.
 
-**Earthquakes entered twice (all versions).** 45 pairs of events (90 events,
-890 traces) are one earthquake listed twice in the NIEP bulletin. Every
+**Earthquakes entered twice (all versions).** 45 pairs of events (90 events;
+894 traces) are one earthquake listed twice in
+the NIEP bulletin. Every
 released pick was compared with the picks of all other events at the same
 station and phase, whatever their origin times. In each pair the two events
 have released arrivals within 1 s at two or more of the same station phases,
-and their traces on the 293 station streams they share overlap by at least
-82 %. In 35 pairs the analyst picks are the same. In the other 10 the analyst
+and their traces on the 297 station streams they share overlap
+by at least 82 %. In 35 pairs the analyst picks are the same. In the other 10 the analyst
 picks of one event are shifted by a median of 0.7 to 4.8 s, but the released
 arrivals of the two events still agree within 1 s at two or more station
 phases. The relocated origin times of the two events differ by less
 than 5 s in every pair. Because the split is set by event, 23 pairs are in
 different splits: 13 train and val, 8 train and test, and 2 val and test. They
-share 180 pairs of traces across splits, of which 70 are test traces (0.2 % of
-the 32,374). In 43 pairs only one event has ROMPLUS magnitudes. The published
+share 181 pairs of traces across splits, of which 71 are test traces (0.2 % of
+the 32,821 test traces). In 43 pairs only one event has ROMPLUS magnitudes. The published
 benchmark uses the splits as released. Users who need strictly separate splits
 can drop one event of each pair or move both events into one split.
 
-Distinct earthquakes close in time also share records. 1,649 of the 32,374
-test traces (5.1 %) overlap in time a train or val trace of another event at
-the same station. No noise window overlaps an earthquake trace of another
+Distinct earthquakes close in time also share records. 1,748 of the 32,821
+test traces (5.3 %) overlap in
+time a train or val trace of another event on the same stream. No noise window overlaps an earthquake trace of another
 split.
 
 | Event A | Event B | Analyst picks | Splits | Shared streams |
 |---|---|---|---|---|
-| `2014_0001272` | `2014_0001273` | shifted 2.5 s | **test / train** | 8 |
+| `2014_0001272` | `2014_0001273` | shifted 2.5 s | **test / train** | 9 |
 | `2015_0000224` | `2015_0000335` | shifted 2.9 s | **train / val** | 5 |
-| `2015_0001304` | `2015_0001305` | shifted 4.8 s | train | 5 |
+| `2015_0001304` | `2015_0001305` | shifted 4.8 s | train | 6 |
 | `2015_0001550` | `2015_0001551` | same | train | 14 |
 | `2015_0001692` | `2015_0001693` | same | **test / train** | 4 |
-| `2016_0000020` | `2016_0000021` | same | train | 2 |
+| `2016_0000020` | `2016_0000021` | same | train | 3 |
 | `2016_0000041` | `2016_0000042` | same | train | 3 |
 | `2016_0000055` | `2016_0000056` | same | **train / val** | 15 |
 | `2016_0000404` | `2016_0000405` | same | train | 6 |
-| `2016_0000422` | `2016_0000423` | same | train | 5 |
+| `2016_0000422` | `2016_0000423` | same | train | 6 |
 | `2016_0000531` | `2016_0000532` | same | **train / val** | 9 |
 | `2016_0000687` | `2016_0000688` | same | **val / train** | 17 |
 | `2016_0000719` | `2016_0000720` | same | **test / train** | 12 |
@@ -345,10 +483,10 @@ split.
 | `2016_0001602` | `2016_0001603` | same | **train / val** | 4 |
 | `2016_0001604` | `2016_0001605` | same | train | 3 |
 | `2016_0001725` | `2016_0001726` | same | train | 6 |
-| `2017_0000295` | `2017_0000296` | shifted 2.9 s | **train / val** | 5 |
+| `2017_0000295` | `2017_0000296` | shifted 2.9 s | **train / val** | 4 |
 | `2017_0000679` | `2017_0000681` | same | train | 4 |
 | `2017_0000694` | `2017_0000695` | same | train | 7 |
-| `2017_0000704` | `2017_0000705` | same | **val / train** | 9 |
+| `2017_0000704` | `2017_0000705` | same | **val / train** | 10 |
 | `2017_0000744` | `2017_0000745` | shifted 1.5 s | **train / test** | 5 |
 | `2017_0001159` | `2017_0001160` | same | train | 5 |
 | `2017_0001180` | `2017_0001191` | shifted 1.0 s | train | 8 |
@@ -365,7 +503,7 @@ split.
 
 "Analyst picks" is `same` when the median shift of the analyst picks between
 the two events is at most 0.5 s, and gives that median otherwise. "Shared streams" counts the station streams
-with a trace of both events.
+with a trace of both events (297 in all).
 
 ## Noise chunks
 
@@ -373,7 +511,9 @@ Dataset version 3 (10.5281/zenodo.23681945) carries 89,693 noise windows in
 the same layout, chunk names `noise2014` … `noise2024`
 (`metadatanoise{YEAR}.csv`, `waveformsnoise{YEAR}.hdf5`). Version 2 has files
 with the same names, but its noise metadata do not match its noise waveforms;
-use version 3 or later. Each window is 100 s (10,000 samples, ZNE, counts)
+use version 3 or later. Version 6 has 89,670 windows; each meets the selection rules below with the
+version 6 picks and traces, except in the reference P of 12 windows (see
+*Version 6*). Each window is 100 s (10,000 samples, ZNE, counts)
 taken from the 200 s of continuous data before the catalog P of a RoSE event
 at one of its stations. Two windows per record were candidates: `pre100` ends
 2 s before the reference P (the earlier of the repicked and the analyst P), or
@@ -394,10 +534,11 @@ station; (4) for `pre100`, a picker peak above 0.3 lay in the 30 s before it;
 window of another event at the same station or an earthquake trace of another
 event in a different split. All surviving `pre100` windows were kept, then
 `pre200` windows in increasing order of `trace_screen_record_max_score` up to
-the size budget: 55,845 `pre100` and 33,848 `pre200` windows. That score is 0
+the size budget: 55,845 `pre100` and 33,848 `pre200` windows (version 6: 55,830
+and 33,840). That score is 0
 for a record without any picker peak above 0.1, so those records came first,
-in event and station order (26,862 of the `pre200` windows); the highest kept
-score is 0.152.
+in event and station order (26,862 of the `pre200` windows; version 6: 26,855);
+the highest kept score is 0.152.
 
 The pickers see a 200 s record in windows: EQTransformer leaves the last 4 s
 of a `pre100` window and the first 5 s of a `pre200` window unscreened,
@@ -419,7 +560,10 @@ and `source_*` empty, except `source_nsta` and `source_npha`, which hold
 the same event and station (same instrument at the same time), so a noise
 window of a test event is in the test split; windows whose
 station has no earthquake trace for that event take coordinates and
-sensitivities from the StationXML archive. `trace_name_original` is
+sensitivities from the StationXML archive. In version 6 a window with an earthquake trace of the same event and stream has
+the position, region, response status and sensitivities of that trace, and the
+others have those of their station and its station file (see *Version 6*).
+`trace_name_original` is
 `{event_index}_{NET.STA.LOC.BAND}_pre100` or `_pre200`. Additional columns:
 
 | Column | Description |
@@ -429,7 +573,7 @@ sensitivities from the StationXML archive. `trace_name_original` is
 | `trace_reference_p_time` | the reference P arrival (earlier of repicked and analyst P), UTC |
 | `trace_end_to_reference_p_s` | seconds from the last sample to the reference P |
 | `trace_screen_rule`, `trace_screen_pick_threshold` | the selection rule and its score threshold (0.1) |
-| `trace_screen_record_max_score` | the highest score of the P and S peaks above 0.1 that the four pickers found more than 1 s before the end of the 200 s record; 0 when there is no such peak (55,879 windows) |
+| `trace_screen_record_max_score` | the highest score of the P and S peaks above 0.1 that the four pickers found more than 1 s before the end of the 200 s record; 0 when there is no such peak (55,879 windows; version 6: 55,867) |
 | `trace_screen_max_{p,s}_{redpan_60s,phasenetplus,eqtransformer,phasenet}` | per-picker maxima over the 200 s record |
 
 Load the noise alone with `RoSE(path, chunks=[f"noise{y}" for y in range(2014, 2025)])`,
@@ -440,17 +584,21 @@ Known issues in the noise windows of versions 3 to 5 (the same noise waveforms):
 * `station_location_code` is `0.0` instead of `00` in the two IU.ANTO windows
   `2016_0000415_IU.ANTO.00.BH_pre100` and `2022_0000708_IU.ANTO.00.BH_pre100`.
   Their horizontal channels BH1 and BH2 are stored as E and N, without a check
-  of their orientation.
+  of their orientation (they point to 196° and 286°). Version 6 has no IU.ANTO
+  window.
 * Rule (3) used only earthquake traces with a P pick. Five windows overlap, by
   8-25 s, the part after the S pick of another event's trace at the same
   station that has an S pick but no P pick; each starts 65-82 s after that S
   pick, and all five are in the train split:
   `2014_0001488_RO.CVDA..EH_pre200`, `2014_0001689_RO.ICOR..HH_pre100`,
   `2021_0000870_RO.SURR..HH_pre200`, `2023_0000194_RO.MDVR..BH_pre100` and
-  `2023_0004586_RO.DEV..HH_pre100`.
+  `2023_0004586_RO.DEV..HH_pre100`. The ICOR, SURR and MDVR windows do not meet
+  rule (3) with the version 6 picks and traces and are not in version 6; the
+  CVDA and DEV windows are.
 * `trace_status_physical` differs from the earthquake traces of the same
   station and band in 29 windows: 12 (RO.BIR, RO.BUC1, RO.ODBI and RO.TUDR, HH)
   are `missing_response` where those traces have a response, and 17 (GE.PSZ
   BH; GE.TIRR BH, HH and HN) are `ok` where those traces are
-  `missing_response`. Which is right was not checked. `station_region` is
-  empty in 345 windows.
+  `missing_response`. `station_region` is empty in 345 windows. In
+  version 6 every window with an earthquake trace of the same event and stream
+  (89,280) has that trace's status and sensitivities, and no region is empty.

@@ -143,5 +143,5 @@ class RoSE(WaveformDataset):
             "RoSE — Romanian SEismic dataset: a ROMPLUS-enhanced Romanian "
             "earthquake dataset for machine-learning and seismological "
             "applications (2014-2024). Source catalog: ROMPLUS (NIEP), "
-            "relocated with hypoDD3D and repicked with RED-PAN."
+            "relocated with hypoDD and repicked with RED-PAN."
         )
