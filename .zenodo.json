@@ -1,6 +1,6 @@
 {
   "title": "RoSE — Romanian SEismic Dataset Toolkit",
-  "description": "Python toolkit for the RoSE dataset, including three trained phase pickers (EQT-RoSE, PhaseNet-RoSE, and RED-PAN-60s), their benchmark code, and the magnitude calculation code and calibration tables. Catalog, pick, waveform, and StationXML files are not included. The related dataset record, doi:10.5281/zenodo.23153183, has its files restricted until the RoSE data paper is accepted. The authors plan to release version 4 under CC BY 4.0 at that time; versions 1 to 3 stay restricted.",
+  "description": "Python toolkit for the RoSE dataset, including three trained phase pickers (EQT-RoSE, PhaseNet-RoSE, and RED-PAN-60s), their benchmark code, the scripts that relocated the catalog, and the magnitude calculation code and calibration tables. Catalog, pick, waveform, and StationXML files are not included. The related dataset record, doi:10.5281/zenodo.23153183, has its files restricted until the RoSE data paper is accepted. The authors plan to release the current version under CC BY 4.0 at that time.",
   "upload_type": "software",
   "creators": [
     {
@@ -78,7 +78,7 @@
       "id": "10.13039/501100000780::101188365"
     }
   ],
-  "notes": "Funded by the European Union under the TRANSFORM² project, Grant Agreement No. 101188365 (HORIZON-INFRA-2024-DEV-01-01), and by the Seconds Matter project under SNSF-MAPS Grant Agreements No. IZ11Z0_230881 and F-RO-CH-2024-0263. ORCIDs are recorded only where known. Funding contact at the National Institute for Earth Physics: Elena-Florinela Manea, elena.manea@infp.ro.",
+  "notes": "This work was supported by the TRANSFORM² project, funded by the European Union under Grant Agreement No. 101188365 (HORIZON-INFRA-2024-DEV-01-01), and by the Seconds Matter project, funded under the SNSF-MAPS Grant Agreements No. IZ11Z0_230881 and F-RO-CH-2024-0263. Both grants are held at the National Institute for Earth Physics, and Elena-Florinela Manea (elena.manea@infp.ro) is the contact there for the work they fund. En-Jui Lee and Wu-Yu Liao were supported by the National Science and Technology Council, Taiwan, under Grant No. 113-2116-M-006-004-MY3. Wu-Yu Liao was supported by the Academia Sinica Postdoctoral Scholar Program under Grant No. AS-PD-1152-M07-2. ORCIDs are recorded only where known.",
   "contributors": [
     {
       "name": "Manea, Elena-Florinela",
