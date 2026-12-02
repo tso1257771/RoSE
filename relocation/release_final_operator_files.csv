@@ -1,0 +1,21 @@
+# Stations whose station file in rose_stationxml.zip is the operator's file (FDSN station services):
+# the release holds the operator's counts, by a comparison with the operator's waveforms of the same times.
+# Read by 19_release_final.py --operator-files.
+station,reason
+CZ.VRAC,release counts equal the operator's waveforms (BH; 3 traces; raw count ratio 1.0000 to 1.0000)
+GE.TIRR,"release counts equal the operator's waveforms (BH, HH, HN; 7 traces; raw count ratio 0.9908 to 1.0000)"
+HU.AMBH,release counts equal the operator's waveforms (HH; 3 traces; raw count ratio 1.0000 to 1.0000)
+HU.BSZH,release counts equal the operator's waveforms (HH; 3 traces; raw count ratio 1.0000 to 1.0000)
+HU.LTVH,release counts equal the operator's waveforms (HH; 3 traces; raw count ratio 1.0000 to 1.0000)
+HU.MORH,"release counts equal the operator's waveforms (BH, HH; 6 traces; raw count ratio 1.0000 to 1.0000)"
+HU.TRPA,release counts equal the operator's waveforms (BH; 3 traces; raw count ratio 1.0000 to 1.0000)
+KO.BCA,release counts equal the operator's waveforms (BH; 1 trace; raw count ratio 1.0000 to 1.0000)
+KO.BZK,release counts equal the operator's waveforms (BH; 3 traces; raw count ratio 1.0000 to 1.0000)
+KO.CTYL,release counts equal the operator's waveforms (HH; 3 traces; raw count ratio 1.0000 to 1.0000)
+KO.EZN,release counts equal the operator's waveforms (HH; 3 traces; raw count ratio 1.0000 to 1.0000)
+KO.KDZE,release counts equal the operator's waveforms (BH; 3 traces; raw count ratio 1.0000 to 1.0001)
+KO.KLYT,release counts equal the operator's waveforms (HH; 3 traces; raw count ratio 1.0000 to 1.0000)
+KO.KTUT,release counts equal the operator's waveforms (BH; 1 trace; raw count ratio 1.0000 to 1.0000)
+KO.PHSR,release counts equal the operator's waveforms (HH; 3 traces; raw count ratio 1.0000 to 1.0000)
+KO.SILT,release counts equal the operator's waveforms (HH; 3 traces; raw count ratio 1.0000 to 1.0000)
+MN.BLY,release counts equal the operator's waveforms (HH; 1 trace; raw count ratio 1.0000 to 1.0000)

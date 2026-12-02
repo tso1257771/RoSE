@@ -1,0 +1,6 @@
+# Python 3.12: eik_pykonal.py (03_tables.py runs it in the Python named by ROSE_PYKONAL_PYTHON).
+# PyKonal 0.4.1 is built against NumPy 2, the ADLoc environment (requirements.txt) has NumPy 1.
+# Versions of the run:
+pykonal==0.4.1
+numpy==2.5.4
+pandas==3.0.6

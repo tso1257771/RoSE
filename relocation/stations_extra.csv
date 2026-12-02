@@ -1,0 +1,9 @@
+# Coordinates of the pick stations that have no waveforms, and so no station rows, in the release
+# metadata. They enter the azimuthal gap and the pick distances (09_product.py), as in the v6 build.
+# KIV (II) and ANTO (IU) are global network stations. TIR is the code of 6 picks whose stream is
+# GE.TIRR; the v6 build took TIR at Tirana, and this file does the same so that it matches v6.
+# Elevation in m.
+station,latitude,longitude,elevation
+KIV,43.9553,42.6863,1054.0
+ANTO,39.868,32.7934,1090.0
+TIR,41.3472,19.8631,247.0

@@ -1,0 +1,8 @@
+# Noise windows removed by 19_release_final.py (--noise-remove), each with its reason
+noise_window,reason
+2016_0000415_IU.ANTO.00.BH_pre100,"source channels BH1 (azimuth 196), BH2 (azimuth 286) stored as N and E: horizontals not north and east"
+2022_0000416_RO.SCHL..HH_pre100,"fails the noise selection rules with the release picks: rule ref (other event 2022_0000416, value 0.090)"
+2022_0000416_RO.SCHL..HH_pre200,"fails the noise selection rules with the release picks: rule ref (other event 2022_0000416, value 0.090)"
+2022_0000521_RO.SCHL..HH_pre100,"fails the noise selection rules with the release picks: rule ref (other event 2022_0000521, value 0.420)"
+2022_0000612_RO.SCHL..HH_pre100,"fails the noise selection rules with the release picks: rule ref (other event 2022_0000612, value 0.057)"
+2022_0000708_IU.ANTO.00.BH_pre100,"source channels BH1 (azimuth 196), BH2 (azimuth 286) stored as N and E: horizontals not north and east"

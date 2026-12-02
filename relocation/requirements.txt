@@ -1,0 +1,14 @@
+# Python 3.11: every relocation step except the PyKonal tables (requirements-pykonal.txt).
+# QuakeConsensus: install from a clone so that scripts/build_hypodd.sh is at hand (05_build_hypodd.sh):
+#   git clone https://github.com/tso1257771/QuakeConsensus && cd QuakeConsensus
+#   git checkout 97dfdc5716d853a89d3a5a28d4a26e980e294ecf && pip install -e ".[pipeline]"
+# hypoDD also needs gfortran and gcc (the run used conda-forge gcc and gfortran 16.2.0).
+# Versions of the run:
+adloc==1.2.0
+numpy==1.26.4
+pandas==3.0.6
+scipy==1.17.1
+scikit-learn==1.7.0
+pyproj==3.7.2
+numba==0.68.1
+obspy==1.5.2

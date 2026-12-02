@@ -1,0 +1,20 @@
+# Koulakov et al. (2010), Geochem. Geophys. Geosyst. 11, Q03002, doi:10.1029/2009GC002811
+# Table 2, "P and S Velocities in the Reference 1-D Model After Optimization" (footnote: Model 5), page 8 of 24.
+# Typed from the page image of the paper on 2026-11-23 and checked against its text layer.
+depth_km,vp_kms,vs_kms
+0,5.51,3.18
+10,5.68,3.20
+20,6.18,3.63
+30,6.67,3.72
+40,7.02,3.98
+50,7.89,4.54
+60,8.29,4.76
+70,8.32,4.83
+90,8.28,4.86
+110,8.32,4.90
+130,8.38,4.88
+150,8.37,4.86
+170,8.34,4.85
+190,8.33,4.84
+210,8.32,4.83
+220,8.31,4.83
