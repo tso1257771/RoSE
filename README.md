@@ -182,7 +182,7 @@ everyone.
 
 ## Benchmark headlines
 
-Threshold 0.30, on the RoSE (Romanian local-earthquake; dataset version 6) and STEAD test sets.
+Threshold 0.30, on the RoSE (Romanian local-earthquake; dataset version 6, whose traces and labels version 7 keeps) and STEAD test sets.
 Full tables — all 9 models (the 3 bundled checkpoints + off-the-shelf EQT /
 PhaseNet baselines), all 6 thresholds, onset residuals — are in
 [`results/README.md`](phase_picking/results/README.md);
@@ -190,7 +190,7 @@ the raw CSVs are `phase_picking/results/*.csv`.
 
 | Pool  | Best phase-pick F1 (P / S)        | Best event-detection F1                  |
 |---|---|---|
-| **RoSE**  | **PhaseNet-RoSE** 0.831 (P); **PhaseNet-RoSE** 0.828 (S) | **EQT-RoSE** 0.997 (MCC 0.991)  |
+| **RoSE**  | **PhaseNet-RoSE** 0.833 (P); **PhaseNet-RoSE** 0.828 (S) | **EQT-RoSE** 0.997 (MCC 0.991)  |
 | **STEAD** | **RED-PAN-60s** 0.974 (P); **PhaseNet-stead** 0.983 (S) | **EQT-stead** 0.998; **EQT-RoSE** 0.990  |
 
 (Produced by `bash phase_picking/benchmark/regenerate_results.sh` →
@@ -287,7 +287,7 @@ RoSE/                              # ── the RoSE software toolkit
 │   ├── calibration/               #   every coefficient of both scales, with its standard error
 │   ├── ml/                        #   local magnitude drivers + README (the method)
 │   └── mw/                        #   moment magnitude drivers + README (the method)
-├── relocation/                    # ── the relocation of the catalogue (data version 6): ADLoc, station terms, hypoDD
+├── relocation/                    # ── the relocation of the catalogue (data versions 6 and 7): ADLoc, station terms, hypoDD
 ├── phase_picking/                 # ── the phase-picking extension (built on the `rose` API + SeisBench)
 │   ├── README.md
 │   ├── models/                    #   the 3 published checkpoints + SHA256SUMS + model cards
@@ -311,15 +311,15 @@ RoSE/                              # ── the RoSE software toolkit
 
 | Concern | Provenance |
 |---|---|
-| Event hypocenters | dataset version 6: relocated with ADLoc and hypoDD on a 1D model ([`relocation/`](relocation/README.md)): hypoDD for 15,282 events and ADLoc for 770; the other 3,178 keep the ROMPLUS (984–2022) or NIEP bulletin (2023–2024) solution, which the `raw_*` columns keep for every event. Versions 1 to 5 had another relocation; see [`docs/SEISBENCH_FORMAT.md`](docs/SEISBENCH_FORMAT.md#version-6) |
+| Event hypocenters | dataset versions 6 and 7: relocated with ADLoc and hypoDD on a 1D model ([`relocation/`](relocation/README.md)): hypoDD for 15,282 events and ADLoc for 770, with their location and origin time errors in version 7; the other 3,178 keep the ROMPLUS (984–2022) or NIEP bulletin (2023–2024) solution, which the `raw_*` columns keep for every event. Versions 1 to 5 had another relocation; see [`docs/SEISBENCH_FORMAT.md`](docs/SEISBENCH_FORMAT.md#version-6) |
 | Origin time | ROMPLUS 984–2022 or the current NIEP bulletin (`source_*_raw`) |
-| Magnitude | dataset versions 5 and 6: ML and Mw of the ROMPLUS catalog and of NIEP, side by side. Versions 2 to 4 also have Mw and ML measured for this dataset; see [`docs/MAGNITUDES.md`](docs/MAGNITUDES.md) |
+| Magnitude | dataset versions 5 to 7: ML and Mw of the ROMPLUS catalog and of NIEP, side by side. Versions 2 to 4 also have Mw and ML measured for this dataset; see [`docs/MAGNITUDES.md`](docs/MAGNITUDES.md) |
 | Analyst picks | supplied separately by Alexandru Mărmureanu for this study; not part of ROMPLUS |
 | ML-assisted repicks | RED-PAN 60 s, searched within ±3 s (P) and ±5 s (S) of the analyst pick, or of the theoretical arrival (NonLinLoc, 3D model) when the analyst phase is missing |
 | Pick selection | higher-SNR among manual / RED-PAN; theoretical-only never used |
 | Sampling | resampled to 100 Hz on a uniform reference axis with median-pad fill. In dataset versions 1 to 3, 3,067 BH traces resampled from 20 or 50 Hz have one wrong sample at their end; version 4 repairs them; see [`docs/SEISBENCH_FORMAT.md`](docs/SEISBENCH_FORMAT.md#known-issues-in-the-earthquake-traces) for the cause and the repair |
 | Component order | **ZNE** on disk (canonical SeisBench order) |
-| Instrument response | Dataset version 6: the StationXML archive in the data record has a file for each of the **226 stations**. The metadata give a sensitivity for all three components of 216,966 earthquake traces, for the vertical only of 144, and for none of 5,323 (`missing_response`); `rose_channel_epochs.csv` lists the channel epochs used. |
+| Instrument response | Dataset versions 6 and 7: the StationXML archive in the data record has a file for each of the **226 stations**. The metadata give a sensitivity for all three components of 216,966 earthquake traces, for the vertical only of 144, and for none of 5,323 (`missing_response`); `rose_channel_epochs.csv` lists the channel epochs used. |
 | Event coverage | **19 228 / 19 230** catalog events have waveforms (two excluded for missing all-three-component recordings: `2014_0001698`, `2020_0000816`). |
 
 ---

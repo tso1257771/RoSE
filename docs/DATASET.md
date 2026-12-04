@@ -150,6 +150,8 @@ catalog SAC archive.
 | `Nsta`, `Npha` | int | Versions 1 to 5: stations / phases used by the relocation. Version 6: the number of station codes with a pick row of the event, and the number of its pick rows (all rows of the pick table, including those without a residual) |
 | `gap` | float | Azimuthal gap in degrees |
 | `TRes_MAE`, `TRes_MAD` | float | Travel-time residual statistics (s). Version 6: mean and median of \|TRes\| over the event's picks with a residual (the second is not a median absolute deviation) |
+| `ERH_hypoDD`, `ERZ_hypoDD`, `ERT_hypoDD` | float | Version 7: horizontal and depth error (km) and origin time error (s) of the hypoDD location, one standard error (hypoDD's errors divided by 2.7955; horizontal = mean of the east and north errors). Empty unless `source` is `hypoDD` |
+| `ERH_ADLoc`, `ERZ_ADLoc`, `ERT_ADLoc` | float | Version 7: the same for the ADLoc location, standard errors of the linearized problem at the ADLoc solution. Empty unless `source` is `ADLoc`; `ERZ_ADLoc` is also empty for the event at the 198 km depth limit |
 | `year` | int | Convenience |
 
 `Mw` to `ML_warning` are the magnitudes measured for this dataset. They are in

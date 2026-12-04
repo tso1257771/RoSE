@@ -175,6 +175,35 @@ data.metadata.loc[year == "2024", "split"] = "test"
   are derivable per trace from the `trace_sensitivity_{e,n,z}` columns and
   the `trace_unit_physical` column.
 
+## Version 7
+
+Dataset version 7 (2026-12-04) adds six columns to the event table
+`Enhanced_ROMPLUS_catalog.csv`, after `Mw_NIEP`: the formal location and
+origin time errors of the relocated hypocenters, as one standard error
+(`docs/DATASET.md`, *Event attributes*). The other 20 columns are those of
+version 6 byte for byte, and the other 71 files of the record are the files of
+version 6. The metadata files, so the traces, labels and splits, do not change.
+
+* `ERH_hypoDD`, `ERZ_hypoDD`, `ERT_hypoDD` (15,282 events with `source`
+  `hypoDD`): hypoDD's errors of its LSQR solution, divided by 2.7955 because
+  hypoDD writes them at the 95 % confidence level. The horizontal error is the
+  mean of the east and north errors. hypoDD computes the origin time error but
+  does not write it; `relocation/20_hypodd_time_errors.sh` adds it to the output
+  and reruns hypoDD, which reproduces the released relocation byte for byte.
+  LSQR errors are known to be too small (Waldhauser, 2001).
+* `ERH_ADLoc`, `ERZ_ADLoc`, `ERT_ADLoc` (770 events with `source` `ADLoc`):
+  ADLoc gives no error, so these are the standard errors of the linearized
+  problem at the ADLoc solution, from the picks ADLoc used (within its 1.5 s
+  residual limit) with the station terms (`relocation/21_location_errors.py`).
+  `ERZ_ADLoc` is empty for the one event at the 198 km depth limit.
+* The 3,178 bulletin hypocenters (`source` `ROMPLUS`) have no error values.
+  Neither method's errors include the error of the velocity model.
+
+From toolkit v0.6.0 the benchmark does not score a label whose
+`trace_p_in_window` or `trace_s_in_window` is false (105 P labels of the test
+split lie 0.005 to 0.1 s before the trace start); see
+`phase_picking/results/README.md`.
+
 ## Version 6
 
 Dataset version 6 has a new pick table, relocated hypocenters, the labels taken
