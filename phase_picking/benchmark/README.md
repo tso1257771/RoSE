@@ -91,6 +91,13 @@ file (`eval/bench_redpan_rose_full/RED-PAN-60s.partial.json`) to complete it.
 | `data/` | the pinned test-set index CSVs (which traces make up each test set) |
 | `bench_joint_rose.py` | standalone: picking metrics under detector-*gated* operation vs the un-gated baseline |
 | `viz_models_rose.py` | standalone: record-section comparison plots |
+| `rescore_in_window.py` | standalone: turns the RoSE picking and analyst-only tables of a pass made before v0.6.0 into those of the v0.6.0 rule (below), from its pick files, without running the models again |
+
+**Labels outside the trace (v0.6.0).** The RoSE passes do not score a label whose `trace_p_in_window`
+or `trace_s_in_window` field is false: it lies before the start (or after the end) of the trace, so no
+model can pick it. In data version 6 these are 105 P labels of the test split, 0.005 to 0.1 s before the
+trace start. Detection still uses both labels of a trace to define the event window. Passes of earlier
+versions counted these labels as missed picks.
 
 ## RoSE noise windows
 

@@ -54,6 +54,7 @@ from rose.dataset import RoSE  # noqa: E402
 from bench_pickers_rose import (  # noqa: E402
     BenchConfig, _aggregate_summary, evaluate_trace_detections,
     match_picks, match_picks_cross_phase, parse_true_picks, trace_to_stream,
+    labels_inside_trace,
 )
 from bench_redpan_rose import make_redpan_stream  # noqa: E402
 
@@ -149,8 +150,9 @@ def evaluate_one_model(predict_fn, test_dataset, indices, cfg,
             n_failed += 1
             continue
         meta = md.iloc[int(idx)]
-        true_picks = parse_true_picks(meta)
-        if not true_picks:
+        all_labels = parse_true_picks(meta)
+        true_picks = labels_inside_trace(meta, all_labels)
+        if not all_labels:
             continue
 
         try:
@@ -189,7 +191,7 @@ def evaluate_one_model(predict_fn, test_dataset, indices, cfg,
                 accumulators[mode]["mcc_true"].append(0 if tp_ == "P" else 1)
                 accumulators[mode]["mcc_pred"].append(0 if pp_ == "P" else 1)
 
-        det_summary = evaluate_trace_detections(detections_above, true_picks)
+        det_summary = evaluate_trace_detections(detections_above, all_labels)
         if det_summary is not None:
             accumulators["raw"]["det_records"].append(det_summary)
             accumulators["gated"]["det_records"].append(det_summary)

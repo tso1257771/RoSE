@@ -56,6 +56,7 @@ from bench_pickers_rose import (  # noqa: E402
     evaluate_trace_detections,
     match_picks,
     match_picks_cross_phase,
+    labels_inside_trace,
     parse_true_picks,
     trace_to_stream,
 )
@@ -295,8 +296,9 @@ def evaluate_redpan_sweep(
             n_failed += 1
             continue
         meta = md.iloc[int(idx)]
-        true_picks = parse_true_picks(meta)
-        if not true_picks:
+        all_labels = parse_true_picks(meta)
+        true_picks = labels_inside_trace(meta, all_labels)
+        if not all_labels:
             continue
 
         # RED-PAN expects ENZ channel ordering (not ZNE).
@@ -370,7 +372,7 @@ def evaluate_redpan_sweep(
                 per_thr[thr]["mcc_true"].append(0 if true_phase == "P" else 1)
                 per_thr[thr]["mcc_pred"].append(0 if pred_phase == "P" else 1)
 
-            det_summary = evaluate_trace_detections(detections_t, true_picks)
+            det_summary = evaluate_trace_detections(detections_t, all_labels)
             if det_summary is not None:
                 per_thr[thr]["det_records"].append(det_summary)
 

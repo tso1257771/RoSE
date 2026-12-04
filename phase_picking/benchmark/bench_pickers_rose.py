@@ -147,6 +147,17 @@ def parse_true_picks(meta: pd.Series) -> dict[str, UTCDateTime]:
     return out
 
 
+def labels_inside_trace(meta: pd.Series, true_picks: dict[str, UTCDateTime]) -> dict[str, UTCDateTime]:
+    """The labels that are scored as picks: a label whose ``trace_{p,s}_in_window`` field is false lies outside
+    the trace (in RoSE, 105 test P labels 0.005 to 0.1 s before the trace start), no model can pick it, and it is
+    left out. Detection still uses both labels of the trace (``parse_true_picks``) to define the event window."""
+    out = dict(true_picks)
+    for phase, col in (("P", "trace_p_in_window"), ("S", "trace_s_in_window")):
+        if phase in out and str(meta.get(col, "")).strip().lower() == "false":
+            del out[phase]
+    return out
+
+
 def _phase_tol(tol_s, phase: str) -> float:
     """Resolve tolerance for one phase from a float (uniform) or
     a dict {"P": 0.5, "S": 1.0} (per-phase, pick-benchmark convention)."""
@@ -397,8 +408,9 @@ def evaluate_model(
             n_failed += 1
             continue
         meta = md.iloc[int(idx)]
-        true_picks = parse_true_picks(meta)
-        if not true_picks:
+        all_labels = parse_true_picks(meta)
+        true_picks = labels_inside_trace(meta, all_labels)
+        if not all_labels:
             continue
 
         stream = trace_to_stream(
@@ -434,7 +446,7 @@ def evaluate_model(
             mcc_true.append(0 if true_phase == "P" else 1)
             mcc_pred.append(0 if pred_phase == "P" else 1)
 
-        det_summary = evaluate_trace_detections(detections, true_picks)
+        det_summary = evaluate_trace_detections(detections, all_labels)
         if det_summary is not None:
             det_records.append(det_summary)
 
@@ -499,8 +511,9 @@ def evaluate_model_sweep(
             n_failed += 1
             continue
         meta = md.iloc[int(idx)]
-        true_picks = parse_true_picks(meta)
-        if not true_picks:
+        all_labels = parse_true_picks(meta)
+        true_picks = labels_inside_trace(meta, all_labels)
+        if not all_labels:
             continue
 
         stream = trace_to_stream(
@@ -568,7 +581,7 @@ def evaluate_model_sweep(
                 per_thr[thr]["mcc_true"].append(0 if true_phase == "P" else 1)
                 per_thr[thr]["mcc_pred"].append(0 if pred_phase == "P" else 1)
 
-            det_summary = evaluate_trace_detections(detections_t, true_picks)
+            det_summary = evaluate_trace_detections(detections_t, all_labels)
             if det_summary is not None:
                 per_thr[thr]["det_records"].append(det_summary)
 
