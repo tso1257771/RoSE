@@ -328,7 +328,8 @@ RoSE/                              # ── the RoSE software toolkit
 
 **Toolkit (this repository) — v0.6.0.** Cite the concept DOI
 [`10.5281/zenodo.20250669`](https://doi.org/10.5281/zenodo.20250669), which always
-resolves to the newest version, and name the version you used. The v0.5.0 record
+resolves to the newest version, and name the version you used. The v0.6.0 record
+is [`10.5281/zenodo.24810666`](https://doi.org/10.5281/zenodo.24810666), the v0.5.0 record
 is [`10.5281/zenodo.24753373`](https://doi.org/10.5281/zenodo.24753373), the v0.4.4 record
 is [`10.5281/zenodo.24269651`](https://doi.org/10.5281/zenodo.24269651), the v0.4.3 record
 is [`10.5281/zenodo.23840686`](https://doi.org/10.5281/zenodo.23840686), the v0.4.2 record

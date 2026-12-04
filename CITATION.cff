@@ -62,6 +62,9 @@ identifiers:
   - type: doi
     value: "10.5281/zenodo.24753373"
     description: "Version DOI for v0.5.0"
+  - type: doi
+    value: "10.5281/zenodo.24810666"
+    description: "Version DOI for v0.6.0"
 keywords:
   - seismology
   - phase picking
