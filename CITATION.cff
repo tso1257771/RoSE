@@ -30,8 +30,8 @@ authors:
 repository-code: "https://github.com/tso1257771/RoSE"
 url: "https://github.com/tso1257771/RoSE"
 license: MIT
-version: v0.5.0
-date-released: 2026-12-02
+version: v0.6.0
+date-released: 2026-12-04
 # Concept DOI: always resolves to the newest version. Prefer it in prose.
 doi: "10.5281/zenodo.20250669"
 identifiers:
@@ -80,7 +80,8 @@ references:
     # first whose noise metadata match the noise waveforms; version 4,
     # 10.5281/zenodo.23809729, repairs one end sample in 3,537 earthquake traces;
     # version 5, 10.5281/zenodo.24268413, gives the ROMPLUS and NIEP magnitudes;
-    # version 6, 10.5281/zenodo.24747987, has the new pick table and the relocated hypocenters
+    # version 6, 10.5281/zenodo.24747987, has the new pick table and the relocated hypocenters;
+    # version 7, 10.5281/zenodo.24810302, adds the location and origin time errors
     doi: "10.5281/zenodo.23153183"
     authors:
       - family-names: "Liao"
