@@ -1,0 +1,37 @@
+--- a/src/hypoDD/hypoDD.f
++++ b/src/hypoDD/hypoDD.f
+@@ -189,6 +189,7 @@
+ 	integer		fu0
+ 	integer		fu1
+ 	integer		fu3
++	integer		fu4
+ 	integer		i
+ 	integer		iargc
+ 	integer		ibeg
+@@ -479,6 +480,10 @@
+       open(fu0,file=fn_loc,status='unknown')
+       call freeunit(fu1)
+       open(fu1,file=fn_reloc,status='unknown')
++c RoSE: origin time error of every event, written beside mdat.reloc
++      call freeunit(fu4)
++      open(fu4,file=fn_reloc(1:trimlen(fn_reloc))//'.et',
++     & status='unknown')
+       if(trimlen(fn_stares).gt.1) then
+          call freeunit(fu3)
+          open(fu3,file=fn_stares,status='unknown')
+@@ -1298,6 +1303,7 @@
+ cfw100806     & mod(real(ev_time(i)),10000)/100,ev_mag(i),
+      & src_np(i),src_ns(i),src_nnp(i),src_nns(i),
+      & src_rmsc(i),src_rmsn(i), iclust
++         write(fu4,'(i9,1x,f14.3)') src_cusp(i),src_et(i)
+       enddo
+       call setorg(sdc0_lat,sdc0_lon,rot_3d,0)
+ 
+@@ -1317,6 +1323,7 @@
+       close(fu0)
+       if(trimlen(fn_stares).gt.1) close(fu3)
+       close(fu1)
++      close(fu4)
+ 
+       goto 999
+ 998   write(*,*)'>>> ERROR OPENING CONTROL PARAMETER FILE'
