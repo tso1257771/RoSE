@@ -158,15 +158,15 @@ trace-level event-vs-noise detection (T1):
 
 | Model | **P F1** | **S F1** | T1 F1 | T1 MCC | T1 AUC |
 |---|--:|--:|--:|--:|--:|
-| **EQT-RoSE**        | 0.938 | 0.963 | 0.990 | 0.947 | 0.989 |
-| **PhaseNet-RoSE**   | 0.875 | 0.968 | 0.990 | 0.946 | —¹ |
-| **RED-PAN-60s**     | **0.974** | 0.980 | 0.997 | 0.983 | 0.998 |
-| EQT-instance        | 0.842 | 0.923 | 0.994 | 0.970 | 0.967 |
-| PhaseNet-instance   | 0.950 | 0.902 | 0.981 | 0.906 | —¹ |
-| EQT-ethz            | 0.906 | 0.879 | 0.980 | 0.887 | 0.938 |
-| PhaseNet-ethz       | 0.705 | 0.844 | 0.992 | 0.954 | —¹ |
-| EQT-stead           | 0.811 | 0.894 | **0.998** | **0.988** | **0.999** |
-| PhaseNet-stead      | 0.932 | **0.983** | 0.993 | 0.965 | —¹ |
+| **EQT-RoSE**        | 0.936 | 0.959 | 0.990 | 0.947 | 0.989 |
+| **PhaseNet-RoSE**   | 0.872 | 0.963 | 0.990 | 0.946 | —¹ |
+| **RED-PAN-60s**     | **0.973** | 0.979 | 0.997 | 0.983 | 0.998 |
+| EQT-instance        | 0.840 | 0.922 | 0.994 | 0.970 | 0.967 |
+| PhaseNet-instance   | 0.947 | 0.901 | 0.981 | 0.906 | —¹ |
+| EQT-ethz            | 0.894 | 0.871 | 0.980 | 0.887 | 0.938 |
+| PhaseNet-ethz       | 0.702 | 0.840 | 0.992 | 0.954 | —¹ |
+| EQT-stead           | 0.810 | 0.893 | **0.998** | **0.988** | **0.999** |
+| PhaseNet-stead      | 0.931 | **0.981** | 0.993 | 0.965 | —¹ |
 
 T1 counts a trace as an event when it has any pick at the threshold. T1 AUC
 ranks the traces by their peak detection probability instead, so it is not the
@@ -179,8 +179,8 @@ threshold. There is no probability per trace, so there is no ROC-AUC.
 **Summary:** on RoSE, **PhaseNet-RoSE** has the best P and S pick F1 (0.833
 and 0.828), and also on the analysts' picks alone (0.793 and 0.770).
 **EQT-RoSE** has the best event-detection F1 (0.997, MCC 0.991).
-On STEAD, **RED-PAN-60s** has the best P F1 (0.974) and PhaseNet-stead the
-best S F1 (0.983; RED-PAN-60s 0.980), and the STEAD-fine-tuned EQT-stead leads
+On STEAD, **RED-PAN-60s** has the best P F1 (0.973) and PhaseNet-stead the
+best S F1 (0.981; RED-PAN-60s 0.979), and the STEAD-fine-tuned EQT-stead leads
 T1 (0.998), with EQT-RoSE at 0.990.
 
 ## RED-PAN-60s on records longer than 60 s

@@ -188,7 +188,7 @@ baselines), all 6 thresholds and the onset residuals, and the CSVs are
 | Pool  | Best phase-pick F1 (P / S)        | Best event-detection F1                  |
 |---|---|---|
 | **RoSE**  | **PhaseNet-RoSE** 0.833 (P); **PhaseNet-RoSE** 0.828 (S) | **EQT-RoSE** 0.997 (MCC 0.991)  |
-| **STEAD** | **RED-PAN-60s** 0.974 (P); **PhaseNet-stead** 0.983 (S) | **EQT-stead** 0.998; **EQT-RoSE** 0.990  |
+| **STEAD** | **RED-PAN-60s** 0.973 (P); **PhaseNet-stead** 0.981 (S) | **EQT-stead** 0.998; **EQT-RoSE** 0.990  |
 
 `bash phase_picking/benchmark/regenerate_results.sh` produces these tables
 ([`phase_picking/benchmark/README.md`](phase_picking/benchmark/README.md)).
