@@ -57,11 +57,14 @@ and reproducible; only the waveform arrays themselves need to be fetched.
   ```
 
   (The two CSVs in `<stead-dir>/` are byte-identical to the ones shipped here —
-  copy them in, or symlink.) Each event array has its P arrival at sample
-  9000 (90 s); each noise array holds 60 s of data followed by 210 s of zeros.
-* **Source**: STEAD original release — <https://github.com/smousavi05/STEAD>.
-  Convert the upstream HDF5 to the flat `.npy` layout above (one array per
-  `trace_name`, resampled to 100 Hz, channel order E, N, Z).
+  copy them in, or symlink.) Each event array is the 60-s STEAD trace shifted
+  so that its P arrival is at sample 9000 (90 s; `p_sample_original` is the P
+  sample in the STEAD trace), with generated noise (RED-PAN's spectrum-matched
+  noise padding) filling the samples before and after it; each noise array
+  holds the 60 s of the STEAD noise trace followed by 210 s of zeros.
+* **Source**: STEAD original release — <https://github.com/smousavi05/STEAD>
+  (100 Hz, channel order E, N, Z). The script that wrote the `.npy` arrays from
+  the STEAD HDF5 is not in this repository.
 * Then `export STEAD_DIR=/path/to/stead/benchmark_stead` and pass
   `--stead-dir "$STEAD_DIR"`.
 

@@ -74,7 +74,7 @@ def _num(x, default: float = float("nan")) -> float:
 
 def f1_score(precision: float, recall: float) -> float:
     if precision + recall <= 0:
-        return float("nan")
+        return 0.0  # no true positive
     return 2 * precision * recall / (precision + recall)
 
 
@@ -342,7 +342,7 @@ def print_picking_headline(picking_csv: Path, threshold: str = "0.3") -> None:
     print("-" * 130)
     with picking_csv.open() as f:
         rows = list(csv.DictReader(f))
-    rows = [r for r in rows if r["threshold"] == threshold]
+    rows = [r for r in rows if float(r["threshold"]) == float(threshold)]
 
     def _key(r):
         v = _num(r["P_F1"], 0.0) + _num(r["S_F1"], 0.0)
@@ -374,7 +374,7 @@ def print_detection_headline(detection_csv: Path, threshold: str = "0.3") -> Non
     print("-" * 130)
     with detection_csv.open() as f:
         rows = list(csv.DictReader(f))
-    rows = [r for r in rows if r["threshold"] == threshold]
+    rows = [r for r in rows if float(r["threshold"]) == float(threshold)]
 
     rows.sort(key=lambda r: -_num(r["F1"], 0.0))
     for r in rows:

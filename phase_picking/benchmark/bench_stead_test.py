@@ -1,11 +1,15 @@
-"""STEAD-test benchmark with proper T1 event-vs-noise metrics.
+"""STEAD-test benchmark: per-phase picking and trace-level event-vs-noise (T1) metrics.
 
 Loads a prepared STEAD test split (paired event + noise traces, npy files,
-ENZ-ordered, 27 000 samples @ 100 Hz) — this is the missing piece for the
-RoSE benchmark: STEAD's noise traces give us real T1 negatives, so we can
-compute event-detection F1 / AUC alongside the per-phase precision/recall/F1,
-MCC, and onset-residual metrics. The per-phase false positives are the unmatched
-picks on the event traces and all picks on the noise traces.
+ENZ-ordered, 27 000 samples @ 100 Hz). The STEAD noise traces are the T1
+negatives, so the script computes event-detection F1 / AUC alongside the
+per-phase precision/recall/F1, MCC, and onset-residual metrics. The per-phase
+false positives are the unmatched picks on the event traces and all picks on
+the noise traces. T1 counts a trace as an event when it has any pick at the
+threshold. The AUC ranks the traces by their peak detection probability
+instead (RED-PAN-60s: the maximum of its detection curve; EQTransformer: the
+highest peak of its detections above 0.05, 0 when there is none), so it is
+not the ROC of the T1 decision.
 
 Inputs (point ``--stead-dir`` or ``$STEAD_DIR`` at this directory):
   $STEAD_DIR/
@@ -20,10 +24,9 @@ The exact ``metadata.csv`` / ``metadata_noise.csv`` files used to produce the
 published numbers are pinned under
 ``benchmark/data/stead_{test,noise}_index.csv``.
 
-Models evaluated:
-  * EQT-RoSE              (PyTorch / SeisBench)
-  * RED-PAN-60s              (TF Keras, ENZ-native)
-  * EQT-instance pretrained  (SeisBench, optional pretrained reference)
+Models evaluated (--models): EQT-RoSE, PhaseNet-RoSE, RED-PAN-60s (TF Keras,
+ENZ-native) and the SeisBench EQTransformer and PhaseNet weights instance,
+ethz and stead (default: eqt_rose redpan eqt_instance).
 
 Usage:
     export STEAD_DIR=/path/to/STEAD/benchmark_stead

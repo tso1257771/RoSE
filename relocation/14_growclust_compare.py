@@ -7,14 +7,14 @@ each from the start (work/starts.csv). Then the spreads that paper/fig05_relocat
 events in the start, hypoDD and GrowClust3D locations: across the Vrancea section, the across strike MAD
 and the 5-95 % depth range of the hypocentres deeper than 60 km in its corridor; along the Gorj section, the
 number in its corridor, the median depth, the across strike MAD and the depth MAD (MAD = 1.4826 times the
-median absolute deviation). The two sections are those of Fig. 5, built from the relocated catalogue
+median absolute deviation). The two sections are those of paper/fig05_relocate.py, built from the relocated catalogue
 (catalog.csv); the profile functions are copies of those of fig05_relocate.py (which needs cartopy), and
 the script first checks that they give the numbers fig05_relocate.py printed for catalog.csv
 (fig05_relocate.out in ROSE_PAPER_OUT, written by paper/run_all.sh). For the Gorj events that GrowClust3D relocated in clusters
-(the events of the Gorj box of Fig. 5): their number and the number in their most common cluster; and, for
+(the events of its Gorj box): their number and the number in their most common cluster; and, for
 those that hypoDD relocated too, the percentage of their depths within 0.05 km of a depth node of the tables
 (3 km grid from -3 km) in the start, hypoDD and GrowClust3D locations, against the percentage for depths spread
-evenly (a test without power when the depths sit within one cell, as here: the start depths fail it too).
+evenly (a test without power when the depths sit within one cell).
 The run that starts from the relocated catalogue starts from hypoDD's locations, so its distances to hypoDD
 are shifts from its own input.
 --pair A B (repeatable): two runs on the same events, e.g. the Gorj events with the 3 km grid and with 1-D ray
@@ -89,7 +89,7 @@ def gorj_box(cat):
 
 
 def sections(cat):
-    """The two sections of Fig. 5, from the relocated catalogue."""
+    """The two sections of fig05_relocate.py, from the relocated catalogue."""
     deep = cat[cat["depth"] >= 60]
     vrancea = make_profile(deep["longitude"], deep["latitude"], 75.0, 40.0, along_strike=False)
     g = cat[gorj_box(cat)]
@@ -130,7 +130,7 @@ def check_against_fig05(cat, vrancea, gorj):
     assert m and f"{v['across_strike_mad_km']:.1f}" == m.group(1), (v, m and m.group(1))
     t = pd.to_datetime(cat["time"])
     t0 = t[cat["event_index"] == "2023_0000780"].iloc[0]
-    g = cat[gorj_box(cat) & (t >= t0).to_numpy()]          # Fig. 5 draws the section from the mainshock on
+    g = cat[gorj_box(cat) & (t >= t0).to_numpy()]          # fig05_relocate.py draws the section from the mainshock on
     s = gorj_stats(g, gorj)
     m = re.search(r"Gorj section relocated: n (\d+), median depth ([\d.]+) km.*across strike MAD ([\d.]+) km, "
                   r"depth MAD ([\d.]+) km", out)

@@ -20,8 +20,9 @@ bash phase_picking/benchmark/regenerate_results.sh --num-test 200     # quick su
 
 `--num-test 0` (the config default) = full test pools (~hours on CPU);
 `--num-test N` = a quick subset of N traces per pool, drawn at random with
-seed 42. Run with a Python env that has `seisbench` + `torch` + `tensorflow`
-(the last for RED-PAN-60s), for example the package with its extras
+seed 42 (for the RoSE noise windows, the first N of the test split). Run with
+a Python env that has `seisbench` + `torch` + `tensorflow` (the last for
+RED-PAN-60s), for example the package with its extras
 `pip install -e ".[cpu,bench,tf]"`.
 
 > **You must supply the two test datasets yourself — they are not in this repo.**
@@ -46,8 +47,8 @@ seed 42. Run with a Python env that has `seisbench` + `torch` + `tensorflow`
 | `eval_dir` | where stage (a) writes per-model results | `eval` (gitignored) |
 | `results_dir` | where `build_leaderboard.py --update-results` writes the CSVs | `results` |
 | `models_dir` | the bundled checkpoints | `models` |
-| `thresholds` | detection/pick threshold sweep (metrics computed at each) | `[0.05, 0.1, 0.2, 0.3, 0.5, 0.7]` |
-| `display_threshold` | which threshold the printed leaderboard tables use | `0.3` |
+| `thresholds` | detection/pick threshold sweep of stage (a) (metrics computed at each); the stage (b) builders read these six values | `[0.05, 0.1, 0.2, 0.3, 0.5, 0.7]` |
+| `display_threshold` | which threshold the printed leaderboard tables use, and the threshold of the residual and analyst-only tables | `0.3` |
 | `num_test` | `0` = full pools; `N` = subset | `0` |
 | `bandpass` | pre-inference Butterworth band-pass (Hz) | `[1.0, 45.0]` |
 | `pytorch_model_ids` | the 8 PyTorch model ids to run | EQT/PhaseNet × {RoSE, instance, ethz, stead} |

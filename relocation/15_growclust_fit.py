@@ -19,7 +19,7 @@ Anchor: on the links of the rms GrowClust3D prints (both events in one cluster, 
 80 km of the midpoint of the pair's input epicentres in the frame), the rms at the GrowClust3D locations must be
 the rms GrowClust3D printed (growclust.log), to 0.002 s.
 The tables count the pairs whose two events both methods relocated, by phase and by the region of the first
-event (gorj: the Gorj box of Fig. 5; vrancea_intermediate; other), for the cc times (all, those of the printed
+event (gorj: the Gorj box of paper/fig05_relocate.py; vrancea_intermediate; other), for the cc times (all, those of the printed
 rms and the others) and the pick times, and for both kinds with each pair's median residual removed (per
 location set, over the pair's times of that kind; pairs with one time of the kind are left out). The lags of a pair share a common part (the median lag of the
 pair), which acts like a change of origin time: GrowClust3D takes it into its origin times, hypoDD, fitted to

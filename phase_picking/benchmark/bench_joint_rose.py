@@ -8,10 +8,14 @@ joint operation, and side-by-side against the un-gated picker-only
 baseline.
 
 Per (model, trace, threshold):
-  1. Run model.classify (or REDPAN.predict) once at low thresholds.
+  1. Run model.classify (or REDPAN.predict) once, with picks and detection
+     windows taken at 0.05 (thresholds below 0.05 have no effect).
   2. Build:
-       PICKS_RAW       — picks above the per-phase threshold
-       DETECTIONS_GATE — detection windows above the detection threshold
+       PICKS_RAW       — picks whose peak reaches the per-phase threshold
+       DETECTIONS_GATE — the detection windows of step 1 whose peak reaches
+                         the detection threshold; a window keeps the start
+                         and end it has at 0.05, as in the threshold sweep of
+                         bench_pickers_rose.py
        PICKS_GATED     — PICKS_RAW filtered to those inside any DETECTION
   3. Compute same-phase TP/FP/FN with bench_pickers_rose.match_picks
      once for each pick-set; report both.

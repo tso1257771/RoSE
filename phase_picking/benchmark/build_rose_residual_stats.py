@@ -1,30 +1,17 @@
 """Compute residual statistics for the RoSE phase-pick benchmark.
 
-For each model, phase, and threshold, this script reports:
+For each model and phase at one threshold, from the residuals (predicted minus
+labelled time) of the matched (true-positive) picks, which the inference runs
+keep as `residuals_s` in their <model>.json files:
 
-  Mean Absolute Error (MAE): exact
-      Computed during inference as mean(|residual|), saved in the sweep CSV
-      as `mae_s`. This is the average distance between predicted and true
-      pick times across all matched (true-positive) picks.
+  MAE      mean(|residual|)
+  median   median(residual)
+  std      standard deviation (population, over n)
+  MAD      median(|residual - median(residual)|)
+  RMSE     sqrt(mean(residual^2))
+  IQR      75th minus 25th percentile (linear interpolation, as np.percentile)
 
-  Standard deviation (std): approximate
-      sqrt(RMSE^2 - median^2) from the saved root mean squared error (RMSE)
-      and median residual. The median stands in for the mean, so skewed
-      residuals give a different value from the exact std (up to 7 % at
-      threshold 0.3 in the published run).
-
-  Median Absolute Deviation (MAD): two estimates
-      MAD = median(|residual - median(residual)|). The sweep CSV read here
-      has no raw residuals (the <model>.json files of the inference runs
-      keep them as `residuals_s`). Two estimates are reported:
-
-        MAD_iqr  = 0.5  * IQR             (equal to the MAD for a symmetric
-                                           distribution)
-        MAD_norm = 0.6745 * std           (the MAD of a Gaussian with that std)
-
-      The column names call them lower and upper bounds, but they are not
-      bounds: in the published run the exact MAD lies below MAD_iqr for 13
-      of the 18 model and phase rows at threshold 0.3.
+All values in seconds.
 
 Usage:
     python build_rose_residual_stats.py [--threshold 0.3]
@@ -34,8 +21,10 @@ from __future__ import annotations
 import argparse
 import os
 import csv
-import math
+import json
 from pathlib import Path
+
+import numpy as np
 
 DEFAULT_EVAL = Path(os.environ.get("ROSE_EVAL_DIR", "eval"))
 
@@ -48,21 +37,11 @@ MODELS = [
 ]
 
 
-def load_sweep(eval_dir: Path) -> list[dict]:
-    rows = []
-    for fn in [
-        eval_dir / "bench_rose_full_sweep" / "sweep_comparison.csv",
-        eval_dir / "bench_redpan_rose_full" / "sweep_comparison.csv",
-    ]:
-        with fn.open() as f:
-            rows.extend(csv.DictReader(f))
-    return rows
-
-
-def find(rows: list[dict], model: str, threshold: str, phase: str) -> dict | None:
-    for r in rows:
-        if r["model"] == model and r["threshold"] == threshold and r["phase"] == phase:
-            return r
+def load_model_json(eval_dir: Path, model: str) -> dict | None:
+    for sub in ("bench_rose_full_sweep", "bench_redpan_rose_full"):
+        p = eval_dir / sub / f"{model}.json"
+        if p.is_file():
+            return json.loads(p.read_text())
     return None
 
 
@@ -75,53 +54,39 @@ def main() -> None:
     ap.add_argument("--out-csv", type=Path,
                     default=Path(os.environ.get("ROSE_EVAL_DIR", "eval")) / "bench_rose_residual_stats.csv")
     args = ap.parse_args()
-
-    rows = load_sweep(args.eval_dir)
-
-    def _f(x, default=float("nan")):
-        try:
-            return float(x)
-        except (TypeError, ValueError):
-            return default
+    thr = float(args.threshold)
 
     out_rows = []
     for model in MODELS:
+        d = load_model_json(args.eval_dir, model)
+        if d is None:
+            continue
+        block = next((v for k, v in d.items() if float(k) == thr), None)
+        if block is None:
+            continue
         for phase in ("P", "S"):
-            r = find(rows, model, args.threshold, phase)
-            if r is None:
-                continue
-            n = int(_f(r["n_residuals"], 0))
-            if n == 0:
-                # no matched picks at this threshold -> nothing to report
-                # (the sweep CSV leaves the residual cells blank in that case)
-                continue
-            mae = _f(r["mae_s"])
-            rmse = _f(r["rmse_s"])
-            median = _f(r["median_s"])
-            iqr = _f(r["iqr_s"])
-            # std approximate (variance = RMSE^2 - mean^2, the median in place of the mean)
-            variance = max(0.0, rmse * rmse - median * median)
-            std = math.sqrt(variance)
-            mad_iqr = 0.5 * iqr            # the MAD of a symmetric distribution
-            mad_norm = 0.6745 * std        # the MAD of a Gaussian
+            r = np.asarray(block[phase]["residuals_s"], dtype=np.float64)
+            if r.size == 0:
+                continue  # no matched picks at this threshold
+            median = float(np.median(r))
+            q25, q75 = np.percentile(r, [25, 75])
             out_rows.append({
                 "model": model,
                 "phase": phase,
-                "threshold": args.threshold,
-                "n_matched": n,
-                "MAE_seconds": f"{mae:.4f}",
+                "threshold": str(thr),
+                "n_matched": int(r.size),
+                "MAE_seconds": f"{np.mean(np.abs(r)):.4f}",
                 "median_residual_seconds": f"{median:+.4f}",
-                "std_seconds": f"{std:.4f}",
-                "MAD_lower_iqr_over_2": f"{mad_iqr:.4f}",
-                "MAD_upper_0p6745_std": f"{mad_norm:.4f}",
-                "RMSE_seconds": f"{rmse:.4f}",
-                "IQR_seconds": f"{iqr:.4f}",
+                "std_seconds": f"{np.std(r):.4f}",
+                "MAD_seconds": f"{np.median(np.abs(r - median)):.4f}",
+                "RMSE_seconds": f"{np.sqrt(np.mean(r ** 2)):.4f}",
+                "IQR_seconds": f"{q75 - q25:.4f}",
             })
 
     _fields = [
         "model", "phase", "threshold", "n_matched", "MAE_seconds",
-        "median_residual_seconds", "std_seconds", "MAD_lower_iqr_over_2",
-        "MAD_upper_0p6745_std", "RMSE_seconds", "IQR_seconds",
+        "median_residual_seconds", "std_seconds", "MAD_seconds",
+        "RMSE_seconds", "IQR_seconds",
     ]
     with args.out_csv.open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=_fields)
@@ -134,21 +99,20 @@ def main() -> None:
         return
 
     print()
-    print("=" * 116)
-    print(f"  Pick-residual statistics at threshold = {args.threshold}")
+    print("=" * 106)
+    print(f"  Pick-residual statistics at threshold = {thr}")
     print("  All values in seconds. Residual = predicted - true on matched (true-positive) picks.")
-    print("=" * 116)
+    print("=" * 106)
     print(f"  {'model':<22}{'phase':>5}{'n':>7}"
           f"{'MAE':>9}{'median':>9}{'std':>9}"
-          f"{'MAD low':>10}{'MAD high':>10}{'RMSE':>9}{'IQR':>9}")
-    print("  " + "-" * 102)
+          f"{'MAD':>9}{'RMSE':>9}{'IQR':>9}")
+    print("  " + "-" * 92)
     for r in out_rows:
         print(f"  {r['model']:<22}{r['phase']:>5}{r['n_matched']:>7}"
               f"{float(r['MAE_seconds']):>9.4f}"
               f"{float(r['median_residual_seconds']):>+9.4f}"
               f"{float(r['std_seconds']):>9.4f}"
-              f"{float(r['MAD_lower_iqr_over_2']):>10.4f}"
-              f"{float(r['MAD_upper_0p6745_std']):>10.4f}"
+              f"{float(r['MAD_seconds']):>9.4f}"
               f"{float(r['RMSE_seconds']):>9.4f}"
               f"{float(r['IQR_seconds']):>9.4f}")
 

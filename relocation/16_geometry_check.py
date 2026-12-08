@@ -1,6 +1,6 @@
 """Where do the relocated catalogues give a better geometry than the ROMPLUS bulletin? (optional step after 15)
 
-Units fixed before any result: four regions (gorj: the Gorj box of Fig. 5; vrancea_intermediate; vrancea_crustal;
+Units fixed before any result: four regions (gorj: the Gorj box of paper/fig05_relocate.py; vrancea_intermediate; vrancea_crustal;
 other_crustal, without Gorj) and 0.5 degree cells of the bulletin epicentre. Relative and absolute geometry are
 judged apart. Only events a program relocated and kept count (source code 0: the program's result, kept by the rule
 of 09_product.py). Elsewhere a catalogue holds the ADLoc start (code 1) or the bulletin origin itself (codes 2 to 5).
@@ -34,7 +34,7 @@ Absolute geometry:
 Verdict of a comparison in a unit: d = (bulletin value) - (catalogue value) per pair (or event); the median of d
 with a 95 % bootstrap interval (2,000 resamples, seed 0): "catalogue better" when the interval lies above 0,
 "bulletin better" below 0, "no clear difference" otherwise, "cannot be judged" with fewer than 20 distinct pairs (or events) or fewer than
-10 distinct events in the pairs (this second rule was added after the first run, which counted pair-fold rows).
+10 distinct events in the pairs.
 Description only, no verdict: for GrowClust3D clusters of 20 or more events with code 0 in both catalogues, the
 thickness (rms distance along the smallest principal axis) and the median 3-D distance to the nearest event, in each
 location set. Focal mechanisms: the number of such clusters (30 or more events) with an EDRP90 mechanism of

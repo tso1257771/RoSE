@@ -78,11 +78,11 @@ def main() -> None:
     if not args.skip_rose:
         print(">>> RoSE leaderboards")
         run(py("build_rose_final_benchmark.py") + ["--eval-dir", str(eval_dir), "--threshold", thr])
+        # the residual and analysts'-labels tables are published at the configured display threshold
         run(py("build_rose_residual_stats.py") + [
-            "--eval-dir", str(eval_dir), "--threshold", thr,
+            "--eval-dir", str(eval_dir), "--threshold", str(cfg["display_threshold"]),
             "--out-csv", str(eval_dir / "bench_rose_residual_stats.csv"),
         ])
-        # the analysts'-labels table is published at the configured display threshold
         run(py("build_subset_tables.py") + [
             "--eval-dir", str(eval_dir), "--threshold", str(cfg["display_threshold"]),
             "--out-csv", str(eval_dir / "bench_rose_picking_manual_only.csv"),

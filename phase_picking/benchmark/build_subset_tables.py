@@ -22,8 +22,8 @@ counts of bench_noise_fp.py on the RoSE test noise windows
 (<eval-dir>/bench_noise_fp_rose, --noise-run to change; pick-count
 convention, the same counts as build_rose_final_benchmark.py). For the
 manual-only subset those counts are scaled by the subset's share of the
-labels, so the ratio of noise to labels, and with it precision, is the same
-as in the full table.
+labels, so the ratio of noise false picks to labels is the same as in the full
+table (precision still changes with the recall of the subset).
 
     python build_subset_tables.py                 # eval/, threshold 0.3, P 0.5 s, S 1.0 s
     python build_subset_tables.py --eval-dir /path/to/eval --threshold 0.5
@@ -138,7 +138,7 @@ def stat(sub, thr, tol, model=None, phase=None, with_fp=False, fp_scale=1.0):
         if fp is not None:
             fp = fp * fp_scale
             prec = ntp / (ntp + fp) if (ntp + fp) else float("nan")
-            f1 = 2 * prec * rec / (prec + rec) if (prec + rec) else float("nan")
+            f1 = 2 * prec * rec / (prec + rec) if ntp else 0.0 if fp + n else float("nan")
             out.update({"fp_noise": fp, "precision": prec, "f1": f1})
     return out
 
@@ -163,7 +163,7 @@ def main():
     ap.add_argument("--threshold", type=float, default=0.3)
     ap.add_argument("--tol-p", type=float, default=0.5)
     ap.add_argument("--tol-s", type=float, default=1.0,
-                    help="S tolerance. Published Tables 2-3 use P=0.5, S=1.0 (asymmetric). "
+                    help="S tolerance. The published tables use P=0.5, S=1.0 (asymmetric). "
                          "The dump stores uncapped residuals, so any tolerance re-aggregates "
                          "validly (verified: S@1.0 reproduces the published S table, S@0.5 does not).")
     ap.add_argument("--out-csv", default=None,

@@ -1,20 +1,26 @@
 """Benchmark TF-RED-PAN (MTAN R2U-Net 60s) on the RoSE test split.
 
-Mirrors bench_pickers_rose.py exactly (same 2000-trace random sample,
-same threshold sweep, same matching tolerance, same metrics) so the
-resulting CSV merges cleanly with the SeisBench benchmark output.
+Mirrors bench_pickers_rose.py (same random sample, threshold sweep,
+matching tolerance and metrics) so the resulting CSV merges with the
+SeisBench benchmark output. The detection boxes differ: see below.
 
 The TF model has two heads:
   * picker:   (B, 6000, 3) → P / S / N per-sample probabilities
   * detector: (B, 6000, 2) → event / no-event probabilities
 
-We run sliding-window inference over each ~143 s test trace via the
+We run sliding-window inference over each test trace (90-178 s) via the
 ``redpan.core.REDPAN`` wrapper (spectrum-matched noise padding +
 direct-array accumulation). The 1-D probability arrays returned are
 treated identically to a SeisBench ``annotation`` Stream:
 
-  * P / S picks via scipy.find_peaks(prob, height=thr, distance=100)
-  * detections via obspy.signal.trigger.trigger_onset(M, thr, thr)
+  * P / S picks via scipy.find_peaks(prob, height=lowest threshold,
+    distance=100), kept at a threshold when their peak reaches it
+  * detections via obspy.signal.trigger.trigger_onset(M, thr, thr), taken
+    again at each threshold. bench_pickers_rose.py instead keeps the boxes
+    of the lowest threshold whose peak reaches the threshold, so the
+    detection recall is the same rule but the box IoU, start and end errors
+    and boxes per trace of RED-PAN-60s come from narrower boxes at the
+    higher thresholds.
 
 Same-phase precision/recall/F1, cross-phase MCC, residual stats, and
 detection-box metrics use the helpers from bench_pickers_rose.py to
@@ -433,7 +439,6 @@ def main() -> None:
     ap.add_argument("--pick-tol-s-phase", type=float, default=None,
                     help="S-pick tolerance (s) — pick-benchmark uses 1.0.")
     ap.add_argument("--sampling-rate", type=int, default=100)
-    ap.add_argument("--component-order", default="ZNE")
     ap.add_argument("--bandpass-low", type=float, default=1.0)
     ap.add_argument("--bandpass-high", type=float, default=45.0)
     ap.add_argument("--pred-interval-sec", type=float, default=10.0,
@@ -486,7 +491,7 @@ def main() -> None:
         p_threshold=0.0, s_threshold=0.0, detection_threshold=0.0,
         pick_tol_s=pick_tol,
         sampling_rate=args.sampling_rate,
-        component_order=args.component_order,
+        component_order="ZNE",  # make_redpan_stream reorders ZNE to ENZ
         bandpass=bandpass,
     )
     logger.info("config = %s", json.dumps(cfg.__dict__, indent=2))

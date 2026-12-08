@@ -7,7 +7,7 @@ ADLoc depth 1.1 km or shallower; 5 bulletin, crustal hypoDD result that fails th
 (adloc_catalog.csv). hypoDD never ran on codes 3 and 4 (their start was the bulletin), so a hypoDD location for them
 would need a new hypoDD run. Code 2 has no alternative.
 
-Absolute measures, as an earlier run of the same method (--step68, not in this repository), which this run first
+Absolute measures, as an earlier run of the same method (--earlier-run, not in this repository), which this run first
 reproduces on its 15,774 hypoDD results: release picks at the sites of work/sites.csv whose station code is the STA of the stream, the
 tables of step 3 read as ADLoc reads them, no station terms.
   mae        mean |TRes| at the hypocentre's own origin time
@@ -30,7 +30,7 @@ alternative) with a 95 % bootstrap interval over events (2,000 resamples, seed 0
 better" when the interval excludes 0, "no clear difference" otherwise, "cannot be judged" under 20 events. Summary of a
 group over mae_refit, sp_near and wadati: "bulletin better" with two or more "bulletin better" and no "alternative
 better", "alternative better" the other way round, "mixed" otherwise.
-Groups, fixed before any result: release code x region (as step 16: the Gorj box of Fig. 5, then the depth class) x
+Groups, fixed before any result: release code x region (as step 16: the Gorj box of paper/fig05_relocate.py, then the depth class) x
 fixed bulletin depth; for codes 0 and 1 also the depth difference from the bulletin (under 2, 2-5, 5-10 km) and, in
 the crustal regions, whether the nearest station with a P and an S pick lies within the depth of the alternative.
 
@@ -56,7 +56,6 @@ COLS = G16.COLS
 NEAR_KM = 30.0
 MEAS = ("mae", "mae_refit", "sp_near", "wadati")
 VOTE = ("mae_refit", "sp_near", "wadati")
-HYPS = ("hypoDD", "ADLoc", "bulletin")
 CRUSTAL_REGIONS = ("gorj", "other_crustal", "vrancea_crustal")
 STEP68 = {"hypoDD": "hypodd", "ADLoc": "adloc", "bulletin": "bulletin"}
 
@@ -179,7 +178,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--isc", default=str(LOCAL / "adloc3d/outputs/isc_check/matched.csv"))
     ap.add_argument("--wadati", default=str(LOCAL / "adloc3d/outputs/romplus_check/wadati.csv"))
-    ap.add_argument("--step68", default=str(LOCAL / "adloc3d/outputs/run_final_uniform/outside_rule_by_event.csv"))
+    ap.add_argument("--earlier-run", default=str(LOCAL / "adloc3d/outputs/run_final_uniform/outside_rule_by_event.csv"))
     a = ap.parse_args()
     rng = np.random.default_rng(0)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -211,12 +210,12 @@ def main():
     hyps = {"hypoDD": hyp, "ADLoc": adl, "bulletin": bull}
     m = measures(hyps, nofb[["latitude", "longitude"]], wad, times)
 
-    # reproduce the earlier run (--step68) on its hypoDD results
-    s68 = pd.read_csv(a.step68, dtype={"event_index": str}).set_index("event_index")
+    # reproduce the earlier run (--earlier-run) on its hypoDD results
+    earlier = pd.read_csv(a.earlier_run, dtype={"event_index": str}).set_index("event_index")
     valid = {}
     for h, k in STEP68.items():
         for meas in MEAS:
-            d = (m[f"{meas}_{h}"].reindex(s68.index) - s68[f"{meas}_{k}"]).abs().dropna()
+            d = (m[f"{meas}_{h}"].reindex(earlier.index) - earlier[f"{meas}_{k}"]).abs().dropna()
             valid[f"{meas}_{h}"] = {"n": int(len(d)), "max_abs_diff_s": round(float(d.max()), 5),
                                     "p99_abs_diff_s": round(float(d.quantile(0.99)), 5)}
     worst = max(v["p99_abs_diff_s"] for v in valid.values())
@@ -301,7 +300,7 @@ def main():
 
     report = {"settings": {"near_km": NEAR_KM, "min_events": G16.MIN_N, "nboot": G16.NBOOT, "vote": list(VOTE),
                            "adloc_shallow_bound_km": bound},
-              "step68_reproduction": valid, "structure": structure, "groups": rows, "external": external,
+              "earlier_run_reproduction": valid, "structure": structure, "groups": rows, "external": external,
               "relative_code5": relc5,
               "flag_bulletin_better_sp_near_and_wadati": {str(c): int(e.loc[e["code"] == c, "bulletin_better_sp_near_and_wadati"].sum())
                                                          for c in (0, 1, 3, 4, 5)}}

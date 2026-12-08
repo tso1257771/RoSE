@@ -36,10 +36,16 @@ tables.
   probability reaches the threshold anywhere in it and a noise window with any
   pick counting as a false detection (TP, FN,
   FP, TN, precision, recall, F1, Matthews correlation), and the detection-box
-  IoU and start-time / end-time MAE.
+  IoU and start-time / end-time MAE. The boxes of the EQTransformer models
+  are those taken at 0.05 whose peak reaches the threshold; those of
+  RED-PAN-60s are taken again at each threshold, so above 0.05 its boxes are
+  narrower and its IoU, start-time / end-time MAE and boxes per trace are not
+  on the same footing as those of the EQTransformer models.
 * `rose_noise_false_picks.csv` — per model × threshold, the noise windows
   with a pick, their P and S picks, and the picks per hour.
-* `rose_residual_stats.csv` — residual statistics at threshold 0.30.
+* `rose_residual_stats.csv` — at threshold 0.30, the residuals (predicted
+  minus labelled time) of the matched picks: MAE, median, standard deviation,
+  MAD (median absolute deviation from the median), RMSE and IQR.
 * `rose_picking_manual_only.csv` — the picking metrics at threshold 0.30 on
   the analysts' picks alone (no RED-PAN-60s repicks), from
   `../benchmark/build_subset_tables.py`, with the false positives on the noise
@@ -124,14 +130,14 @@ others, and its P MAE rises from 0.071 s to 0.098 s:
 | EQT-stead           | 1.000 | 0.449 | 0.620 | 0.087 | 1.000 | 0.495 | 0.662 | 0.196 |
 | PhaseNet-stead      | 1.000 | 0.315 | 0.479 | 0.079 | 0.998 | 0.609 | 0.756 | 0.209 |
 
-Onset-time residuals over matched (true-positive) picks — MAE, MAD (taken as half the IQR,
-which equals the MAD for a symmetric distribution), RMSE, IQR in seconds (`rose_residual_stats.csv`; baselines omitted here):
+Onset-time residuals over matched (true-positive) picks — MAE, MAD (median absolute
+deviation from the median), RMSE, IQR in seconds (`rose_residual_stats.csv`; baselines omitted here):
 
 | Model | P n | P MAE | P MAD | P RMSE | P IQR | S n | S MAE | S MAD | S RMSE | S IQR |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
-| EQT-RoSE       | 20 118 | 0.090 | 0.049 | 0.129 | 0.098 | 19 631 | 0.139 | 0.079 | 0.226 | 0.157 |
-| PhaseNet-RoSE  | 21 397 | 0.075 | 0.036 | 0.123 | 0.072 | 22 389 | 0.148 | 0.070 | 0.254 | 0.140 |
-| RED-PAN-60s    | 20 722 | 0.071 | 0.035 | 0.122 | 0.069 | 22 216 | 0.142 | 0.074 | 0.257 | 0.148 |
+| EQT-RoSE       | 20 118 | 0.090 | 0.049 | 0.129 | 0.098 | 19 631 | 0.139 | 0.074 | 0.226 | 0.157 |
+| PhaseNet-RoSE  | 21 397 | 0.075 | 0.035 | 0.123 | 0.072 | 22 389 | 0.148 | 0.059 | 0.254 | 0.140 |
+| RED-PAN-60s    | 20 722 | 0.071 | 0.029 | 0.122 | 0.069 | 22 216 | 0.142 | 0.043 | 0.257 | 0.148 |
 
 The counts are the true positives of the leaderboard (S within 1.0 s).
 
@@ -151,6 +157,11 @@ trace-level event-vs-noise detection (T1):
 | PhaseNet-ethz       | 0.705 | 0.844 | 0.992 | 0.954 | —¹ |
 | EQT-stead           | 0.811 | 0.894 | **0.998** | **0.988** | **0.999** |
 | PhaseNet-stead      | 0.932 | **0.983** | 0.993 | 0.965 | —¹ |
+
+T1 counts a trace as an event when it has any pick at the threshold. T1 AUC
+ranks the traces by their peak detection probability instead, so it is not the
+ROC of the T1 decision; for the EQTransformer models a trace without a
+detection above 0.05 scores 0.
 
 ¹ PhaseNet has no detection head, so T1 is whether it gives any pick at the
 threshold. There is no probability per trace, so there is no ROC-AUC.

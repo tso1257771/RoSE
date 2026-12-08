@@ -105,8 +105,6 @@ def run_seisbench(model, stream):
         (PhaseNet ~2.5 s, EQT ~5.0 s); without this offset, plotted
         curves appear shifted to the left of the true picks.
     """
-    from seisbench.util import worker_seeding  # noqa: F401  ensure submods loaded
-
     stream_starttime = stream[0].stats.starttime
     anno = model.annotate(stream)
     out_curves: dict[str, np.ndarray] = {}

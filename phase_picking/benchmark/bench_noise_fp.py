@@ -48,7 +48,6 @@ from _classify import classify  # noqa: E402  one event loop for every classify(
 logger = logging.getLogger("bench_noise_fp")
 
 SAMPLING_RATE = 100.0
-DT = 1.0 / SAMPLING_RATE
 SYNTH_T0 = UTCDateTime("2000-01-01")
 
 

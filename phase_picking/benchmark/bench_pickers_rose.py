@@ -332,8 +332,8 @@ def _aggregate_summary(stats: dict, mcc_true: list[int], mcc_pred: list[int],
         tp, fp, fn = s["tp"], s["fp"], s["fn"]
         precision = tp / (tp + fp) if (tp + fp) > 0 else float("nan")
         recall = tp / (tp + fn) if (tp + fn) > 0 else float("nan")
-        f1 = (2 * precision * recall / (precision + recall)
-              if (precision + recall) > 0 else float("nan"))
+        f1 = (2 * precision * recall / (precision + recall) if tp > 0
+              else 0.0 if fp + fn > 0 else float("nan"))
         residuals = np.asarray(s["residuals"], dtype=np.float64)
         if residuals.size:
             res_stats = {
@@ -398,8 +398,6 @@ def evaluate_model(
         try:
             wf, _ = test_dataset.get_sample(int(idx))
         except Exception as exc:
-            # Log at DEBUG so a 100% n_failed run still leaves evidence
-            # in the bench.log file when run with --log-level DEBUG.
             logger.debug("get_sample failed on idx %d: %s: %s",
                          idx, type(exc).__name__, exc)
             n_failed += 1

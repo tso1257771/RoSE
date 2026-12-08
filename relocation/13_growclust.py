@@ -233,7 +233,7 @@ def main():
     ap.add_argument("--install", required=True, help="folder with install.json of install_growclust3d.sh")
     ap.add_argument("--instrument", choices=["site", "stream"], default="stream")
     ap.add_argument("--events", help="CSV with event_id: only these events; 'gorj': the events of the Gorj box of "
-                                     "Fig. 5 (14_growclust_compare.gorj_box on catalog.csv)")
+                                     "paper/fig05_relocate.py (14_growclust_compare.gorj_box on catalog.csv)")
     ap.add_argument("--travel-times", choices=["grid", "trace"], default="grid")
     ap.add_argument("--drop-sites", default="", help="comma-separated NET.STA sites without windows")
     ap.add_argument("--tag", help="suffix of the output folder")

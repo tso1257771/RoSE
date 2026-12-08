@@ -12,6 +12,8 @@ Conventions:
   * per-phase FP = the unmatched picks on the event traces (the STEAD labels
     have one event per window) and all picks on the noise traces
   * T1 FP = noise traces with any pick at threshold
+  * T1_AUC = ROC-AUC of the peak detection probability per trace (see
+    bench_stead_test.py), not of the T1 decision
 
 Usage:
     python build_stead_full_benchmark.py [--threshold 0.3]
@@ -25,6 +27,8 @@ import json
 import math
 import statistics
 from pathlib import Path
+
+import numpy as np
 
 DEFAULT_EVAL = Path(os.environ.get("ROSE_EVAL_DIR", "eval"))
 THRESHOLDS = ["0.05", "0.1", "0.2", "0.3", "0.5", "0.7"]
@@ -61,56 +65,10 @@ def residual_stats(res: list[float]) -> dict:
     mad = abs_dev[n // 2] if n % 2 == 1 else 0.5 * (abs_dev[n//2 - 1] + abs_dev[n//2])
     var = sum((x - mean) ** 2 for x in res) / n
     std = math.sqrt(var)
-    sr = sorted(res)
-    q25 = sr[int(0.25 * n)]
-    q75 = sr[int(0.75 * n)]
-    iqr = q75 - q25
+    q25, q75 = np.percentile(res, [25, 75])
+    iqr = float(q75 - q25)
     return {"n": n, "mae": mae, "median": median, "std": std,
             "mad": mad, "rmse": rmse, "iqr": iqr}
-
-
-def _is_nan(x) -> bool:
-    try:
-        return math.isnan(float(x))
-    except (TypeError, ValueError):
-        return True
-
-
-def _residuals_or_fallback(d: dict) -> dict:
-    """Prefer raw residuals_s; otherwise reconstruct from aggregates.
-
-    A bench JSON merged from shards may not preserve
-    raw residuals or even the median/IQR (those don't aggregate cleanly
-    across shards). For those we fall back to:
-      std = RMSE             (exact when residuals are zero-centered;
-                              the bias is undetectable without the median)
-      mad = NaN              (no robust scale estimate available without
-                              raw residuals or IQR)
-    """
-    if d.get("residuals_s"):
-        return residual_stats(d["residuals_s"])
-
-    mae = d.get("mae_s", float("nan"))
-    rmse = d.get("rmse_s", float("nan"))
-    median = d.get("median_s", float("nan"))
-    iqr = d.get("iqr_s", float("nan"))
-
-    if _is_nan(median):
-        std = rmse
-    else:
-        std = math.sqrt(max(0.0, float(rmse) ** 2 - float(median) ** 2))
-
-    if _is_nan(iqr):
-        mad = float("nan")
-    else:
-        mad = 0.5 * float(iqr)
-
-    return {
-        "n": d.get("n_residuals", 0),
-        "mae": mae, "median": median if not _is_nan(median) else float("nan"),
-        "rmse": rmse, "iqr": iqr if not _is_nan(iqr) else float("nan"),
-        "std": std, "mad": mad,
-    }
 
 
 def build_picking_table(eval_dir: Path, models: list) -> Path:
@@ -136,9 +94,8 @@ def build_picking_table(eval_dir: Path, models: list) -> Path:
                 if t is None:
                     continue
                 P, S = t["P"], t["S"]
-                # exact residual stats (preferred — uses raw residuals_s)
-                Pr = _residuals_or_fallback(P)
-                Sr = _residuals_or_fallback(S)
+                Pr = residual_stats(P.get("residuals_s") or [])
+                Sr = residual_stats(S.get("residuals_s") or [])
                 T1 = t.get("T1", {})
                 w.writerow({
                     "model": name, "threshold": thr,
@@ -217,7 +174,7 @@ def print_picking_headline(csv_path: Path, threshold: str = "0.3") -> None:
     print()
     print("=" * 132)
     print(f"  STEAD-FULL phase picking @ threshold {threshold}")
-    print("  FP = unmatched picks on the event traces. The noise traces enter only the detection table (T1).")
+    print("  FP = unmatched picks on the event traces and all picks on the noise traces.")
     print("=" * 132)
     print(f"  {'model':<22}"
           f"{'P_TP':>8}{'P_FP':>7}{'P_FN':>7}{'P_F1':>7}{'P_MAE':>8}{'P_MAD':>8}{'P_std':>8}"
@@ -226,7 +183,7 @@ def print_picking_headline(csv_path: Path, threshold: str = "0.3") -> None:
     print("-" * 132)
     with open(csv_path) as fh:
         rows = list(csv.DictReader(fh))
-    rows = [r for r in rows if r["threshold"] == threshold]
+    rows = [r for r in rows if float(r["threshold"]) == float(threshold)]
     rows.sort(key=lambda r: -(float(r["P_F1"]) + float(r["S_F1"])))
     for r in rows:
         print(f"  {r['model']:<22}"
@@ -250,7 +207,7 @@ def print_detection_headline(csv_path: Path, threshold: str = "0.3") -> None:
     print("-" * 130)
     with open(csv_path) as fh:
         rows = list(csv.DictReader(fh))
-    rows = [r for r in rows if r["threshold"] == threshold]
+    rows = [r for r in rows if float(r["threshold"]) == float(threshold)]
     def k(r):
         try:
             return -float(r["T1_F1"])
