@@ -288,9 +288,12 @@ def measure_ground_motion(vel_stream, t0_s, t1_s):
         for tr in traces:
             i0, i1 = max(0, int(t0_s * sr)), min(tr.stats.npts, int(t1_s * sr))
             if i1 <= i0: continue
-            seg = tr.data[i0:i1].astype(np.float64)
-            if deriv == 1: seg = np.gradient(seg, dt)
-            elif deriv == -1: seg = np.cumsum(seg) * dt
+            if deriv == -1:
+                # displacement integrated from the record start, then read inside the window
+                seg = (np.cumsum(tr.data.astype(np.float64)) * dt)[i0:i1]
+            else:
+                seg = tr.data[i0:i1].astype(np.float64)
+                if deriv == 1: seg = np.gradient(seg, dt)
             vals.append(np.nanmax(np.abs(seg)))
         return max(vals) if vals else np.nan
 

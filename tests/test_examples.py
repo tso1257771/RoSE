@@ -52,3 +52,17 @@ def test_velocity_stream_skips_a_response_without_stages(ground_motion):
 
     info = {"trace_status_physical": "ok", "idx": 0}
     assert ground_motion.get_velocity_stream(stream, "AAA", _Cache(), None, info) is None
+
+
+def test_pgd_is_integrated_from_the_record_start(ground_motion):
+    """PGD is the largest displacement inside the window, with displacement integrated
+    from the start of the record, not reset to zero at the window start."""
+    from obspy import Stream, Trace
+
+    sr = 100.0
+    vel = np.zeros(3000)
+    vel[:1000] = 1.0                       # 1 m/s for the first 10 s, then at rest
+    st = Stream([Trace(vel.copy(), header={"sampling_rate": sr, "channel": f"HH{c}"}) for c in "EN"])
+    gm = ground_motion.measure_ground_motion(st, 10.0, 20.0)
+    assert gm["pgd"] == pytest.approx(10.0, rel=1e-3)
+    assert gm["pgv"] == 0.0
