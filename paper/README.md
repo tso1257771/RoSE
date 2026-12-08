@@ -5,25 +5,27 @@ the released files and the benchmark tables. They read two sources:
 
 | Source | Path (environment variable) | Files read |
 |---|---|---|
-| The RoSE data record (version 8), unpacked | `ROSE_RELEASE` (default `data/`) | `Enhanced_ROMPLUS_catalog.csv`, `Enhanced_ROMPLUS_picks.csv`, `rose_channel_epochs.csv`, `rose_stationxml.zip`, `rose/metadata*.csv`, `rose/metadatanoise*.csv`, the waveform files (sizes only) |
+| The RoSE data record (version 8): the downloaded files in one folder, or with `chunks`, the metadata and the waveform files in a subfolder `rose/` | `ROSE_RELEASE` (default `data/`) | `Enhanced_ROMPLUS_catalog.csv`, `Enhanced_ROMPLUS_picks.csv`, `rose_channel_epochs.csv`, `rose_stationxml.zip`, `metadata*.csv`, `metadatanoise*.csv`, the waveform files (sizes only) |
 | The benchmark tables | `ROSE_RESULTS` (default `phase_picking/results/`) | `rose_picking.csv`, `rose_picking_manual_only.csv`, `rose_detection.csv`, `rose_noise_false_picks.csv` |
 
-Station positions come from the release metadata, plus `relocation/stations_extra.csv` for the three pick
-station codes that have no waveforms. `text_numbers.py` also reads the table of duplicate events in
+Station positions come from the release metadata, plus `relocation/stations_extra.csv` for the two pick
+stations that have no waveforms (II.KIV and IU.ANTO). `text_numbers.py` also reads the table of duplicate events in
 `docs/SEISBENCH_FORMAT.md`. The benchmark tables in `phase_picking/results/` are those of the benchmark on the
 test subset of the release.
 
 ## Run
 
 ```bash
-export ROSE_RELEASE=/path/to/unpacked/record        # default: data/ of this checkout
+export ROSE_RELEASE=/path/to/record/files          # default: data/ of this checkout
 export ROSE_RESULTS=/path/to/benchmark/results     # default: phase_picking/results/
 export MARTIN_VP_NC=/path/to/martin2006.nc          # optional, see below
 PYTHON=python bash paper/run_all.sh                 # outputs in outputs/paper/ (ROSE_PAPER_OUT)
 ```
 
 `run_all.sh` stops at the first script that fails. The Python environment needs pandas, NumPy, matplotlib and
-cartopy, and for the Martin version of Fig. 5 also h5py and SciPy. The scripts were run with Python 3.12,
+cartopy, and for the Martin version of Fig. 5 also h5py and SciPy. Cartopy downloads the Natural Earth
+coastlines, borders, land and ocean on first use and keeps them in its data folder, so the first run needs a
+network connection. The scripts were run with Python 3.12,
 pandas 3.0.6, NumPy 2.3.5, matplotlib 3.11.2, cartopy 0.26.0, h5py 3.16.0 and SciPy 1.18.1.
 
 | Script | Output | Reads |

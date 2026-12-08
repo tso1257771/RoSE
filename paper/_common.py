@@ -1,11 +1,11 @@
 """Shared paths and helpers of the figure and table scripts of the dataset paper.
 
 The scripts read two things:
-  ROSE_RELEASE          the unpacked RoSE data record (default: data/ of this checkout): the event table
+  ROSE_RELEASE          the folder of the RoSE data record files (default: data/ of this checkout): the event table
                         Enhanced_ROMPLUS_catalog.csv, the pick table Enhanced_ROMPLUS_picks.csv, the earthquake
                         and noise metadata and the StationXML archive
   ROSE_RESULTS          the benchmark tables (default: phase_picking/results of this toolkit)
-Station positions come from the release metadata, and relocation/stations_extra.csv for the three pick
+Station positions come from the release metadata, and relocation/stations_extra.csv for the two pick
 stations without waveforms. fig05_relocate.py draws Table 2 of Koulakov et al. (2010)
 (relocation/koulakov2010_table2.csv), and with --vrancea-model martin the P model of Martin et al. (2006)
 from a local file named by MARTIN_VP_NC, which is not redistributed here.
@@ -25,7 +25,9 @@ matplotlib.rcParams["ps.fonttype"] = 42
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 RELEASE = Path(os.environ.get("ROSE_RELEASE", REPO / "data"))
-ROSE_DIR = RELEASE / "rose"
+# The data record gives all files in one folder. A folder with the tables at the top and chunks, metadata and
+# waveform files in a subfolder rose/ works as well.
+ROSE_DIR = RELEASE / "rose" if (RELEASE / "rose" / "chunks").is_file() else RELEASE
 FIGS = Path(os.environ.get("ROSE_PAPER_OUT", REPO / "outputs" / "paper"))
 
 CATALOG_CSV = RELEASE / "Enhanced_ROMPLUS_catalog.csv"

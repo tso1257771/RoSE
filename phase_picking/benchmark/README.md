@@ -19,9 +19,10 @@ bash phase_picking/benchmark/regenerate_results.sh --num-test 200     # quick su
 ```
 
 `--num-test 0` (the config default) = full test pools (~hours on CPU);
-`--num-test N` = a quick N-traces-per-pool subset (for the STEAD pools it takes
-the first N, not a random sample). Run with a Python env that has `seisbench` +
-`torch` + `tensorflow` (the last for RED-PAN-60s).
+`--num-test N` = a quick subset of N traces per pool, drawn at random with
+seed 42. Run with a Python env that has `seisbench` + `torch` + `tensorflow`
+(the last for RED-PAN-60s), for example the package with its extras
+`pip install -e ".[cpu,bench,tf]"`.
 
 > **You must supply the two test datasets yourself — they are not in this repo.**
 > - **RoSE** (SeisBench-format, ~13 GB for the test split, with the noise

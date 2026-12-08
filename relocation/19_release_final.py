@@ -21,7 +21,7 @@ The corrections
    files_from_old_archive of build/release_fixes.json; StationXML converted from a SeisComP inventory,
    source "sc3ml_to_stationxml"). For every metadata row of these stations and each component Z, N and E, the
    sensitivity and input unit are looked up at trace_start_time (the first channel epoch with the code,
-   location and time, as create_HDF5.py looks it up) in that file and in the operator's station file
+   location and time, as the first v6 build looked it up) in that file and in the operator's station file
    (--operator-dir, NET_STA.xml as given by the FDSN station services).
    a. The stations listed in --operator-files (station, reason) are those where the release holds the
       operator's counts. Their file in rose_stationxml.zip becomes the operator's file, and the values come

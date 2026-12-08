@@ -134,7 +134,7 @@ def load():
     ev["cell"] = [f"{a:.1f},{b:.1f}" for a, b in zip(lon0, lat0)]
     ev["hdd_code"] = codes(hyp_rel, hdd0, ev)
     ev["gc_code"] = codes(gc_rel, gc0, ev)
-    # the GrowClust3D catalogue with the fallback of the release (as the glider page builds it)
+    # the GrowClust3D catalogue with the fallback of the release
     gcat = st[COLS].astype(float).copy()
     gcat.loc[gc_rel] = gc.loc[gc_rel, COLS].to_numpy()
     back = gc_rel & ~gc0

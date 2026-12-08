@@ -166,8 +166,7 @@ def main() -> None:
     # ------ run them --------------------------------------------------------------
     run_parallel(tasks, jobs)
 
-    # build_stead_full_benchmark.py expects redpan_merged.json (the name is
-    # historical — a single full run is equivalent to the old 4-shard merge).
+    # build_stead_full_benchmark.py reads the RED-PAN-60s result as redpan_merged.json.
     if not args.skip_stead:
         src = eval_dir / "bench_stead_full" / "redpan.json"
         if src.is_file():

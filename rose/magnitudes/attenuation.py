@@ -79,8 +79,7 @@ def columns(R, h):
         is zero outside the depth regime it belongs to, so the two regimes
         never mix.
     """
-    R = np.asarray(R, float)
-    h = np.broadcast_to(np.asarray(h, float), R.shape)
+    R, h = np.broadcast_arrays(np.asarray(R, float), np.asarray(h, float))
     check_distance(R)
 
     # A missing depth has no regime, so it gets no correction rather than the
@@ -156,7 +155,7 @@ def neg_log_a0(R, h, co, anchor=None):
     v = FIXED + columns(R, h) @ np.array([co[n] for n in NAMES])
     if anchor is None:
         return v
-    h = np.broadcast_to(np.asarray(h, float), np.asarray(R, float).shape)
+    h = np.broadcast_arrays(np.asarray(R, float), np.asarray(h, float))[1]
     known = np.isfinite(h)
     shift = np.where(known & (h < DEPTH_SPLIT), anchor["crustal"], anchor["intermediate"])
     return v + np.where(known, shift, np.nan)

@@ -15,7 +15,7 @@ import pytest
 from rose import splits
 
 # The salt RED-PAN used for the ROMPLUS / RoSE single-earthquake corpus
-# (see training/build_rose_split_index.py).
+# (see phase_picking/training/build_rose_split_index.py).
 ROSE_SALT = "ROMPLUS-singleEQ-v1"
 
 
@@ -117,6 +117,8 @@ def test_assert_valid_proportions_accepts_valid(p_train, p_val):
         (1.5, 0.0),  # p_train > 1
         (0.70, -0.1),  # p_val negative
         (0.70, 0.40),  # p_train + p_val > 1
+        (0.85, 0.15),  # nothing left for the test split
+        (0.70, float("nan")),  # p_val not a number
     ],
 )
 def test_assert_valid_proportions_rejects_invalid(p_train, p_val):

@@ -12,9 +12,9 @@ This repository contains software for the **RoSE Romanian seismic dataset**
 (2014–2024) in [SeisBench](https://github.com/seisbench/seisbench) format.
 Data version 8 has 19,230 events, 222,433 earthquake traces with 416,720 phase
 labels, a pick table of 429,913 picks, and 89,670 noise windows of 100 s from
-the same stations ([`docs/DATASET.md`](docs/DATASET.md)). Event parameters
-through 2022 come from the published ROMPLUS catalog, and those of 2023 and
-2024 from the current NIEP bulletin. The hypocenters are relocated with ADLoc
+the same stations ([`docs/DATASET.md`](docs/DATASET.md)). The bulletin origins
+of all events come from the NIEP analyst bulletin, and the magnitudes from the
+ROMPLUS catalog and the NIEP bulletin. The hypocenters are relocated with ADLoc
 and hypoDD ([`relocation/`](relocation/README.md)). The analyst picks, waveform
 windows, and response files were supplied separately for this study. They are
 not part of ROMPLUS. The data files are restricted until the RoSE data paper is
@@ -193,8 +193,9 @@ baselines), all 6 thresholds and the onset residuals, and the CSVs are
 `bash phase_picking/benchmark/regenerate_results.sh` produces these tables
 ([`phase_picking/benchmark/README.md`](phase_picking/benchmark/README.md)).
 Each pool is scored with its own noise: the RoSE false positives are counted on
-the 13,316 noise windows of the RoSE test split, and the STEAD ones on the STEAD
-noise traces. `results/README.md` also scores the analysts' picks alone (39% of the
+the 13,316 noise windows of the RoSE test split. On STEAD the phase-pick false
+positives are the unmatched picks on the event traces, and the STEAD noise traces
+enter the event detection. `results/README.md` also scores the analysts' picks alone (39% of the
 P and 40% of the S test labels are RED-PAN-60s repicks, and on the analysts'
 picks PhaseNet-RoSE leads both phases), and describes how RED-PAN-60s pads
 records longer than 60 s.
@@ -208,7 +209,7 @@ environment variables `ROSE_DATA_DIR` and `STEAD_DIR` (see `.env.example`) or
 from the `--rose-dir` and `--stead-dir` flags.
 
 ```bash
-pip install -e ".[cuda,bench]"          # or ".[cpu,bench]"; .[tf] adds TF for RED-PAN-60s
+uv pip install -e ".[cuda,bench]"       # or ".[cpu,bench]", and .[tf] adds TF for RED-PAN-60s
 
 # Fine-tune EQT / PhaseNet on RoSE (DDP, AMP, Adam, INSTANCE-init); the released
 # metadata carry the split column, and --include-noise adds the noise windows

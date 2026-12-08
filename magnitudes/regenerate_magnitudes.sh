@@ -66,7 +66,7 @@ run() {
 
 stage() {
     case "$1" in
-    amplitudes)   run "Wood-Anderson amplitudes"      magnitudes/ml/extract_wa_amplitudes.py ;;
+    amplitudes)   run "Wood-Anderson amplitudes"      magnitudes/ml/extract_wa_amplitudes.py --years {2014..2024} ;;
     observations) run "amplitude table with QC"       magnitudes/ml/build_observations.py ;;
     bundles)      run "origin and picks per event"    magnitudes/mw/sourcespec/extract_all_events.py ;;
     sourcespec)   run "spectral inversion"            magnitudes/mw/sourcespec/run_sourcespec.py ;;

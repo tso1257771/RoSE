@@ -10,7 +10,7 @@ number in its corridor, the median depth, the across strike MAD and the depth MA
 median absolute deviation). The two sections are those of Fig. 5, built from the relocated catalogue
 (catalog.csv); the profile functions are copies of those of fig05_relocate.py (which needs cartopy), and
 the script first checks that they give the numbers fig05_relocate.py printed for catalog.csv
-(fig05_relocate.out in ROSE_PAPER_OUT; the figure script is not in this repository yet). For the Gorj events that GrowClust3D relocated in clusters
+(fig05_relocate.out in ROSE_PAPER_OUT, written by paper/run_all.sh). For the Gorj events that GrowClust3D relocated in clusters
 (the events of the Gorj box of Fig. 5): their number and the number in their most common cluster; and, for
 those that hypoDD relocated too, the percentage of their depths within 0.05 km of a depth node of the tables
 (3 km grid from -3 km) in the start, hypoDD and GrowClust3D locations, against the percentage for depths spread

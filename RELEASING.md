@@ -10,11 +10,9 @@ belong in the separate dataset record and must not be attached here.
 
 1. **Pre-flight gate**
    - `pytest tests/ -q` green; `python -m ruff check rose/ tests/ phase_picking/` clean.
-   - Fill or refresh placeholder fields:
-     - `CITATION.cff` → `authors[0].family-names` / `given-names` / `orcid`, `date-released:`, `version:`.
-     - `.zenodo.json` → `creators[0].name` / `affiliation` / `orcid`.
+   - Set the version in `CITATION.cff` (`version:`, `date-released:`), `pyproject.toml`, the fallback `__version__` in `rose/__init__.py` and the README citation (text and BibTeX).
+   - Add the version DOI of the previous release to `CITATION.cff` (`identifiers:`) and to the README list.
    - If a paper / dataset DOI is now known, uncomment the `references:` block in `CITATION.cff` and add a matching `related_identifiers` entry in `.zenodo.json` (`relation: isSourceOf`, `scheme: doi`).
-   - Bump `version` in `CITATION.cff` and (optionally) in `pyproject.toml`.
 
 2. **Tag + push**
    ```bash
@@ -75,23 +73,23 @@ thing over the API, with a token from
 
 ```bash
 TOKEN=...            # never commit this
-REC=20250670         # any published version id in the series
+REC=...              # id of any published version in the series
 
 # 1. open a new version (returns the new draft id)
 NEW=$(curl -s -X POST -H "Authorization: Bearer $TOKEN" \
   "https://zenodo.org/api/deposit/depositions/$REC/actions/newversion" \
   | python3 -c "import json,sys;print(json.load(sys.stdin)['links']['latest_draft'].rsplit('/',1)[1])")
 
-# 2. the draft inherits the old files; remove them, then upload the new ones
+# 2. the draft inherits the old files: delete them on the draft page, then upload the new ones
 BUCKET=$(curl -s -H "Authorization: Bearer $TOKEN" \
   "https://zenodo.org/api/deposit/depositions/$NEW" \
   | python3 -c "import json,sys;print(json.load(sys.stdin)['links']['bucket'])")
 curl -s -X PUT -H "Authorization: Bearer $TOKEN" \
-  --upload-file RoSE-v0.2.0.zip "$BUCKET/RoSE-v0.2.0.zip"
+  --upload-file RoSE-vX.Y.Z.zip "$BUCKET/RoSE-vX.Y.Z.zip"
 
 # 3. set the version, then publish
 curl -s -X PUT -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d '{"metadata":{"version":"v0.2.0"}}' \
+  -d '{"metadata":{"version":"vX.Y.Z"}}' \
   "https://zenodo.org/api/deposit/depositions/$NEW"
 curl -s -X POST -H "Authorization: Bearer $TOKEN" \
   "https://zenodo.org/api/deposit/depositions/$NEW/actions/publish"
@@ -105,3 +103,13 @@ only superseded by a further version.
 This record is the **toolkit**: the code, bundled pickers, benchmark results,
 and calibration tables. It does not include the event catalog, phase pick
 tables, waveform files, StationXML files, or the ROMPLUS release.
+
+## Data record check
+
+Before publishing a new version of the data record
+([`docs/ZENODO.md`](docs/ZENODO.md)):
+
+1. List every file and the fields it contains.
+2. Record the source and license of each file.
+3. Separate material with different licenses.
+4. Check the source archive and all GitHub Release assets of the toolkit.

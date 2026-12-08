@@ -100,9 +100,7 @@ def _rel(p: str | Path) -> str:
     """Format ``p`` for log output relative to the repo root when possible.
 
     Keeps internal I/O paths absolute (so the script works from any CWD)
-    but prints them as e.g. ``outputs/03_event_2018_…`` instead of
-    ``/home/<user>/…/RoSE/outputs/03_event_2018_…`` — friendlier in logs
-    and avoids leaking the developer's filesystem layout into the README.
+    but prints them as e.g. ``outputs/03_event_2018_…``, which is shorter.
     """
     try:
         return str(Path(p).resolve().relative_to(REPO_ROOT))
@@ -207,7 +205,9 @@ def get_velocity_stream(stream, station, inv_cache, data, info):
         if inv:
             st.remove_response(inventory=inv, output="VEL", pre_filt=PRE_FILT)
         elif info["trace_status_physical"] == "ok":
-            wf_phys, _ = data.get_sample_physical(info["idx"])
+            wf_phys, meta = data.get_sample_physical(info["idx"])
+            if meta.get("trace_unit_physical") != "M/S":   # an accelerometer: not velocity
+                return None
             for i, tr in enumerate(st):
                 tr.data = wf_phys[i].astype(np.float32)
             st.detrend("linear"); st.taper(0.05)
@@ -279,6 +279,8 @@ def measure_ground_motion(vel_stream, t0_s, t1_s):
         return {"pga": np.nan, "pgv": np.nan, "pgd": np.nan, "arias": np.nan}
     sr = horiz[0].stats.sampling_rate
     dt = 1.0 / sr
+    if int(t1_s * sr) - int(t0_s * sr) < 2:   # np.gradient needs two samples
+        return {"pga": np.nan, "pgv": np.nan, "pgd": np.nan, "arias": np.nan}
 
     def _peak(traces, deriv=0):
         vals = []
@@ -382,8 +384,8 @@ def plot_record_section(stream, station_info, model_picks, event_id,
             m = "|" if info["s_status"] == "manual" else "x"
             ax.plot(info["s_utc"] - ev_origin, y, m, color=c, ms=10, mew=1.3, zorder=3)
 
-        # Optional DL-picker overlay. Leave empty in the main pipeline; project
-        # policy accepts only RED-PAN picks, and those already live in the catalog.
+        # Optional overlay of picks from another picker. main() passes none: the
+        # catalog picks drawn above already include the RED-PAN picks.
         for mname, pdict in model_picks.items():
             for phase, col in {"P": "cyan", "S": "lime"}.items():
                 pk = pdict.get(sta, {}).get(phase)
@@ -687,8 +689,8 @@ def main():
     )
     parser.add_argument("--event", default="2018_0000140",
                         help="RoSE source_id (default: the Vrancea slab event of 2018-10-28, ROMPLUS Mw 5.5).")
-    parser.add_argument("--n-show", type=int, default=20,
-                        help="How many of the closest stations to draw on the record section.")
+    parser.add_argument("--n-show", type=int, default=0,
+                        help="How many of the closest stations to draw on the record section (default: all).")
     parser.add_argument("--coda-method", default="arias", choices=["arias", "envelope"],
                         help="How to define the coda window per station "
                              "(default: 'arias' = Arias-intensity D5-95).")
@@ -776,19 +778,12 @@ def main():
             if src == "catalog" and sta not in coda_windows:
                 coda_windows[sta] = (t0, t1)
             if husid_demo is None and src == "catalog" and qc_ok and "husid" in diag:
-                horiz = [tr for tr in vel_st if tr.stats.channel[-1] in ("E", "N")]
-                demo_tr = max(horiz, key=lambda t: np.max(np.abs(t.data))) if horiz else vel_st[0]
-                s_samp = int((s_t - demo_tr.stats.starttime) * demo_tr.stats.sampling_rate) if s_t else 0
-                s_samp = max(0, min(s_samp, demo_tr.stats.npts - 1))
-                ce = envelope_coda_end(demo_tr.data.astype(np.float64), demo_tr.stats.sampling_rate, s_samp)
-                env = np.abs(hilbert(demo_tr.data.astype(np.float64)))
-                win = max(1, int(demo_tr.stats.sampling_rate))
                 husid_demo = {"station": sta, "sr": info["sr"],
-                              "husid": diag["husid"], "i5": diag["i5"], "i95": diag["i95"],
-                              "envelope_data": {"vel": demo_tr.data.astype(np.float64),
-                                                "envelope": np.convolve(env, np.ones(win) / win, mode="same"),
-                                                "s_sample": s_samp, "coda_end": ce}}
+                              "husid": diag["husid"], "i5": diag["i5"], "i95": diag["i95"]}
 
+    if not gm_rows:
+        print("  no station gave a ground motion measurement, so there is nothing more to do")
+        return
     gm_table = pd.DataFrame(gm_rows)
     csv_path = str(out_dir / "ground_motion.csv")
     gm_table.to_csv(csv_path, index=False)
@@ -801,12 +796,12 @@ def main():
               f"PGV = {sub['pgv_cms'].median():.2g} cm/s    "
               f"shake duration (D5-95) = {sub['d595_s'].median():.1f} s")
 
-    # Plot record section (no DL overlay picks — RED-PAN is the sanctioned picker
-    # and its picks live in the catalog via trace_p/s_status).
+    # Plot the record section with the catalog picks only (trace_p/s_status
+    # tells manual from RED-PAN picks).
     print("  rendering plots ...")
     plot_record_section(stream, station_info, {},
                         event_id, event_attrs, coda_windows,
-                        str(out_dir / "fig_record_section.png"))
+                        str(out_dir / "fig_record_section.png"), n_show=args.n_show)
     plot_ground_motion(gm_table, event_id, event_attrs, husid_demo,
                        str(out_dir / "fig_ground_motion.png"))
 

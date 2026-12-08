@@ -228,7 +228,6 @@ def main():
         md["year"] = year
         if a.limit:
             md = md.sample(n=min(a.limit, len(md)), random_state=1)
-        # sort by bucket/index to keep HDF5 reads sequential within a worker
         rows = md.to_dict("records")
         t = time.time()
         with Pool(a.workers) as pool:

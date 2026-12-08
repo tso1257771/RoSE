@@ -132,10 +132,9 @@ def build_augmentations(cfg: Config, model: sbm.EQTransformer) -> list:
     """Augmentation pipeline mirrors seisbench/pick-benchmark for EQT.
 
     Order: bandpass → window → random window → ChangeDtype → Normalize →
-    ProbabilisticLabeller → DetectionLabeller. Normalize uses
-    amp_norm_type='peak' (per-channel max-amplitude scaling) to match the
-    SeisBench pretrained convention; std-normalisation drifts at random
-    crops where window content varies between epochs.
+    ProbabilisticLabeller → DetectionLabeller. Normalize uses the model's
+    own norm, which is 'peak' (each channel scaled by its largest amplitude) for the
+    INSTANCE weights and for --norm peak (the default) from scratch.
     """
     aug: list = []
     if cfg.bandpass_low is not None and cfg.bandpass_high is not None:
@@ -159,7 +158,7 @@ def build_augmentations(cfg: Config, model: sbm.EQTransformer) -> list:
         sbg.Normalize(
             detrend_axis=-1,
             amp_norm_axis=-1,
-            amp_norm_type="peak",
+            amp_norm_type=model.norm,
         ),
         sbg.ProbabilisticLabeller(
             label_columns=PHASE_DICT,
@@ -293,9 +292,9 @@ def main() -> None:
     ap.add_argument("--detection-factor", type=float, default=1.4,
                     help="DetectionLabeller factor: labelled event box runs from "
                          "P to S + factor*(S - P). Default 1.4 (Mousavi 2020 / "
-                         "INSTANCE-style). Use 0.7 for RoSE local-event coda "
-                         "physics (avoids the long-tail detection overfit "
-                         "diagnosed in v2).")
+                         "INSTANCE-style). The published EQT-RoSE used 0.7, "
+                         "which keeps the box inside the coda of RoSE local "
+                         "events.")
     args = ap.parse_args()
     if args.rose_dir is None:
         ap.error("--rose-dir is required (or set the ROSE_DATA_DIR environment variable)")

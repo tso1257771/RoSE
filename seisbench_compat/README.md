@@ -23,6 +23,8 @@ expected shape.
 
 ## Regenerating
 
+The smoke test needs SeisBench 0.11 or later, the floor written into `rose.json.v1`.
+
 ```bash
 PYTHONPATH=. python seisbench_compat/convert.py            # writes weights/
 PYTHONPATH=. python seisbench_compat/smoke_test.py         # verifies round-trip
@@ -33,7 +35,7 @@ sha256sum seisbench_compat/weights/*/rose.pt.v1            # capture hashes
 
 Weights-only contributions need **no Python change in `seisbench/seisbench`** —
 SeisBench discovers weight tags by listing the remote WebDAV root at
-`https://hifis-storage.desy.de/.../SeisBench/models/v3/<model>/`. The
+`https://hifis-storage.desy.de/Helmholtz/HelmholtzAI/SeisBench/models/v3/<model>/`. The
 maintainers host that server, so the flow is:
 
 1. Open an issue on <https://github.com/seisbench/seisbench/issues> with

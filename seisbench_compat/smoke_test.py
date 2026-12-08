@@ -70,13 +70,15 @@ def main() -> None:
         eqt_rose = load_eqt_rose()
         compare_state_dicts(eqt_sb.state_dict(), eqt_rose.state_dict(), "eqt")
         out = eqt_sb(torch.zeros(1, 3, eqt_sb.in_samples))
-        print(f"  forward shape OK -> {tuple(o.shape for o in out) if isinstance(out, tuple) else out.shape}")
+        assert [tuple(o.shape) for o in out] == [(1, eqt_sb.in_samples)] * 3, "eqt: output shape"
+        print(f"  forward shape OK -> {[tuple(o.shape) for o in out]}")
 
         print("\nPhaseNet.from_pretrained('rose')")
         pn_sb = sbm.PhaseNet.from_pretrained("rose")
         pn_rose = load_phasenet_rose()
         compare_state_dicts(pn_sb.state_dict(), pn_rose.state_dict(), "phasenet")
         out = pn_sb(torch.zeros(1, 3, pn_sb.in_samples))
+        assert tuple(out.shape) == (1, 3, pn_sb.in_samples), "phasenet: output shape"
         print(f"  forward shape OK -> {tuple(out.shape)}")
 
         print("\nall checks passed")

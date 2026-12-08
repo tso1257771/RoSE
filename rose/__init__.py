@@ -5,8 +5,8 @@ from importlib.metadata import PackageNotFoundError, version as _pkg_version
 
 try:
     __version__ = _pkg_version("rose-seismic")
-except PackageNotFoundError:  # editable install or unpinned env
-    __version__ = "0.1.0+dev"
+except PackageNotFoundError:  # run from a checkout that is not installed
+    __version__ = "0.7.0"     # keep equal to the version in pyproject.toml
 
 # Resolved on first use. Loading the dataset and the pickers needs SeisBench,
 # ObsPy and h5py, while rose.magnitudes needs only NumPy, pandas, SciPy and odrpack.
@@ -58,7 +58,7 @@ def __getattr__(name):
         missing = getattr(exc, "name", None) or "a dependency"
         raise ImportError(
             f"rose.{name} needs {missing}, which is not installed. Install the "
-            'dataset and picker stack with `pip install "rose-seismic[cpu]"`.'
+            "package with its dependencies as described under Install in README.md."
         ) from exc
     globals()[name] = value                     # resolve once
     return value

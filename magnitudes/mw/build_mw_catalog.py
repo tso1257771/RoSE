@@ -59,8 +59,6 @@ MW = mw_root()
 OUT = MW / "outputs"
 SS_CSV = OUT / "sourcespec_mw.csv"
 CATALOG = ROOT / "outputs/reloc_results_hypoDD3D/Enhanced_ROMPLUS_catalog.csv"
-SIG_SYS_LARGE, SIG_SYS_SMALL = 0.10, 0.18
-MW_SYS_LARGE, MW_SYS_SMALL = 3.8, 2.0
 SOURCE_PARAM_MIN_MW = 3.5
 STATION_FITS = OUT / "station_fits.csv.gz"
 

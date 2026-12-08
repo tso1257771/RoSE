@@ -96,7 +96,7 @@ def main():
     out, rep = [], {}
     for kind, pattern, ref in (("earthquake", "metadata20*.csv", "source_id"),
                                ("noise", "metadatanoise*.csv", "trace_reference_event_id")):
-        md = load_metadata(a.release / "rose", pattern, ref)
+        md = load_metadata(a.release / "rose" if (a.release / "rose" / "chunks").is_file() else a.release, pattern, ref)
         md["t"] = pd.to_datetime(md.trace_start_time, utc=True)
         r, ncomp = epoch_rates(md, ep)
         md["epoch_rate_hz"] = r.reindex(md.index)

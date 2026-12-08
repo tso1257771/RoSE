@@ -1,4 +1,4 @@
-"""Fig05_Relocate: original ROMPLUS hypocenters against the relocated ones for
+"""Fig05_Relocate: bulletin hypocenters against the relocated ones for
 the Vrancea intermediate depth nest and the 2023 Gorj Oltenia sequence.
 
 (a) depth sections through the Vrancea nest, drawn perpendicular to the
@@ -49,10 +49,9 @@ R_EARTH = 6371.0
 # The two catalogs are told apart by the panel and its label, so both take one colour: the colour of the
 # Vrancea section trace in the inset. Blue and red mean P and S in Fig. 3, and a second colour pair here
 # would give them a second meaning.
-C_ROMPLUS = C_RELOC = "#542788"
+C_BULLETIN = C_RELOC = "#542788"
 # The inset names two section traces, not the two catalogs, so it takes a
-# pair of its own. Reusing the catalog colours there said the Vrancea
-# section was ROMPLUS and the Gorj section was relocated, which is wrong.
+# pair of its own.
 C_SEC_A, C_SEC_C = "#542788", "#b35806"
 # The figure is placed at the full text width of the two column layout, about
 # 17 cm, so it is drawn close to that size and the point sizes below are the
@@ -64,7 +63,7 @@ FS_TICK = 8.0        # tick labels and the smallest annotations
 CMAP_VP = "Greys"           # neutral, so the colored hypocenters stay readable on it
 CMAP_TIME = "plasma"        # perceptually uniform; viridis means depth in Fig. 1
 # The two lines of the 1-D model beside the Gorj sections take the P and S colours of Fig. 3 (fig03_pick_stat.py),
-# so P and S have one colour pair in the paper (referee round 3).
+# so P and S have one colour pair in the paper.
 C_VP, C_VS = "#2f6f9f", "#c0504d"
 GORJ_MAINSHOCK = "2023_0000780"
 DAYS_MAX = 180.0
@@ -272,7 +271,7 @@ def _vrancea_panels(fig, ax_top, ax_bot, ax_h_top, ax_h_bot, cat, p: Profile, ki
     bins = np.arange(p.depth_min, p.depth_max + 5, 5)
     hist_max = 0.0
     for ax, axh, sel, a, z, colour, label in (
-            (ax_top, ax_h_top, sel_raw, a_raw, z_raw, C_ROMPLUS, "Bulletin"),
+            (ax_top, ax_h_top, sel_raw, a_raw, z_raw, C_BULLETIN, "Bulletin"),
             (ax_bot, ax_h_bot, sel_new, a_new, z_new, C_RELOC, "Released")):
         im = ax.imshow(vp_grid, extent=[along.min(), along.max(), depth_axis.max(), depth_axis.min()],
                        aspect="auto", cmap=CMAP_VP, vmin=7.8, vmax=8.9,
@@ -400,7 +399,7 @@ def _gorj_sections(ax_top, ax_bot, g, p: Profile, t0, norm):
     sel_raw = (np.abs(x_raw) <= p.corridor_km) & (a_raw >= 0) & (a_raw <= length)
     sel_new = (np.abs(x_new) <= p.corridor_km) & (a_new >= 0) & (a_new <= length)
     for ax, sel, a, x, z, label, colour in (
-            (ax_top, sel_raw, a_raw, x_raw, g.raw_depth.values, "Bulletin", C_ROMPLUS),
+            (ax_top, sel_raw, a_raw, x_raw, g.raw_depth.values, "Bulletin", C_BULLETIN),
             (ax_bot, sel_new, a_new, x_new, g.depth.values, "Released", C_RELOC)):
         m = sel & (days >= 0)
         ax.scatter(a[m], z[m], s=0.7, c=np.clip(days[m], 0, DAYS_MAX), cmap=CMAP_TIME,

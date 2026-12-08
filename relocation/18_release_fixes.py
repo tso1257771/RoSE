@@ -9,12 +9,12 @@ The corrections
    pick rows of its stream (station_id) and phase; on a few streams the pick table holds rows of a second
    station code (alias rows: TIR, BUC, BUC1, SCHL). Data version 6 already wrote no new label from such a
    row (build/alias_labels_not_written.csv) and made no new trace for a stream whose picks are all of
-   another code (stage2_build.py). Here the same rule is applied to the labels kept from version 5:
+   another code. Here the same rule is applied to the labels kept from version 5:
      the pick of a trace and phase is the pick row of its event, stream and phase whose station code is
      the trace's station code, with the highest final SNR, then the earliest final time;
    the label columns (time, status, SNR, residual, theoretical and manual time, sample, in_window) and the
    path columns (back azimuth, epicentral and hypocentral distance of the P pick, else the S pick) are
-   written from that pick, as create_HDF5.py and convert.py write them (copied below from v6common.py).
+   written from that pick, as the first build of data version 6 wrote them (its rules are copied below).
    A trace left with no label of either phase is removed from the metadata (its waveform stays in the
    HDF5 file, unlisted, like the traces the v6 build removed). The pick table keeps every row: the alias
    rows stay as bulletin picks of their own station, but the relocation does not use them (common.py
@@ -26,17 +26,17 @@ The corrections
    position; a noise or earthquake row with another or an empty region gets the station's region when its
    earthquake rows have exactly one non-empty region.
 4. rose_stationxml.zip. The sensitivities of the metadata were read from the build's station folder
-   (metadata/stationxml, stage2_build.py and create_HDF5.py), not from the files of the old archive. For
+   (metadata/stationxml), not from the files of the old archive. For
    every network and station of the earthquake metadata, the noise metadata and the pick table, the new
    archive holds, unchanged, the file of that folder; a station without a file there keeps its file of
    the old archive (the earthquake build found no response for it, so its earthquake rows give no
    sensitivity; 17 noise windows of two such stations, GE.PSZ and GE.TIRR, have one). Layout
    rose_stationxml/NET/STA.xml, as before.
 5. Sensitivities. Where trace_sensitivity_z/n/e holds a value and the new archive gives another value for
-   that channel at trace_start_time (the response looked up as create_HDF5.py get_sensitivity does:
+   that channel at trace_start_time (the response looked up as the build did:
    the first channel epoch of the station file that holds the time), the archive's value is written.
-6. Component files of another station. create_HDF5.py takes the files of a trace by their names,
-   sac/{year}/{event}/{NET.STA.LOC.CHA}.sac, and looks up the sensitivity with the codes of the SAC header.
+6. Component files of another station. The build took the files of a trace by their names,
+   sac/{year}/{event}/{NET.STA.LOC.CHA}.sac, and looked up the sensitivity with the codes of the SAC header.
    A few files hold the record of a second station under the first station's name (their header names
    the second station and their samples equal its file's). Every earthquake trace is checked: the
    network, station, location and channel of the header of each of its three files must equal the file
@@ -97,8 +97,7 @@ def sid(md):
 
 
 def dedupe(picks):
-    """v6common.py dedupe (create_HDF5.py:106-117): per event, stream and phase, the highest final SNR,
-    then the earliest final time."""
+    """As the first v6 build: per event, stream and phase, the highest final SNR, then the earliest final time."""
     w = picks.copy()
     w["_snr"] = pd.to_numeric(w.final_snr, errors="coerce").fillna(-np.inf)
     w["_t"] = pd.to_datetime(w.final_arrival, errors="coerce")
@@ -108,12 +107,12 @@ def dedupe(picks):
 
 
 def sample_index(arrival, start):
-    """v6common.py sample_index (create_HDF5.py:223-231)."""
+    """Sample of the arrival in a 100 Hz trace that starts at start, as the first v6 build computes it."""
     return int(round((UTCDateTime(arrival) - UTCDateTime(start)) * 100))
 
 
 def labels(md, picks_dd):
-    """v6common.py labels (create_HDF5.py:333-387, convert.py:119-128): label and path columns from the
+    """As the first v6 build: label and path columns from the
     deduplicated text pick table; a sample of -1 is written empty; in_window is 0 <= sample < npts."""
     keys = pd.MultiIndex.from_arrays([md.source_id, sid(md)])
     rows = {ph: picks_dd[picks_dd.phase_hint == ph].set_index(["event_index", "station_id"]).reindex(keys)

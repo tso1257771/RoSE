@@ -77,8 +77,7 @@ def station_magnitude(log10_amp_mm, R_km, depth_km, station_term, cal):
     -------
     numpy.ndarray
     """
-    R = np.asarray(R_km, float)
-    h = np.broadcast_to(np.asarray(depth_km, float), R.shape)
+    R, h = np.broadcast_arrays(np.asarray(R_km, float), np.asarray(depth_km, float))
     _check_distance(R)
     # R is the distance to the hypocentre, so it cannot be shorter than the
     # focal depth. Passing epicentral distance for a Vrancea intermediate
@@ -90,7 +89,7 @@ def station_magnitude(log10_amp_mm, R_km, depth_km, station_term, cal):
         raise ValueError(
             f"R_km must be hypocentral distance, not epicentral: {int(short.sum())} "
             f"value(s) are shorter than the focal depth, the first being "
-            f"R_km={float(R[i])} at depth_km={float(h[i])}"
+            f"R_km={float(R.flat[i])} at depth_km={float(h.flat[i])}"
         )
     return (np.asarray(log10_amp_mm, float)
             + _neg_log_a0(R, h, cal.atten, cal.anchor)

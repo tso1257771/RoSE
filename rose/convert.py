@@ -1,6 +1,6 @@
 """Convert native ROMPLUS-derived yearly HDF5 files into the RoSE SeisBench dataset.
 
-Source files (built by `scripts/create_HDF5.py`):
+Source files (written by the dataset build, which is not part of this package):
     {YEAR}_{TAG}_counts.h5      raw counts, integer-equivalent float32
     {YEAR}_{TAG}_physical.h5    counts / instrument sensitivity (m/s or m/s^2)
 
@@ -35,9 +35,10 @@ from rose.qc import format_snr_db, label_snr_db
 logger = logging.getLogger("rose.convert")
 
 COMPONENT_ORDER = "ZNE"  # canonical SeisBench order; on-disk components stacked Z,N,E
-# Event catalog shipped with the repository; supplies the released magnitudes.
+# The event table of the data record, which supplies the released magnitudes.
+# It is not part of the package: put it under data/ of the checkout or pass catalog_csv.
 DEFAULT_CATALOG_CSV = Path(__file__).resolve().parent.parent / "data" / "Enhanced_ROMPLUS_catalog.csv"
-# Repository layout first, then the copy shipped inside an installed wheel.
+# The checkout layout first, then a copy placed in rose/data/.
 CATALOG_SEARCH_PATHS = (
     DEFAULT_CATALOG_CSV,
     Path(__file__).resolve().parent / "data" / "Enhanced_ROMPLUS_catalog.csv",
@@ -637,7 +638,10 @@ def _expand_years(spec: str) -> list[int] | None:
         try:
             if "-" in chunk:
                 a, b = chunk.split("-", 1)
-                out.update(range(int(a), int(b) + 1))
+                span = range(int(a), int(b) + 1)
+                if not span:   # a reversed range such as 2020-2018
+                    raise ValueError(chunk)
+                out.update(span)
             else:
                 out.add(int(chunk))
         except ValueError as e:
@@ -648,7 +652,7 @@ def _expand_years(spec: str) -> list[int] | None:
 def main():
     args = _parse_args()
     logging.basicConfig(
-        level=getattr(logging, args.log_level),
+        level=args.log_level.upper(),
         format="%(asctime)s [%(levelname)s] %(message)s",
     )
     n = convert_all(

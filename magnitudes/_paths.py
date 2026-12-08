@@ -60,8 +60,8 @@ def work_root() -> Path:
     ------
     RuntimeError
         If the variable is unset or does not point at a directory. There is no
-        default on purpose: a default would be one author's disk, and a driver
-        that silently wrote somewhere else would be worse than one that stops.
+        default on purpose: a driver that silently wrote somewhere else would
+        be worse than one that stops.
     """
     raw = os.environ.get(_ENV)
     if not raw:

@@ -2,7 +2,7 @@
 
 ``WaveformModel.classify`` calls ``asyncio.run``, so every call starts a new
 event loop with a new pool of worker threads. On a CUDA device each new worker
-thread leaves about 0.5 MB of host memory behind, and a loop over the 32,374
+thread leaves about 0.5 MB of host memory behind, and a loop over the 32,821
 RoSE test traces grows by about 16 GB per model (torch 2.14 and SeisBench
 0.12.6). Running ``classify_async`` on one long-lived
 loop keeps the same worker threads for every call: flat memory, the same

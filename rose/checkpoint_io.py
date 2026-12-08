@@ -11,7 +11,7 @@ restricted unpickler that only accepts tensors, plain Python scalars, and a
 small allowlist of container types) and falls back transparently for older
 PyTorch versions that don't accept the keyword. All checkpoints written by
 ``phase_picking/training/train_eqt_rose.py`` and ``phase_picking/training/train_phasenet_rose.py`` (and the
-bundled release weights under ``models/``)
+bundled release weights under ``phase_picking/models/``)
 are plain ``state_dict`` + scalars + a config dict, so the safe loader is
 sufficient.
 

@@ -14,20 +14,16 @@
 # from PyPI instead — wastes runner minutes and disk space. uv honors
 # the source routing AND is ~10× faster at dependency resolution.
 #
-# Why a Python version matrix: pyproject.toml promises Python ≥ 3.10;
-# the matrix proves that's true on every supported version, not just
-# whatever's installed on a developer's laptop.
+# Why a Python version matrix: pyproject.toml asks for Python 3.10 or later,
+# and the matrix runs the suite on 3.10, 3.11 and 3.12.
 #
-# Why .[dev,cpu,bench]: pytest + ruff (dev), torch (cpu — for
-# safe_torch_load tests), and scikit-learn (bench). We do NOT pull
-# the .[tf] extra because TensorFlow's install is slow (~3 min) and
-# the test suite doesn't currently exercise the TF path.
+# Why .[dev,cpu,bench]: pytest + ruff (dev), torch (cpu, for the
+# safe_torch_load tests), and scikit-learn (bench). The .[tf] extra is left
+# out because TensorFlow takes about 3 min to install, so
+# tests/test_redpan_predict.py, which needs it, is skipped here.
 #
-# What this does NOT do (yet, deliberately):
-#   - No coverage upload (codecov). Add later if useful.
-#   - No CD / PyPI publish step. Add only when we want PyPI releases.
-#   - No GPU runner. GitHub-hosted CI has no GPU; bench scripts that
-#     need a GPU are exercised manually by the maintainer.
+# What this does not do: no coverage upload, no publishing step, and no GPU
+# runner, so the benchmark scripts that need a GPU are not run here.
 
 name: tests
 
@@ -93,7 +89,7 @@ jobs:
         # `--output-format=github` annotates each lint hit on the
         # relevant source line in the PR's "Files changed" tab.
         run: |
-          ruff check rose/ tests/ phase_picking/ magnitudes/ --output-format=github
+          ruff check rose/ tests/ examples/ tools/ seisbench_compat/ phase_picking/ magnitudes/ --output-format=github
 
       - name: pytest
         # `-q` for quieter output, `--tb=short` for compact tracebacks.

@@ -28,6 +28,7 @@ class _StubRoSE:
         self._wf = waveform
         self._meta = meta
         self.component_order = component_order
+        self.dimension_order = "NCW"
 
     def get_sample(self, idx: int):
         return self._wf, self._meta
@@ -87,6 +88,21 @@ def test_get_sample_physical_respects_component_order():
     np.testing.assert_allclose(physical[0], counts[0] / 10.0)   # E
     np.testing.assert_allclose(physical[1], counts[1] / 30.0)   # N
     np.testing.assert_allclose(physical[2], counts[2] / 50.0)   # Z
+
+
+def test_get_sample_physical_with_samples_first(tmp_path):
+    """A dataset opened with dimension_order="NWC" divides each component by its own sensitivity."""
+    sens = {"trace_sensitivity_z": 10.0, "trace_sensitivity_n": 20.0, "trace_sensitivity_e": 40.0}
+    with WaveformDataWriter(tmp_path / "metadata2099.csv", tmp_path / "waveforms2099.hdf5") as writer:
+        writer.data_format = {"dimension_order": "CW", "component_order": "ZNE", "sampling_rate": 100.0}
+        for npts in (4, 3):   # 3 samples: the wrong axis would broadcast without an error
+            writer.add_trace({"trace_name": f"t{npts}", "trace_status_physical": "ok", **sens},
+                             np.full((3, npts), 80.0, dtype=np.float32))
+    data = RoSE(tmp_path, component_order="ZNE", dimension_order="NWC")
+    for idx, npts in ((0, 4), (1, 3)):
+        physical, _ = data.get_sample_physical(idx)
+        assert physical.shape == (npts, 3)
+        np.testing.assert_allclose(physical, np.tile([8.0, 4.0, 2.0], (npts, 1)))
 
 
 def test_get_sample_physical_raises_on_missing_response():

@@ -301,6 +301,8 @@ def test_epicentral_distance_passed_as_hypocentral_is_refused(cal):
     """The likeliest user error on this catalog, worth about 0.6 magnitude."""
     with pytest.raises(ValueError, match="not epicentral"):
         station_magnitude([0.0], [60.0], [140.0], [0.0], cal)
+    with pytest.raises(ValueError, match="not epicentral"):   # scalars too
+        station_magnitude(0.0, 60.0, 140.0, 0.0, cal)
 
 
 def test_station_term_at_accepts_the_tables_own_location_column(cal):
@@ -573,6 +575,9 @@ def test_conversion_rejects_unknown_regime(cal):
 def test_conversion_passes_nan_through(cal):
     mw, flag = mw_from_ml([np.nan], "crustal", cal.conversion)
     assert np.isnan(mw[0]) and flag[0] == "no_input"
+    # A missing regime in a pandas column is NaN, not None.
+    mw, flag = mw_from_ml([3.0, 3.0], np.array([np.nan, "crustal"], dtype=object), cal.conversion)
+    assert np.isnan(mw[0]) and list(flag) == ["no_input", "in_range"]
 
 
 def test_ml_rises_faster_than_mw(cal):
@@ -727,11 +732,12 @@ def test_released_conversion_flags_are_reproducible(cal):
 
 
 def test_released_magnitudes_are_in_range(catalog):
-    for col, lo, hi in (("Mw", -1.0, 8.0), ("ML", -1.0, 8.0)):
-        if col not in catalog:
-            continue
+    # Mw and ML up to data version 4, the bulletin magnitudes in every version.
+    cols = [c for c in ("Mw", "ML", "ML_ROMPLUS", "Mw_ROMPLUS", "ML_NIEP", "Mw_NIEP") if c in catalog]
+    assert cols, "the catalog has no magnitude column"
+    for col in cols:
         v = catalog[col].dropna()
-        assert v.between(lo, hi).all(), f"{col} outside [{lo}, {hi}]"
+        assert v.between(-1.0, 8.0).all(), f"{col} outside [-1, 8]"
 
 
 def test_released_ml_needs_three_stations(catalog):

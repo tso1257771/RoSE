@@ -21,15 +21,8 @@ from __future__ import annotations
 
 import os
 import sys
-import warnings
 from pathlib import Path
 
-warnings.warn(
-    "02_eqt_instance_vrancea is deprecated: project uses RED-PAN 60s for picking; "
-    "EQTransformer shown here for comparison only.",
-    DeprecationWarning,
-    stacklevel=2,
-)
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import matplotlib.pyplot as plt

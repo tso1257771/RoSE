@@ -15,7 +15,7 @@ them, one join away on ``event_index``.
     python tools/build_release_tables.py /path/to/data
     python tools/build_release_tables.py /path/to/data --check
 
-``--check`` reports what would change and writes nothing. Each file is
+``--check`` reports what would change and writes nothing. The pick table is
 written through a temporary file in the same directory, so an interrupted run
 leaves the previous copy in place.
 """
@@ -135,9 +135,9 @@ def main() -> int:
     else:
         shutil.copyfile(cat_path, out_cat)
         print(f"\ncopied {cat_path} -> {out_cat}")
-    write(picks, picks_csv)
-    print(f"wrote {picks_csv}")
-    print("\nRebuild SHA256SUMS before depositing.")
+    out_picks = args.outdir / "Enhanced_ROMPLUS_picks.csv"
+    write(picks, out_picks)
+    print(f"wrote {out_picks}")
     return 0
 
 

@@ -22,7 +22,7 @@ rerun elsewhere until it is.
 | `summary.md` | The numbers of the run (`summary.py`) |
 | `work/` | Inputs of each step, the velocity grid, the hypoDD model and runs, and one JSON file per step with its settings, counts, checks and package versions |
 
-`catalog.csv` and `picks.csv` have the layout of the data version 6 release tables. Steps 21, 22, 25 and 26
+`catalog.csv` and `picks.csv` have the layout of the data version 6 release tables. Steps 20 to 26
 lead from those tables to the files of data version 8.
 
 ## Method
@@ -268,7 +268,7 @@ GrowClust3D.
 
 ## Geometry against the bulletin (step 16, optional)
 
-`16_geometry_check.py` asks where the relocated locations give a better geometry than the ROMPLUS bulletin. Units
+`16_geometry_check.py` asks where the relocated locations give a better geometry than the bulletin. Units
 fixed before any result: four regions (the Gorj box of Fig. 5 of the paper, Vrancea intermediate depth, Vrancea crustal, other
 crustal) and 0.5° cells of the bulletin epicentre. Only events a program relocated and kept count (the rule of step
 9); elsewhere a catalogue holds the ADLoc start or the bulletin origin. The cross-correlation links exist for 12,611

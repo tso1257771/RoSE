@@ -1,7 +1,7 @@
 """Tests for `rose.convert.convert_year`.
 
 Builds a tiny synthetic native ROMPLUS HDF5 (matching the schema written
-by `scripts/create_HDF5.py`) and runs the full converter end-to-end. Then
+by the dataset build) and runs the full converter end-to-end. Then
 asserts that:
   - the SeisBench metadata CSV has all documented column groups,
   - per-trace values match the synthetic input,
@@ -535,3 +535,12 @@ def test_time_text_and_source_values():
     assert _time_text("2014-01-01 00:41:55.400000") == "2014-01-01T00:41:55.400000"
     assert _time_text(None) is None
     assert SOURCE_VALUES["ROMPLUS"] == "bulletin"
+
+
+def test_expand_years_rejects_a_reversed_range():
+    """A reversed range is an error. An empty year list would make convert_all convert every year."""
+    from rose.convert import _expand_years
+
+    assert _expand_years("2014,2018-2020") == [2014, 2018, 2019, 2020]
+    with pytest.raises(ValueError, match="invalid year token"):
+        _expand_years("2020-2018")

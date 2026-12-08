@@ -276,7 +276,6 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--jobs", type=int, default=6)
     ap.add_argument("--events", nargs="*")
-    ap.add_argument("--seed", type=int, default=20260917)
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
@@ -307,6 +306,7 @@ def main():
     # summary: last row per event wins
     rows = [json.loads(ln) for ln in RESULTS_JSONL.read_text().splitlines()]
     df = pd.DataFrame(rows).drop_duplicates("event_index", keep="last")
+    SUMMARY_CSV.parent.mkdir(parents=True, exist_ok=True)
     tmp = SUMMARY_CSV.with_suffix(".csv.tmp")
     df.sort_values("event_index").to_csv(tmp, index=False)
     os.replace(tmp, SUMMARY_CSV)

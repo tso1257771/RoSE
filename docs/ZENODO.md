@@ -4,16 +4,8 @@ RoSE uses separate records for software and data because their rights differ.
 
 ## Software record
 
-The software record may contain the source code, tests, documentation,
-calibration tables produced by the authors, and model files whose licenses
-allow redistribution. It must not contain the compiled event catalog, phase
-pick tables, waveform files, or StationXML files unless their redistribution
-rights have been documented.
-
-The GitHub to Zenodo integration creates a source archive from each tagged
-release. Check the archive before publication because every tracked file is
-included. Do not attach data files to the GitHub Release or the Zenodo software
-record.
+The software record holds the GitHub source archive of each tagged release
+([`RELEASING.md`](../RELEASING.md)). It contains no data files.
 
 The archived v0.1.0 and v0.3.0 software records are restricted because their
 source packages contained the compiled event catalog. The GitHub branch and the
@@ -47,18 +39,3 @@ versions.
 | 6 | [`10.5281/zenodo.24747987`](https://doi.org/10.5281/zenodo.24747987) | 2026-12-02 | new pick table, relocated hypocenters and the labels taken from them; 3,234 traces added in the chunks `2014b` … `2024b`; station files with response stages; new `rose_channel_epochs.csv` and `rose_trace_flags.csv`. 73 files. The 22 waveform files of version 5 are unchanged |
 | 7 | [`10.5281/zenodo.24810302`](https://doi.org/10.5281/zenodo.24810302) | 2026-12-04 | adds the location and origin time errors of the hypoDD and ADLoc hypocenters to `Enhanced_ROMPLUS_catalog.csv`. The other 71 files are those of version 6 |
 | 8 | [`10.5281/zenodo.24958794`](https://doi.org/10.5281/zenodo.24958794) | 2026-12-08 | new column set of the event table, pick table and metadata ([changes](SEISBENCH_FORMAT.md#changes-between-versions)): the bulletin errors and the ADLoc and hypoDD solutions in the event table, `repick_method`, `trace_native_sampling_rate_hz`, the label SNR in dB, `source` `bulletin` and split `dev`; no response for RO.BURAR BH before 2017-10-05. The 33 waveform files and `chunks` are those of version 7 |
-
-## Release check
-
-Before publishing or reopening a data record:
-
-1. List every file and the fields it contains.
-2. Record the source and license for each file.
-3. Separate material with different licenses.
-4. Confirm that the selected license permits copying, modification,
-   redistribution, and commercial use when CC BY 4.0 is used.
-5. Check the source archive and all GitHub Release assets before publication.
-
-If raw waveforms cannot be redistributed, publish a station and time manifest
-with retrieval code for the provider's FDSN or EIDA service. Do not move the
-same unresolved files to another public repository.

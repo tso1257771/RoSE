@@ -67,7 +67,7 @@ def build_figure():
     catalog_clean = catalog.dropna(subset=["longitude", "latitude", "depth"])
     mag_data = pd.to_numeric(catalog_clean["Mw_ROMPLUS"], errors="coerce")
     # Symbol area in points^2 = MW_SIZE * Mw^2, for the scatter and the size key alike. The figure prints at about
-    # half its size, so 0.5 (the earlier factor) gave symbols too small to tell apart in the key.
+    # half its size, and this factor keeps the symbols of the key apart at that size.
     MW_SIZE = 4.0
     sizes = (mag_data.fillna(mag_data.min()) ** 2) * MW_SIZE
     n_nomag = int(mag_data.isna().sum())
@@ -114,8 +114,7 @@ def build_figure():
 
 def _draw_map_base(ax):
     ax.set_extent([LON_MIN, LON_MAX, LAT_MIN, LAT_MAX], crs=ccrs.PlateCarree())
-    # Natural Earth land and sea (public domain), as in Fig05. The earlier Esri
-    # terrain tiles are not licensed for a CC BY figure.
+    # Natural Earth land and sea (public domain), as in Fig05, so the figure can be released under CC BY.
     # The fills are rasterized: the ocean is one global polygon, and as vectors
     # it would make the PDF about 15 MB. Coastlines and borders stay vector.
     ax.add_feature(cfeature.LAND, facecolor="#f5f0e6", zorder=0, rasterized=True)

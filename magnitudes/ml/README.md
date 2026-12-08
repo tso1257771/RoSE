@@ -150,8 +150,9 @@ produces curvature that is not in the scales.
 
 Uncertainties are from a bootstrap of 2000 replicates that resamples whole years. The
 event bootstrap gives ± 0.012 on a and ± 0.016 on b for the crustal relation and understates
-them, because 320 of the 665 crustal events belong to the 2023 Gorj sequence. The year
-jackknife gives ± 0.035 and ± 0.018.
+them, because 320 of the 665 crustal events belong to the 2023 Gorj sequence. The eleven
+fits that each leave out one year have a standard deviation of 0.035 on a and 0.006 on b
+(`se_year_jackknife` in `conversion_report.json`).
 
 Residual bin means stay within 0.06 of zero from ML 1.5 to 4.5 crustal and within 0.03 to
 ML 5.0 intermediate. A quadratic term is not resolved in either regime (c = −0.019 ± 0.030

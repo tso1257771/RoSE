@@ -336,7 +336,7 @@ for _, g in md.groupby("stream"):
     for r in g[g.split == "test"].itertuples():
         hit = (o0 < r.t1.to_datetime64()) & (o1 > r.t0.to_datetime64()) & (oid != r.source_id)
         n_overlap += bool(hit.any())
-out("test traces overlapping a train/val trace of another event", n_overlap)
+out("test traces overlapping a train or dev trace of another event", n_overlap)
 out("  share of test traces %", round(100 * n_overlap / int(te.sum()), 1))
 
 # duplicate event pairs listed in the toolkit docs

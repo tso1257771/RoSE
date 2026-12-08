@@ -180,8 +180,7 @@ def make_redpan_stream(wf_zne: np.ndarray, meta, sampling_rate: float,
 
     RoSE WaveformDataset is configured with component_order='ZNE' so the
     waveform array is [Z, N, E]. RED-PAN's TF model was trained on
-    [E, N, Z] (per redpan/legacy/data_aug.py:207). Feeding ZNE-ordered
-    data yields essentially garbage (verified by viz_models_rose.py).
+    [E, N, Z], so the channels must be reordered before inference.
     """
     wf_enz = wf_zne[[2, 1, 0]]  # [Z, N, E] → [E, N, Z]
     return trace_to_stream(wf_enz, meta, sampling_rate,

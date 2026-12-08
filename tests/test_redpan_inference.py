@@ -1,11 +1,9 @@
 """Smoke tests for `rose.redpan_inference`.
 
-Targets the helpers that don't need a real TF model — keeps the suite
-fast and CI-friendly.  The full REDPAN.predict path is exercised by the
-phase_picking benchmark; here we just pin contract-level guarantees that
-caught two real bugs in this codebase already (the gc.collect strip
-shouldn't change numerics, the global RNG shouldn't leak into noise
-padding).
+Targets the helpers that need no TensorFlow model, so the suite stays fast.
+The full REDPAN.predict path is tested in test_redpan_predict.py when
+TensorFlow is installed. Among other things these tests check that the noise
+padding does not depend on the global NumPy random state.
 """
 from __future__ import annotations
 
@@ -37,25 +35,19 @@ def test_normalize_weights_zero_input_is_passthrough():
     assert np.array_equal(out, w)
 
 
-def test_find_reference_signal_picks_low_variance_window():
-    """`find_reference_signal` should return a window from a quiet
-    region — verify it doesn't crash on a clean trace + returns a
-    1-D array."""
-    n = 10000
-    x = np.random.default_rng(0).normal(0, 1, n).astype(np.float32)
-    # add a spike to confirm the function picks a non-spiked window
-    x[5000:5050] *= 100
+def test_find_reference_signal_skips_a_flat_start():
+    """`find_reference_signal` returns the first window that is not flat, so a
+    start filled with zeros (a gap) is not used as the noise reference."""
+    x = np.random.default_rng(0).normal(0, 1, 10000).astype(np.float32)
+    x[:1000] = 0.0
     ref = find_reference_signal(x, window_size=500, max_search=5000)
-    assert ref.ndim == 1
-    assert 100 <= ref.size <= 500
-    # The picked window should have lower variance than the spike region.
-    assert ref.std() < x[4500:5500].std()
+    assert ref.shape == (500,)
+    assert np.count_nonzero(ref) > 300
 
 
 def test_generate_matching_noise_with_seed_is_deterministic():
-    """The whole point of the rng-parameter HIGH fix: two calls with
-    the same seeded Generator must produce identical noise.  Two calls
-    with no rng must NOT be tied to the global np.random state."""
+    """Two calls with the same seeded Generator produce identical noise, and
+    seeding the global np.random state does not change it."""
     rng_a = np.random.default_rng(42)
     rng_b = np.random.default_rng(42)
     ref = np.random.default_rng(0).normal(0, 1, 1000).astype(np.float32)
@@ -99,7 +91,21 @@ def test_generate_matching_noise_no_rng_decoupled_from_global():
     didn't accidentally make the default deterministic) AND seeding the
     global np.random state has no effect."""
     ref = np.random.default_rng(0).normal(0, 1, 1000).astype(np.float32)
-    a = generate_matching_noise(ref, 200)
     np.random.seed(999)
+    a = generate_matching_noise(ref, 200)
+    np.random.seed(999)   # the same global state, so noise drawn from it would repeat itself
     b = generate_matching_noise(ref, 200)
     assert not np.allclose(a, b)
+
+
+def test_redpan_wrapper_refuses_two_stations():
+    """A stream of two stations is refused, not cut to the last station."""
+    import pytest
+    from obspy import Stream, Trace
+
+    from rose.pickers import _RP60Wrapper
+
+    stream = Stream([Trace(np.zeros(100, np.float32), header={"station": sta, "channel": "HH" + comp})
+                     for sta in ("AAA", "BBB") for comp in "ZNE"])
+    with pytest.raises(ValueError, match="one station"):
+        _RP60Wrapper(redpan_obj=None).classify(stream)

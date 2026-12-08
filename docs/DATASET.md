@@ -37,7 +37,7 @@ split is set per event, so all traces of one event share a split
 
 | Part | Source |
 |---|---|
-| Event parameters | The published ROMPLUS catalog (984--2022) through 2022 and the current NIEP bulletin for 2023 and 2024. The `raw_*` columns keep the bulletin origin of every event |
+| Bulletin origins | The NIEP analyst bulletin of 2014 to 2024, kept in the `raw_*` columns. For most events they equal the origins of the ROMPLUS catalog file updated 2026-08-24 |
 | Hypocenters | Located with ADLoc and station terms and relocated with hypoDD on a 1D model ([`relocation/README.md`](../relocation/README.md)). The other 3,178 events keep the bulletin origin |
 | Magnitudes | ML and Mw of the ROMPLUS catalog and of NIEP, side by side ([`MAGNITUDES.md`](MAGNITUDES.md)) |
 | Analyst picks | Supplied separately by Alexandru Mărmureanu for this study. They are not part of ROMPLUS |
@@ -119,8 +119,9 @@ The `p_*` and `s_*` attributes keep the whole row of `Enhanced_ROMPLUS_picks.csv
 For each station, the three SAC components (gaps already filled by linear
 interpolation when the SAC files were made) are placed on one time axis from
 the earliest start to the latest end of the three, each padded with its own
-median where it has no data, then linearly interpolated onto a uniform 100 Hz
-time axis. This gives one length per station with the same start on every
+median where it has no data. Components not recorded at 100 Hz were resampled
+to 100 Hz with the default method of ObsPy's `Trace.interpolate`, without a
+low-pass filter ([Sampling rates](SEISBENCH_FORMAT.md#sampling-rates)). This gives one length per station with the same start on every
 component, which the SeisBench converter needs to stack the components.
 
 ### Counts and physical units

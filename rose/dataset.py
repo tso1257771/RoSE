@@ -135,7 +135,12 @@ class RoSE(WaveformDataset):
             raise ValueError(
                 f"Trace {meta.get('trace_name')} has incomplete sensitivity values."
             )
-        physical = wf.astype(np.float64) / sens[:, None]
+        # The components are on the first axis, or on the last one when the
+        # dataset was opened with dimension_order="NWC".
+        if self.dimension_order.replace("N", "").startswith("W"):
+            physical = wf.astype(np.float64) / sens
+        else:
+            physical = wf.astype(np.float64) / sens[:, None]
         return physical.astype(np.float32), meta
 
     @property

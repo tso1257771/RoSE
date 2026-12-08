@@ -178,3 +178,20 @@ def test_format_snr_db():
     assert qc.format_snr_db(float("nan")) == ""
     assert qc.format_snr_db(-0.04) == "0.0"
     assert qc.format_snr_db(12.345) == "12.3"
+
+
+def test_detect_clipping_alternating_rails_is_not_clipped():
+    data = np.tile([-1.0, 1.0], 200)
+    assert not qc.detect_clipping(data, n_consecutive=5)["clipped"]
+
+
+def test_all_nan_channel_is_dead_and_fails_the_report():
+    data = np.full(100, np.nan)
+    assert qc.detect_dead_channel(data)["dead"]
+    assert not qc.quality_report(data, 100.0)["pass"]
+
+
+def test_compute_snr_integer_input_and_silent_windows():
+    data = np.array([200] * 5 + [400] * 5, dtype=np.int16)
+    assert abs(qc.compute_snr(data, 1.0, 5)["snr_db"] - 20 * np.log10(2)) < 1e-9
+    assert np.isnan(qc.compute_snr(np.zeros(10), 1.0, 5)["snr_db"])

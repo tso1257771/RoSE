@@ -1,18 +1,16 @@
-"""Build the full-STEAD benchmark leaderboards (picking + detection + residuals).
+"""Build the full-STEAD benchmark leaderboards (picking with residual statistics, and detection).
 
 Inputs (all produced by earlier inference runs):
     bench_stead_full_pytorch/<model>/<model>.json   (8 PyTorch models)
-    bench_stead_full/redpan_merged.json             (RED-PAN-60s, 4-shard merged)
+    bench_stead_full/redpan_merged.json             (RED-PAN-60s)
 
 Outputs:
-    bench_stead_full_picking.csv      (per-phase picking, all 9 models, 6 thresholds)
+    bench_stead_full_picking.csv      (per-phase picking and residual statistics, all 9 models, 6 thresholds)
     bench_stead_full_detection.csv    (trace-level event-vs-noise T1, all 9)
-    bench_stead_full_residuals.csv    (MAE / MAD / std per matched-pick set)
 
-STEAD label convention is clean (one labelled event per window with no
-unlabelled aftershocks expected), so unlike RoSE we use the canonical
-pick-benchmark FP convention:
-  * per-phase FP includes both event-trace mis-localization and noise picks
+Conventions:
+  * per-phase FP = the unmatched picks on the event traces (the STEAD labels
+    have one event per window); the noise traces do not enter it
   * T1 FP = noise traces with any pick at threshold
 
 Usage:
@@ -48,10 +46,6 @@ def model_paths(eval_dir: Path) -> list[tuple[str, Path, bool]]:
     ]
 
 
-def f1(p: float, r: float) -> float:
-    return 2 * p * r / (p + r) if (p + r) > 0 else float("nan")
-
-
 def residual_stats(res: list[float]) -> dict:
     if not res:
         return {"n": 0, "mae": float("nan"), "median": float("nan"),
@@ -85,7 +79,7 @@ def _is_nan(x) -> bool:
 def _residuals_or_fallback(d: dict) -> dict:
     """Prefer raw residuals_s; otherwise reconstruct from aggregates.
 
-    Some bench JSONs (e.g. the 4-shard RP60 merge on STEAD) don't preserve
+    A bench JSON merged from shards may not preserve
     raw residuals or even the median/IQR (those don't aggregate cleanly
     across shards). For those we fall back to:
       std = RMSE             (exact when residuals are zero-centered;
@@ -223,7 +217,7 @@ def print_picking_headline(csv_path: Path, threshold: str = "0.3") -> None:
     print()
     print("=" * 132)
     print(f"  STEAD-FULL phase picking @ threshold {threshold}")
-    print("  126,566 traces (103,040 events + 23,526 noise) — canonical pick-benchmark FP convention.")
+    print("  FP = unmatched picks on the event traces. The noise traces enter only the detection table (T1).")
     print("=" * 132)
     print(f"  {'model':<22}"
           f"{'P_TP':>8}{'P_FP':>7}{'P_FN':>7}{'P_F1':>7}{'P_MAE':>8}{'P_MAD':>8}{'P_std':>8}"

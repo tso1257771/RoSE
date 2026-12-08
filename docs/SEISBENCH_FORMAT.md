@@ -86,7 +86,7 @@ chunks. `trace_chunk` and `trace_name` together address one waveform, and
 | `trace_p_arrival_time`, `trace_s_arrival_time` | Label time, UTC (`final_arrival` of the pick table) |
 | `trace_p_status`, `trace_s_status` | `manual` (analyst time) or `repick` (RED-PAN-60s time) |
 | `trace_p_repick_method` | `aic` where the RED-PAN P time was replaced by the time of the AIC minimum on the vertical component (22,099 labels), `redpan` for the other repicked P labels (57,597), empty for analyst labels and for 3 repicked P labels whose method is not recorded |
-| `trace_p_snr_db`, `trace_s_snr_db` | SNR of the label in dB, one decimal ([Label SNR](#label-snr)). Empty for a label outside the trace, less than 10 s after the trace start or less than 5 s before its end |
+| `trace_p_snr_db`, `trace_s_snr_db` | SNR of the label in dB, one decimal ([Label SNR](#label-snr)). Empty for a label outside the trace, less than 10 s after the trace start or less than 5 s before its end, and for 2 S labels without a component that counts (rule 4 below) |
 | `trace_p_in_window`, `trace_s_in_window` | True when the label lies inside the trace |
 | `trace_p_residual_s`, `trace_s_residual_s` | Label time minus theoretical time, s (`TRes` of the pick table) |
 | `trace_p_theoretical_time`, `trace_s_theoretical_time` | Origin time plus the travel time on the tables of the 1D model used for the relocation, from the released hypocenter, without station terms, UTC |
@@ -226,9 +226,9 @@ The pickers see a 200 s record in windows. EQTransformer leaves the last 4 s
 of a `pre100` window and the first 5 s of a `pre200` window unscreened,
 PhaseNet the last 1.5 s and the first 2.5 s, and the other two pickers cover
 them. "Noise" therefore means *no detected local arrival*, not *no
-earthquake*. Weak events below the pickers' sensitivity can remain, and the
-false detection rate of the four screening pickers on this set is zero by
-construction. Every window lies 2 to 200 s before a catalogued event, so the
+earthquake*. Weak events below the pickers' sensitivity can remain. In the
+screening of the full records, the four pickers found no arrival in any
+window. On the middle 60 s, the benchmark gives picks in some windows. Every window lies 2 to 200 s before a catalogued event, so the
 sampling follows the seismicity, 2023 included. The station and band mix
 differs from the earthquake traces (more HH, fewer BH).
 
@@ -279,8 +279,8 @@ hypoDD solution and its errors.
 | `time_hypoDD`, `latitude_hypoDD`, `longitude_hypoDD`, `depth_hypoDD` | UTC, deg, deg, km | hypoDD relocation, adopted or not (15,774 events) |
 | `ERH_hypoDD`, `ERZ_hypoDD`, `ERT_hypoDD` | km, km, s | Horizontal, depth and origin time errors of the hypoDD relocation, as one standard error |
 
-Every event was located with ADLoc and station terms and relocated with
-hypoDD, on travel-time tables of the 1D model of Koulakov et al. (2010,
+The events were located with ADLoc and station terms (19,158 solutions) and
+relocated with hypoDD (15,774 solutions), on travel-time tables of the 1D model of Koulakov et al. (2010,
 Table 2). [`relocation/README.md`](../relocation/README.md) gives the rule
 that chose the adopted solution. The 15,774 hypoDD solutions include the 492
 crustal results that the release replaced by the bulletin origin. `Nsta`,
@@ -306,14 +306,15 @@ differently:
   vertical).
 * The bulletin errors (`raw_time_err` to `raw_rms`) are the values that the
   NIEP bulletin gives, copied as text. The bulletin does not state their
-  confidence level. They are empty for the five events where the bulletin
-  writes `-1` (2016_0000404, 2016_0000531, 2016_0000605, 2016_0000719,
+  confidence level. The five error columns `raw_time_err` to `raw_depth_err`
+  are empty for the five events where the bulletin writes `-1` (2016_0000404, 2016_0000531, 2016_0000605, 2016_0000719,
   2016_0000809). `raw_rms` is the bulletin's own and not comparable with
   `TRes_MAE`, which is computed over the release picks at the adopted
   hypocenter.
 
 The error of the adopted hypocenter is `ER*_hypoDD` where `source` is
-`hypoDD`, `ER*_ADLoc` where it is `ADLoc`, and none where it is `bulletin`.
+`hypoDD`, `ER*_ADLoc` where it is `ADLoc`, and the bulletin errors
+`raw_time_err` to `raw_depth_err` where it is `bulletin`.
 Neither method's errors include the error of the velocity model.
 
 ## Pick table
@@ -334,7 +335,7 @@ Columns in file order:
 | `manual_arrival` | UTC | Analyst arrival time (NIEP bulletin) |
 | `theo_arrival` | UTC | Origin time plus the travel time from the adopted hypocenter on the tables of the 1D relocation model, without station terms. Empty where `TRes` is empty |
 | `TRes` | s | `final_arrival - theo_arrival`. Empty at stations outside the relocation |
-| `station_term` | s | ADLoc station term of the site and phase. `TRes - station_term` is a residual of the ADLoc solution only |
+| `station_term` | s | ADLoc station term of the site and phase, estimated with the ADLoc locations. `TRes - station_term` is the residual at the adopted hypocenter corrected by this term |
 | `back_azimuth` | deg | Station to source azimuth, 0 to 360, at the adopted hypocenter, 3 decimals (`path_back_azimuth_deg`) |
 | `epi_dist`, `hyp_dist` | km | Epicentral and hypocentral distance at the adopted hypocenter, 3 decimals. `hyp_dist` uses the depth plus the station elevation (`path_ep_distance_km`, `path_hyp_distance_km`) |
 

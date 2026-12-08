@@ -271,12 +271,13 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--rose-dir", default=os.environ.get("ROSE_DATA_DIR"))
     ap.add_argument("--out-dir", required=True)
-    ap.add_argument("--num-test", type=int, default=2000)
+    ap.add_argument("--num-test", type=int, default=2000,
+                    help="Sample N random test traces (0 = use full split).")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--eqt-ckpt",
-                    default=str(REPO_ROOT / "models" / "eqt_rose" / "eqt_rose.pt"))
+                    default=str(REPO_ROOT / "phase_picking" / "models" / "eqt_rose" / "eqt_rose.pt"))
     ap.add_argument("--redpan-tf",
-                    default=str(REPO_ROOT / "models" / "redpan_tf60" / "train.hdf5"))
+                    default=str(REPO_ROOT / "phase_picking" / "models" / "redpan_tf60" / "train.hdf5"))
     ap.add_argument("--eqt-p", type=float, default=0.20)
     ap.add_argument("--eqt-s", type=float, default=0.20)
     ap.add_argument("--redpan-p", type=float, default=0.30)
@@ -312,7 +313,10 @@ def main() -> None:
     )
     test = data.test()
     rng = np.random.default_rng(cfg.seed)
-    indices = np.sort(rng.choice(len(test), size=cfg.num_test, replace=False))
+    if 0 < cfg.num_test < len(test):
+        indices = np.sort(rng.choice(len(test), size=cfg.num_test, replace=False))
+    else:
+        indices = np.arange(len(test))
     logger.info("evaluating %d traces", len(indices))
 
     # -------- EQT-RoSE --------

@@ -88,11 +88,17 @@ def read_koulakov() -> pd.DataFrame:
     return k
 
 
+def rose_folder(release: Path) -> Path:
+    """Folder of chunks, metadata and waveform files: release/rose where it exists, else the release folder itself
+    (the data record gives all files in one folder)."""
+    return release / "rose" if (release / "rose" / "chunks").is_file() else release
+
+
 def release_stations() -> pd.DataFrame:
     """Station code, latitude, longitude and elevation (m) from the earthquake metadata of the release
-    (rose/metadata{chunk}.csv). Each code has one position there."""
-    files = sorted((RELEASE / "rose").glob("metadata[0-9]*.csv"))
-    assert files, f"no rose/metadata*.csv under {RELEASE}"
+    (metadata{chunk}.csv). Each code has one position there."""
+    files = sorted(rose_folder(RELEASE).glob("metadata[0-9]*.csv"))
+    assert files, f"no metadata*.csv under {RELEASE}"
     cols = ["station_code", "station_latitude_deg", "station_longitude_deg", "station_elevation_m"]
     s = pd.concat([pd.read_csv(f, usecols=cols) for f in files]).drop_duplicates()
     assert s["station_code"].is_unique, "a station code has more than one position"

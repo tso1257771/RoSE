@@ -87,7 +87,8 @@ def main():
     ap.add_argument("--workers", type=int, default=6)
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
-    chunks = [line.strip() for line in (a.release / "rose" / "chunks").read_text().split() if line.strip()]
+    rose = a.release / "rose" if (a.release / "rose" / "chunks").is_file() else a.release
+    chunks = [line.strip() for line in (rose / "chunks").read_text().split() if line.strip()]
     chunks = [c for c in chunks if not c.startswith("noise")]
     if a.chunks:
         chunks = [c for c in chunks if c in a.chunks]
@@ -97,10 +98,10 @@ def main():
             print(c, "exists, skipped", flush=True)
             continue
         t0 = time.time()
-        md = pd.read_csv(a.release / "rose" / f"metadata{c}.csv", dtype=str, keep_default_na=False, usecols=COLS)
+        md = pd.read_csv(rose / f"metadata{c}.csv", dtype=str, keep_default_na=False, usecols=COLS)
         assert (md.trace_component_order == "ZNE").all()
         md["ds"] = [parse_name(n)[0] for n in md.trace_name]
-        hdf5 = str(a.release / "rose" / f"waveforms{c}.hdf5")
+        hdf5 = str(rose / f"waveforms{c}.hdf5")
         groups = [g.to_dict("records") for _, g in md.groupby("ds", sort=False)]
         with Pool(a.workers) as pool:
             res = [x for part in pool.imap(job, [(hdf5, g) for g in groups]) for x in part]

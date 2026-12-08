@@ -9,9 +9,14 @@ What it does (per year metadata{year}.csv):
   * Event traces (source_id present) → hash_split(source_id, salt=ROMPLUS-...)
     so all stations of one event land in the same split (45 pairs of events
     are one earthquake entered twice; see docs/SEISBENCH_FORMAT.md).
-  * Noise / source_id-less rows → independent Bernoulli draw (safe because
-    these traces have no shared source).
+  * Rows without source_id → independent Bernoulli draw (no such row in
+    data version 8).
   * Maps RED-PAN's "val" → SeisBench's "dev".
+
+It reads metadata{year}.csv only. The chunks metadata{YEAR}b.csv and the noise
+files metadatanoise{year}.csv are not touched. In the release every noise
+window has the split of its reference event (trace_reference_event_id), and
+every split equals hash_split with this salt.
 
 Outputs:
   1. Adds/overwrites a `split` column in each metadata{year}.csv (in place;

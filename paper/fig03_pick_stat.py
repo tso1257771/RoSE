@@ -18,7 +18,7 @@ import pandas as pd
 
 from _common import CATALOG_CSV, PICKS_CSV, savefig
 
-# Validated categorical pair (dataviz validator, light surface): all pass.
+# P and S colours, the same in Figs. 3 and 5. The pair stays distinct for colour-blind readers.
 C_P, C_S = "#2f6f9f", "#c0504d"
 C_ONE = "#5b7f9c"
 
@@ -107,7 +107,7 @@ def build_figure():
     ax4 = fig.add_subplot(gs[1, 1], projection="polar")
     nbins = 36
     edges = np.linspace(0, 2 * np.pi, nbins + 1)
-    hist, _ = np.histogram(np.deg2rad(baz[np.isfinite(baz)]), bins=edges)
+    hist, _ = np.histogram(np.deg2rad(baz[np.isfinite(baz)] % 360), bins=edges)
     centers = (edges[:-1] + edges[1:]) / 2
     ax4.bar(centers, np.sqrt(hist), width=2 * np.pi / nbins, color=C_ONE,
             edgecolor="white", linewidth=0.6)

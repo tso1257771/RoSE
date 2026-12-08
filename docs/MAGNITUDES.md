@@ -77,11 +77,11 @@ independent of Mw. The absolute level of ML has a common uncertainty of about
 | `ML_nstations` | Stations used, at least 3 |
 | `ML_warning` | `0` normal, `1` amplitude quality warning (33 events): amplitudes clipped or rejected at more than 20 per cent of the stations, or corner frequency below 1.25 Hz |
 
-### Which magnitude to use
+### Which measured magnitude to use (versions 2 to 4)
 
 Use `Mw` wherever the magnitude stands for the size of the source, including
-ground motion work and machine learning labels. It is proportional to moment
-over the whole range, it does not saturate, and it is measured for 19,188
+ground motion work and machine learning labels. It follows the logarithm of
+the seismic moment over the whole range, it does not saturate, and it is measured for 19,188
 events, 855 of them where no local magnitude could be measured and 4,089 where
 the NIEP bulletin gives no magnitude at all.
 
@@ -106,7 +106,7 @@ at Mw 4.0 and above, 17 at 4.5 and above and 7 at 5.0 and above, so it does
 not constrain the behaviour of any model in the range a warning system exists
 for.
 
-### Usual selections
+### Usual selections (versions 2 to 4)
 
 | Selection | Expression | Events |
 |---|---|---|

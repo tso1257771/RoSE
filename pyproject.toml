@@ -10,23 +10,18 @@ authors = [{ name = "RoSE dataset contributors" }]
 
 # Core runtime — everything the rose loader and examples need EXCEPT torch.
 dependencies = [
-    # Pinned at >=0.10 because the API rose.dataset.RoSE inherits from
-    # (seisbench.data.WaveformDataset) was reorganised between 0.9 and
-    # 0.10. No upper bound: drop the cap so the package works against
-    # newer SeisBench releases until/unless a real API break shows up,
-    # at which point pin to the affected major.
+    # At least 0.10, because the API rose.dataset.RoSE inherits from
+    # (seisbench.data.WaveformDataset) was reorganised between 0.9 and 0.10.
+    # No upper bound, so the package works with newer SeisBench releases.
+    # The seisbench_compat/ smoke test needs 0.11 or later.
     "seisbench>=0.10",
     "obspy>=1.4",
     "h5py>=3.8",
     "pandas>=2.0",
-    # No upper bound. The cap that was here, <2.0, had no recorded reason and
-    # is contradicted by the evidence: the whole test suite, the magnitude
-    # drivers and the manuscript checks run on NumPy 2.5. Neither SeisBench
-    # nor ObsPy caps NumPy either, so keeping the cap only forced a downgrade
-    # on anyone installing this package and put CI on a different stack from
-    # the one the results were produced on.
+    # No upper bound: the test suite and the magnitude drivers run on NumPy
+    # 2.5, and neither SeisBench nor ObsPy caps NumPy.
     "numpy>=1.24",
-    "scipy>=1.10",        # examples/04: scipy.signal.hilbert for envelopes
+    "scipy>=1.10",        # scipy.signal in rose.pickers, rose.redpan_inference and the examples
     # rose.magnitudes.conversion fits the ML to Mw relation by orthogonal
     # distance regression. SciPy deprecated scipy.odr in 1.17 and removes it
     # in 1.19. odrpack is the package it points to instead, and the backend

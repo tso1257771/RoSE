@@ -32,7 +32,9 @@ tables.
   S label, so 29 899 P and 31 614 S labels are scored.
 * `rose_detection.csv` — trace-level event-vs-noise detection per model ×
   threshold: the 28 797 test traces with both a P and an S label against the
-  noise windows, a window with any pick counting as a false detection (TP, FN,
+  noise windows, an event trace counting as detected when the detection
+  probability reaches the threshold anywhere in it and a noise window with any
+  pick counting as a false detection (TP, FN,
   FP, TN, precision, recall, F1, Matthews correlation), and the detection-box
   IoU and start-time / end-time MAE.
 * `rose_noise_false_picks.csv` — per model × threshold, the noise windows
@@ -46,9 +48,9 @@ tables.
 ## STEAD pool (103 040 events + 23 526 noise)
 
 * `stead_picking.csv`     — per model × threshold and phase: TP, FP, FN,
-  precision, recall, F1 and residual statistics. FP is counted on the events
-  and the noise together, as in the usual pick benchmark, because the STEAD
-  labels are clean.
+  precision, recall, F1 and residual statistics. FP counts the unmatched picks
+  on the event traces. The picks on the STEAD noise traces enter only the
+  trace-level detection of `stead_detection.csv`.
 * `stead_detection.csv`   — trace-level T1 + detection-box quality on STEAD.
 
 ## Threshold sweep
@@ -123,8 +125,8 @@ others, and its P MAE rises from 0.071 s to 0.098 s:
 | EQT-stead           | 1.000 | 0.449 | 0.620 | 0.087 | 1.000 | 0.495 | 0.662 | 0.196 |
 | PhaseNet-stead      | 1.000 | 0.315 | 0.479 | 0.079 | 0.998 | 0.609 | 0.756 | 0.209 |
 
-Onset-time residuals over matched (true-positive) picks — MAE, MAD (≈ IQR/2),
-RMSE, IQR in seconds (`rose_residual_stats.csv`; baselines omitted here):
+Onset-time residuals over matched (true-positive) picks — MAE, MAD (taken as half the IQR,
+which equals the MAD for a symmetric distribution), RMSE, IQR in seconds (`rose_residual_stats.csv`; baselines omitted here):
 
 | Model | P n | P MAE | P MAD | P RMSE | P IQR | S n | S MAE | S MAD | S RMSE | S IQR |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
@@ -136,7 +138,7 @@ The counts are the true positives of the leaderboard (S within 1.0 s).
 
 ## Leaderboard — STEAD pool, threshold 0.30
 
-Phase picking (FP counted on the events and the noise together) and
+Phase picking (FP counted on the event traces) and
 trace-level event-vs-noise detection (T1):
 
 | Model | **P F1** | **S F1** | T1 F1 | T1 MCC | T1 AUC |

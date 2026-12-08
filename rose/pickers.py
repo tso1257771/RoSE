@@ -32,7 +32,7 @@ from obspy import UTCDateTime
 
 from .checkpoint_io import safe_torch_load
 
-# Bundled checkpoints live at <repo>/models/  (rose/pickers.py -> rose/ -> repo)
+# Bundled checkpoints live at <repo>/phase_picking/models/  (rose/pickers.py -> rose/ -> repo)
 DEFAULT_MODELS_DIR = Path(__file__).resolve().parent.parent / "phase_picking" / "models"
 
 
@@ -80,7 +80,12 @@ def load_redpan_tf60(weights: Path | str | None = None, batch_size: int = 32):
     interface: internally it calls ``REDPAN.predict()`` (raw P/S/mask
     probability arrays), reorders ZNE → ENZ, and post-processes the arrays into
     pick / detection objects via ``scipy.signal.find_peaks`` and
-    ``obspy.signal.trigger.trigger_onset``.
+    ``obspy.signal.trigger.trigger_onset``. Unlike SeisBench, it takes one
+    station at a time, three traces sampled at 100 Hz with a common start
+    time, and it does not resample or align them.
+
+    TensorFlow runs on the CPU unless ``CUDA_VISIBLE_DEVICES`` is set before
+    this call.
 
     Security: ``tf.keras.models.load_model`` has no ``weights_only=True``
     equivalent — Keras HDF5 files can embed Python objects that execute
@@ -143,9 +148,10 @@ class _RP60Wrapper:
         from obspy.signal.trigger import trigger_onset
 
         traces = {tr.stats.channel[-1]: tr for tr in stream}
-        if set(traces) != {"Z", "N", "E"}:
+        if len(stream) != 3 or set(traces) != {"Z", "N", "E"}:
             raise ValueError(
-                f"RED-PAN-60s requires Z/N/E channels; got {sorted(traces)}"
+                "RED-PAN-60s takes one station with three traces Z, N and E, "
+                f"not {[tr.id for tr in stream]}"
             )
         enz = Stream(traces=[traces["E"], traces["N"], traces["Z"]])
         p_arr, s_arr, m_arr = self.redpan.predict(enz, postprocess=False)

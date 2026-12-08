@@ -39,6 +39,9 @@ WORKDIR /app
 ARG TORCH_VARIANT=cpu
 COPY pyproject.toml requirements.txt README.md ./
 COPY rose ./rose
+# The magnitude calibration tables. pyproject.toml packages them, so the
+# install below fails without them, and rose.magnitudes reads them.
+COPY magnitudes/calibration ./magnitudes/calibration
 
 RUN if [ "${TORCH_VARIANT}" = "cuda" ]; then \
         uv pip install --system -e ".[cuda]" ; \
@@ -50,6 +53,8 @@ RUN if [ "${TORCH_VARIANT}" = "cuda" ]; then \
 # (~35 GB) is intentionally excluded by .dockerignore — mount it at /data.
 COPY docs ./docs
 COPY examples ./examples
+# The published picker checkpoints, read by rose.pickers and examples/04.
+COPY phase_picking/models ./phase_picking/models
 
 # Sanity check that the package and key heavy deps import.
 RUN python -c "import rose, seisbench, obspy, torch; \

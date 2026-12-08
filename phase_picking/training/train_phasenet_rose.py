@@ -125,9 +125,9 @@ def build_augmentations(cfg: Config, model: sbm.PhaseNet) -> list:
     """Augmentation pipeline mirrors seisbench/pick-benchmark for PhaseNet.
 
     Order: (bandpass) → window → random window → ChangeDtype → Normalize →
-    ProbabilisticLabeller. Normalize uses amp_norm_type='peak' to match
-    the SeisBench pretrained convention; std-normalisation drifts at
-    random crops where window content varies between epochs.
+    ProbabilisticLabeller. Normalize uses the model's own norm, which is
+    'peak' for the INSTANCE weights and for --norm peak (the default) from
+    scratch.
     """
     aug: list = []
     if cfg.bandpass_low is not None and cfg.bandpass_high is not None:
@@ -151,7 +151,7 @@ def build_augmentations(cfg: Config, model: sbm.PhaseNet) -> list:
         sbg.Normalize(
             demean_axis=-1,
             amp_norm_axis=-1,
-            amp_norm_type="peak",
+            amp_norm_type=model.norm,
         ),
         sbg.ProbabilisticLabeller(
             label_columns=PHASE_DICT,

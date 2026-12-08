@@ -3,8 +3,9 @@
 
 The archive built before the magnitudes were released carries the NIEP
 bulletin local magnitude in ``source_magnitude``, no ``split`` column, and
-none of the released magnitude fields. Depositing it would give a permanent
-DOI to the one magnitude the data descriptor argues against using.
+none of the released magnitude fields. The tool needs a catalog with the
+measured ``Mw`` and ``ML`` of data versions 2 to 4. The catalogs of data
+version 5 and later have neither, and the tool stops on them.
 
 Only the metadata CSVs are wrong. The waveforms are unchanged, so this
 rewrites the eleven ``metadata{YEAR}.csv`` files and leaves the HDF5 files
@@ -135,7 +136,12 @@ def main() -> int:
         print(f"no metadata{{YEAR}}.csv under {args.archive}", file=sys.stderr)
         return 2
 
-    mag = magnitude_frame(load_catalog(args.catalog_csv))
+    cat = load_catalog(args.catalog_csv)
+    if "Mw" not in cat.columns and "ML" not in cat.columns:
+        print("the catalog has neither Mw nor ML (data version 5 and later), "
+              "so there is nothing to join", file=sys.stderr)
+        return 2
+    mag = magnitude_frame(cat)
     print(f"catalog: {len(mag)} events, "
           f"{int(mag.source_mw.notna().sum())} with Mw, {int(mag.source_ml.notna().sum())} with ML")
     print(f"{'checking' if args.check else 'rewriting'} {len(metas)} metadata files\n")
@@ -161,8 +167,6 @@ def main() -> int:
         print(f"{total['orphans']} events were not in the catalog")
     if args.check:
         print("\nnothing written (--check)")
-    else:
-        print("\nNow re-run the checksums and the dataset README before depositing.")
     return 0
 
 

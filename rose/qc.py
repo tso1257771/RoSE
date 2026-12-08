@@ -54,13 +54,16 @@ def detect_clipping(
     threshold = edge_fraction * rng
     near_max = data >= (dmax - threshold)
     near_min = data <= (dmin + threshold)
-    rail = near_max | near_min
 
+    # Runs are counted on each rail separately, so a signal that swings between the rails is not a clip.
     segments = []
     n_clip = 0
-    i = 0
-    while i < len(rail):
-        if rail[i]:
+    for rail in (near_max, near_min):
+        i = 0
+        while i < len(rail):
+            if not rail[i]:
+                i += 1
+                continue
             j = i
             while j < len(rail) and rail[j]:
                 j += 1
@@ -68,8 +71,7 @@ def detect_clipping(
                 segments.append((i, j))
                 n_clip += j - i
             i = j
-        else:
-            i += 1
+    segments.sort()
 
     return {
         "clipped": n_clip > 0,
@@ -80,11 +82,13 @@ def detect_clipping(
 
 
 def detect_dead_channel(data: np.ndarray, std_threshold: float = 1e-10) -> dict:
-    """Detect dead/constant channels (zero or near-zero variance)."""
-    if len(data) == 0:
-        return {"dead": True, "std": 0.0}
-    std = float(np.nanstd(data))
-    is_dead = std < std_threshold or np.all(data == data[0])
+    """Detect dead/constant channels (zero or near-zero variance, or no finite sample)."""
+    finite = np.asarray(data, dtype=np.float64)
+    finite = finite[np.isfinite(finite)]
+    if len(finite) == 0:
+        return {"dead": True, "std": 0.0 if len(data) == 0 else float("nan")}
+    std = float(np.std(finite))
+    is_dead = std < std_threshold or bool(np.all(finite == finite[0]))
     return {"dead": is_dead, "std": std}
 
 
@@ -173,6 +177,7 @@ def detect_spikes(
     median = float(np.nanmedian(data))
     mad = float(np.nanmedian(np.abs(data - median)))
     if mad == 0:
+        # More than half the samples equal the median (padding, a flat record): no scale to test against.
         return {
             "has_spikes": False,
             "n_spikes": 0,
@@ -216,7 +221,11 @@ def compute_snr(
     noise_window_s: float = 5.0,
     signal_window_s: float = 5.0,
 ) -> dict:
-    """Compute SNR as the ratio of RMS amplitude in post-arrival vs pre-arrival windows."""
+    """Compute SNR as the ratio of RMS amplitude in post-arrival vs pre-arrival windows.
+
+    The windows are used as given: remove the mean or filter the trace first. The released label SNR is
+    ``label_snr_db``."""
+    data = np.asarray(data, dtype=np.float64)
     noise_n = int(noise_window_s * sr)
     signal_n = int(signal_window_s * sr)
 
@@ -237,8 +246,8 @@ def compute_snr(
     signal_rms = float(np.sqrt(np.nanmean(data[signal_start:signal_end] ** 2)))
 
     if noise_rms == 0:
-        snr = np.inf
-        snr_db = np.inf
+        snr = np.inf if signal_rms > 0 else np.nan
+        snr_db = snr
     else:
         snr = signal_rms / noise_rms
         snr_db = 20.0 * np.log10(snr)

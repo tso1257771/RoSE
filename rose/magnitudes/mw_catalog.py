@@ -1,9 +1,9 @@
 """Uncertainty and quality of the moment magnitude.
 
 Mw is a weighted mean over the station channel spectral fits of one
-earthquake. Its uncertainty is the scatter of those fits divided by their
-number, plus a systematic term, and its quality class records how well the
-mean is determined.
+earthquake. Its uncertainty combines, in quadrature, the scatter of those fits
+divided by the square root of their number and a systematic term. Its quality
+class records how well the mean is determined.
 
 The scatter of a handful of stations is itself a poor estimate of the scatter,
 so the per event station standard deviation is shrunk towards a prescribed

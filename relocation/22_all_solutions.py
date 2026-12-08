@@ -2,8 +2,8 @@
 
 The event table of data version 7 gives the final hypocentre (time, latitude, longitude, depth, source), the bulletin
 origin (raw_*), and the errors of the final location where it is a hypoDD or an ADLoc location. This step keeps
-those 26 columns and adds the other solutions, each with the errors of its own method (the columns of data
-version 8):
+those 26 columns and adds the other solutions, each with the errors of its own method (40 of the 41 columns
+of data version 8, step 25 adds depth_at_limit_ADLoc):
 
   hypoDD    the events that hypoDD relocated (hypodd_events.csv, relocated), including the crustal results that the
             release replaced by the bulletin origin (09_product.py). An event that hypoDD dropped, or that did not

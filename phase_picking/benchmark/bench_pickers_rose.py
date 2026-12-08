@@ -22,10 +22,7 @@ Default model set: PhaseNet & EQTransformer pretrained on ETHZ / INSTANCE
 Notes on cost
 -------------
 model.classify is per-trace (sliding-window inference + Stream IO).
-With 32,374 RoSE test traces and ~0.3 s/trace per model, evaluating all
-seven models on the full test set is ~20 minutes per model = ~2.5 h.
-Default --num-test 2000 keeps a single run under 5 min/model and is
-ample for stable metrics.
+The test split has 32,821 traces. Default --num-test 2000 keeps a run short.
 """
 from __future__ import annotations
 
@@ -470,9 +467,10 @@ def evaluate_model_sweep(
 ) -> dict:
     """One classify() call per trace at the LOWEST sweep threshold; the
     higher threshold values are evaluated by post-hoc filtering on
-    ``pick.peak_value``. Mathematically equivalent to re-running classify
-    at each threshold (since the trigger-onset region containing each
-    peak is a superset of any region detected at a higher threshold).
+    ``pick.peak_value``. This is not the same as running classify at each
+    threshold: two peaks joined above the lowest threshold give one pick
+    here, and a detection keeps the start and end it has at the lowest
+    threshold.
 
     Returns ``{threshold: per-threshold-summary}``.
     """
@@ -774,6 +772,10 @@ def main() -> None:
     logger.info("config = %s", json.dumps(cfg.__dict__, indent=2))
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    if device.type == "cuda":
+        # as bench_noise_fp.py: TF32 moves EQT probabilities by up to 0.05
+        torch.backends.cudnn.allow_tf32 = False
+        torch.backends.cuda.matmul.allow_tf32 = False
 
     # RoSE leaves the noise chunks out of the test split.
     data = RoSE(

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Offline re-aggregation of the per-trace prediction dump into the
-manual-only (M1) and depth-stratified (M2) picking tables, plus a
+manual-only and depth-stratified picking tables, plus a
 pick-tolerance comparison (0.5 vs 1.0 s) for the S phase.
 
 Reads the *.preds.csv files written by bench_pickers_rose.py /
@@ -183,7 +183,7 @@ def main():
     for phase in ("P", "S"):
         tl = TOL[phase]
         print(f"\n{'='*92}\n  OVERALL (all provenance) {phase}  thr={thr} tol={tl}  "
-              f"[sanity-check vs published Tables 2-3]\n{'='*92}")
+              f"[compare with rose_picking.csv]\n{'='*92}")
         print(f"  {'model':16}{'n':>7}{'TP':>7}{'recall':>8}{'prec':>8}{'F1':>8}{'MAE':>8}")
         for m in models:
             sub = df[(df.model == m) & (df.phase == phase)]
@@ -194,7 +194,7 @@ def main():
     csv_rows = []
     for phase in ("P", "S"):
         tl = TOL[phase]
-        print(f"\n{'='*92}\n  MANUAL-ONLY (RED-PAN-independent) {phase}  thr={thr} tol={tl}  (M1)\n{'='*92}")
+        print(f"\n{'='*92}\n  MANUAL-ONLY (RED-PAN-independent) {phase}  thr={thr} tol={tl}\n{'='*92}")
         print(f"  {'model':16}{'n_man':>7}{'TP':>7}{'recall':>8}{'prec':>8}{'F1':>8}{'MAE':>8}")
         rows = []
         for m in models:
@@ -223,7 +223,7 @@ def main():
 
     for phase in ("P", "S"):
         tl = TOL[phase]
-        print(f"\n{'='*92}\n  DEPTH-STRATIFIED {phase}  thr={thr} tol={tl}  (M2)  recall (MAE) by depth bin\n{'='*92}")
+        print(f"\n{'='*92}\n  DEPTH-STRATIFIED {phase}  thr={thr} tol={tl}  recall (MAE) by depth bin\n{'='*92}")
         hdr = "  {:16}".format("model") + "".join(f"{lab:>20}" for *_, lab in DEPTH_BINS)
         print(hdr)
         for m in models:
@@ -235,8 +235,8 @@ def main():
                 cells.append(f"{s['recall']:.3f}({s['mae']:.3f}) n{s['n']}")
             print("  {:16}".format(disp(m)) + "".join(f"{c:>20}" for c in cells))
 
-    # Item 2: S-phase tolerance comparison (0.5 vs 1.0) to settle the caption.
-    print(f"\n{'='*92}\n  TOLERANCE CHECK  S overall  thr={thr}  [published S-table claims 1.0 s]\n{'='*92}")
+    # S-phase tolerance comparison (0.5 vs 1.0 s).
+    print(f"\n{'='*92}\n  TOLERANCE CHECK  S overall  thr={thr}  [the published S table uses 1.0 s]\n{'='*92}")
     print(f"  {'model':16}{'rec@0.5':>9}{'F1@0.5':>9}{'rec@1.0':>9}{'F1@1.0':>9}")
     for m in models:
         sub = df[(df.model == m) & (df.phase == "S")]

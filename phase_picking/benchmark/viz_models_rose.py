@@ -10,9 +10,9 @@ For each chosen test trace, runs every model in the lineup and plots:
 Models compared:
   - SeisBench pretrained: PhaseNet-instance, EQT-instance
   - Custom SeisBench:     PhaseNet-RoSE,  EQT-RoSE
-  - TF RED-PAN:           RED-PAN-60s, with two preprocessing variants:
-       a) bandpass 1-45 Hz + internal z-score
-       b) raw + internal z-score (probably matches training)
+  - TF RED-PAN:           RED-PAN-60s on the raw trace, with the z-score
+                          inside REDPAN.predict (the benchmark filters
+                          1 to 45 Hz first)
 
 Output: one PNG per trace under --out-dir.
 """
@@ -24,7 +24,7 @@ import sys
 from pathlib import Path
 
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
-os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")  # CPU-only TF (CuDNN broken)
+os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")  # CPU by default. Set CUDA_VISIBLE_DEVICES to use a GPU
 
 import matplotlib
 
@@ -140,8 +140,8 @@ def run_seisbench(model, stream):
 
 def make_enz_stream(wf_zne: np.ndarray, meta, sampling_rate: float,
                     bandpass: tuple[float, float] | None):
-    """RED-PAN expects [E, N, Z] channel order (per its training pipeline,
-    redpan/legacy/data_aug.py:207). RoSE WaveformDataset hands us [Z, N, E]
+    """RED-PAN expects [E, N, Z] channel order (the order of its training
+    data). RoSE WaveformDataset hands us [Z, N, E]
     (component_order='ZNE'), so we reorder the channels then build the
     stream with the matching `components='ENZ'`."""
     wf_enz = wf_zne[[2, 1, 0]]  # [Z,N,E] → [E,N,Z]
@@ -245,17 +245,17 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument(
         "--eqt-rose",
-        default=str(REPO_ROOT / "models" / "eqt_rose" / "eqt_rose.pt"),
+        default=str(REPO_ROOT / "phase_picking" / "models" / "eqt_rose" / "eqt_rose.pt"),
         help="Path to the EQT-RoSE checkpoint.",
     )
     ap.add_argument(
         "--phasenet-rose",
-        default=str(REPO_ROOT / "models" / "phasenet_rose" / "phasenet_rose.pt"),
+        default=str(REPO_ROOT / "phase_picking" / "models" / "phasenet_rose" / "phasenet_rose.pt"),
         help="Path to the PhaseNet-RoSE checkpoint.",
     )
     ap.add_argument(
         "--redpan-tf-model",
-        default=str(REPO_ROOT / "models" / "redpan_tf60" / "train.hdf5"),
+        default=str(REPO_ROOT / "phase_picking" / "models" / "redpan_tf60" / "train.hdf5"),
     )
     ap.add_argument("--bandpass-low", type=float, default=1.0)
     ap.add_argument("--bandpass-high", type=float, default=45.0)

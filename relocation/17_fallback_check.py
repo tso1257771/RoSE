@@ -20,7 +20,7 @@ the bulletin is strong evidence, one that favours our location weak evidence. ma
 no vote.
 External: ISC-EHB and ISC pP depths, ISC explosion types (adloc3d isc_check/matched.csv).
 Structure: free ADLoc depth at its shallow bound (the shallowest depth in adloc_catalog.csv), inliers and gap of the
-free ADLoc solution, nearest station with an S pick against the depth of the alternative.
+free ADLoc solution, nearest station with a P and an S pick against the depth of the alternative.
 Relative geometry of code 5: the cross-correlation links of the GrowClust3D run starts-stream (step 16) whose pair
 has a code 5 event, less each pair's median, scored at the release positions and at the no-fallback positions
 (hypoDD did not use the lags).
@@ -32,7 +32,7 @@ group over mae_refit, sp_near and wadati: "bulletin better" with two or more "bu
 better", "alternative better" the other way round, "mixed" otherwise.
 Groups, fixed before any result: release code x region (as step 16: the Gorj box of Fig. 5, then the depth class) x
 fixed bulletin depth; for codes 0 and 1 also the depth difference from the bulletin (under 2, 2-5, 5-10 km) and, in
-the crustal regions, whether the nearest station with an S pick lies within the depth of the alternative.
+the crustal regions, whether the nearest station with a P and an S pick lies within the depth of the alternative.
 
 Usage: 17_fallback_check.py  (loads the tables: run as a unit)
 Writes work/fallback_check/check.json, groups.csv and by_event.csv.gz.
@@ -62,7 +62,7 @@ STEP68 = {"hypoDD": "hypodd", "ADLoc": "adloc", "bulletin": "bulletin"}
 
 
 def km(lat1, lon1, lat2, lon2):
-    """As 45_outside_rule.py."""
+    """Epicentral distance (km), flat earth."""
     return np.hypot((lat2 - lat1) * 111.19, (lon2 - lon1) * 111.19 * np.cos(np.radians(lat1)))
 
 
@@ -211,7 +211,7 @@ def main():
     hyps = {"hypoDD": hyp, "ADLoc": adl, "bulletin": bull}
     m = measures(hyps, nofb[["latitude", "longitude"]], wad, times)
 
-    # reproduce step 68 (adloc3d 45_outside_rule.py) on its hypoDD results
+    # reproduce the earlier run (--step68) on its hypoDD results
     s68 = pd.read_csv(a.step68, dtype={"event_index": str}).set_index("event_index")
     valid = {}
     for h, k in STEP68.items():
@@ -220,8 +220,8 @@ def main():
             valid[f"{meas}_{h}"] = {"n": int(len(d)), "max_abs_diff_s": round(float(d.max()), 5),
                                     "p99_abs_diff_s": round(float(d.quantile(0.99)), 5)}
     worst = max(v["p99_abs_diff_s"] for v in valid.values())
-    print("step 68 reproduction, p99 |difference| (s):", worst, json.dumps(valid))
-    assert worst < 0.005, "the measures do not reproduce step 68"
+    print("reproduction of the earlier run, p99 |difference| (s):", worst, json.dumps(valid))
+    assert worst < 0.005, "the measures do not reproduce the earlier run"
 
     # one row per event: the alternative of its code against the bulletin
     alt = np.where(code.isin([0, 5]), "hypoDD", np.where(code.isin([1, 3, 4]), "ADLoc", ""))

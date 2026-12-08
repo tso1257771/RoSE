@@ -156,8 +156,9 @@ def main():
         "changed_cells": changes(old, ev, {"raw_az": "raw_smaj_az", "TRes_MAD": "TRes_MedAE"})}
 
     # ---------- metadata (read first: the pick table needs the trace starts)
-    eq_files = sorted(glob.glob(str(v7 / "rose" / "metadata20*.csv")))
-    nz_files = sorted(glob.glob(str(v7 / "rose" / "metadatanoise*.csv")))
+    v7rose = v7 / "rose" if (v7 / "rose" / "chunks").is_file() else v7
+    eq_files = sorted(glob.glob(str(v7rose / "metadata20*.csv")))
+    nz_files = sorted(glob.glob(str(v7rose / "metadatanoise*.csv")))
     eq = {Path(f).name: read(f) for f in eq_files}
     for f in eq_files:
         roundtrip(f, eq[Path(f).name])

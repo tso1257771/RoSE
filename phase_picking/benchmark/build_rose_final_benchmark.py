@@ -363,7 +363,7 @@ def print_detection_headline(detection_csv: Path, threshold: str = "0.3") -> Non
     print()
     print("=" * 130)
     print(f"  EARTHQUAKE DETECTION leaderboard at threshold = {threshold}")
-    print("  TP/FN: event traces with overlapping detection box.")
+    print("  TP/FN: event traces with a detection at threshold anywhere in the trace.")
     print("  FP   : RoSE test noise windows with any pick at threshold.")
     print("=" * 130)
     header = (f"  {'model':<22}"

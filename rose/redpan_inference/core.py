@@ -970,10 +970,7 @@ class REDPANDualPass(REDPAN):
         """
         Return merged dual-pass predictions.
 
-        The signature matches REDPAN.predict (Liskov substitutable). The
-        legacy kwarg name `use_trial_refined` is no longer accepted —
-        update callers if you were using it (no external callers existed
-        at the time of the rename).
+        The signature matches REDPAN.predict.
         """
         merged_p, merged_s, merged_m, *_ = self._run_dual_pass(wf)
 

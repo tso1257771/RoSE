@@ -2,34 +2,29 @@
 
 For each model, phase, and threshold, this script reports:
 
-  Mean Absolute Error (MAE)   — exact
+  Mean Absolute Error (MAE): exact
       Computed during inference as mean(|residual|), saved in the sweep CSV
       as `mae_s`. This is the average distance between predicted and true
       pick times across all matched (true-positive) picks.
 
-  Standard deviation (std)    — exact
-      Derived from the saved root mean squared error (RMSE) and median
-      residual via the identity  variance = RMSE^2 - mean^2.
-      The median is used as a proxy for the mean (for these data the
-      median is 0.005-0.05 s while RMSE is 0.1-0.3 s, so the proxy
-      changes std by < 1%).
+  Standard deviation (std): approximate
+      sqrt(RMSE^2 - median^2) from the saved root mean squared error (RMSE)
+      and median residual. The median stands in for the mean, so skewed
+      residuals give a different value from the exact std (up to 7 % at
+      threshold 0.3 in the published run).
 
-  Median Absolute Deviation (MAD)   — approximated
-      MAD = median(|residual - median(residual)|).  Computing it exactly
-      requires the raw residuals (not preserved in the saved aggregates).
-      Two estimators are reported as a range:
+  Median Absolute Deviation (MAD): two estimates
+      MAD = median(|residual - median(residual)|). The sweep CSV read here
+      has no raw residuals (the <model>.json files of the inference runs
+      keep them as `residuals_s`). Two estimates are reported:
 
-        MAD_iqr  = 0.5  * IQR             (exact for any symmetric
-                                           distribution; tightest valid
-                                           lower-bound estimator here)
-        MAD_norm = 0.6745 * std           (Gaussian-fit estimator;
-                                           loose upper bound for these
-                                           heavy-tailed picker residuals)
+        MAD_iqr  = 0.5  * IQR             (equal to the MAD for a symmetric
+                                           distribution)
+        MAD_norm = 0.6745 * std           (the MAD of a Gaussian with that std)
 
-      Agreement between these two would imply Gaussian residuals;
-      disagreement quantifies the heavy-tailed deviation. For the RoSE
-      data MAD_iqr < MAD_norm consistently — residuals are more peaked
-      than Gaussian (most picks very close to truth, a few tail outliers).
+      The column names call them lower and upper bounds, but they are not
+      bounds: in the published run the exact MAD lies below MAD_iqr for 13
+      of the 18 model and phase rows at threshold 0.3.
 
 Usage:
     python build_rose_residual_stats.py [--threshold 0.3]
@@ -104,11 +99,11 @@ def main() -> None:
             rmse = _f(r["rmse_s"])
             median = _f(r["median_s"])
             iqr = _f(r["iqr_s"])
-            # std exact (variance = RMSE^2 - mean^2, mean ≈ median for symmetric)
+            # std approximate (variance = RMSE^2 - mean^2, the median in place of the mean)
             variance = max(0.0, rmse * rmse - median * median)
             std = math.sqrt(variance)
-            mad_iqr = 0.5 * iqr            # symmetric-distribution lower bound
-            mad_norm = 0.6745 * std        # Gaussian-fit upper bound
+            mad_iqr = 0.5 * iqr            # the MAD of a symmetric distribution
+            mad_norm = 0.6745 * std        # the MAD of a Gaussian
             out_rows.append({
                 "model": model,
                 "phase": phase,

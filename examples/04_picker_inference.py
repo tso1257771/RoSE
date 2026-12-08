@@ -87,7 +87,7 @@ OUT_DIR = REPO_ROOT / "outputs" / "04_picker_inference"
 DATASET_SAMPLE_RATE_HZ = 100.0  # native RoSE sampling rate
 WINDOW_NPTS = 6000  # 60 s @ 100 Hz — the SeisBench model window
 
-# RED-PAN paper convention; see benchmark/ for why the tolerances aren't symmetric.
+# The RED-PAN paper convention. See phase_picking/benchmark/ for why the tolerances are not symmetric.
 TOL_P_SEC = 0.5
 TOL_S_SEC = 1.0
 

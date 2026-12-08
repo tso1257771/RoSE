@@ -128,9 +128,9 @@ def assert_valid_proportions(p_train: float, p_val: float) -> None:
     """
     if not 0.0 < p_train < 1.0:
         raise ValueError(f"p_train must be in (0, 1); got {p_train}")
-    if p_val < 0.0:
+    if not p_val >= 0.0:   # also rejects NaN
         raise ValueError(f"p_val must be >= 0; got {p_val}")
-    if p_train + p_val >= 1.0:
+    if not p_train + p_val < 1.0:
         raise ValueError(
             f"p_train + p_val must be < 1.0 (the rest is the test split); "
             f"got {p_train} + {p_val} = {p_train + p_val}"

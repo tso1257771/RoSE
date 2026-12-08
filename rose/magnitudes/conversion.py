@@ -370,8 +370,8 @@ def mw_from_ml(ml, regime, conversion, warned=None):
     mw = np.full(ml.shape, np.nan)
     flag = np.full(ml.shape, "no_input", dtype=object)
 
-    # object array: `is not None` is not elementwise, so the comparison stays
-    for name in np.unique(reg[reg != None]):  # noqa: E711
+    # pd.notna drops both None and NaN, the missing value of a pandas column.
+    for name in np.unique(reg[pd.notna(reg)]):
         if name not in conversion.index:
             raise KeyError(f"no conversion coefficients for regime {name!r}")
         c = conversion.loc[name]

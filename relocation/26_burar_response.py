@@ -38,7 +38,7 @@ STREAM = ("RO", "BURAR", "", "BH")
 BEFORE = UTCDateTime(2017, 10, 5)
 MEMBER = "rose_stationxml/RO/BURAR.xml"
 SENS_COLS = ["trace_sensitivity_z", "trace_sensitivity_n", "trace_sensitivity_e"]
-ZIP_TIME = (2026, 12, 8, 12, 0, 0)
+ZIP_TIME = (2026, 12, 8, 12, 0, 0)   # time stamp of the rewritten zip member, fixed so the archive bytes repeat
 
 
 def sha(b):
@@ -122,7 +122,7 @@ def main():
 
     # 2. metadata rows
     counts = {"earthquake": 0, "noise": 0}
-    for p in sorted((rel / "rose").glob("metadata*.csv")):
+    for p in sorted((rel / "rose" if (rel / "rose" / "chunks").is_file() else rel).glob("metadata*.csv")):
         kind = "noise" if p.name.startswith("metadatanoise") else "earthquake"
         rows = read_csv(p.read_bytes())
         col = {c: k for k, c in enumerate(rows[0])}

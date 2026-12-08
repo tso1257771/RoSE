@@ -569,21 +569,18 @@ def main() -> None:
                              "eqt_ethz", "phasenet_ethz",
                              "eqt_stead", "phasenet_stead"])
     ap.add_argument("--eqt-rose-ckpt",
-                    default=str(REPO_ROOT / "models" / "eqt_rose" / "eqt_rose.pt"))
+                    default=str(REPO_ROOT / "phase_picking" / "models" / "eqt_rose" / "eqt_rose.pt"))
     ap.add_argument("--phasenet-rose-ckpt",
-                    default=str(REPO_ROOT / "models" / "phasenet_rose" / "phasenet_rose.pt"))
+                    default=str(REPO_ROOT / "phase_picking" / "models" / "phasenet_rose" / "phasenet_rose.pt"))
     ap.add_argument("--redpan-tf",
-                    default=str(REPO_ROOT / "models" / "redpan_tf60" / "train.hdf5"))
-    ap.add_argument("--p-threshold", type=float, default=0.30,
-                    help="(legacy) ignored if --sweep-thresholds is set.")
-    ap.add_argument("--s-threshold", type=float, default=0.30)
-    ap.add_argument("--detection-threshold", type=float, default=0.30)
+                    default=str(REPO_ROOT / "phase_picking" / "models" / "redpan_tf60" / "train.hdf5"))
     ap.add_argument("--sweep-thresholds",
                     default="0.05,0.1,0.2,0.3,0.5,0.7",
-                    help="Comma-separated thresholds. Inference runs ONCE "
-                         "per (model, trace) at the lowest threshold; "
-                         "metrics are computed at each threshold by "
-                         "post-hoc filtering. No re-inference required.")
+                    help="Comma-separated thresholds, none below 0.05. "
+                         "Inference runs once per (model, trace) and picks "
+                         "are taken at 0.05, then kept or dropped at each "
+                         "threshold. This is not the same as running "
+                         "classify at each threshold.")
     ap.add_argument("--shard", type=int, default=0,
                     help="0-indexed shard for parallelization across "
                          "processes. Each shard processes indices where "

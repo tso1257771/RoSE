@@ -51,6 +51,8 @@ def test_release_headers():
     assert header(root / "Enhanced_ROMPLUS_picks.csv") == schema.PICK_COLUMNS
     assert header(root / "rose_channel_epochs.csv") == schema.EPOCH_COLUMNS
     assert header(root / "rose_trace_flags.csv") == schema.FLAG_COLUMNS
-    for p in sorted((root / "rose").glob("metadata*.csv")):
+    metas = sorted((root / "rose").glob("metadata*.csv"))
+    assert metas, f"no metadata*.csv under {root / 'rose'}"
+    for p in metas:
         want = schema.METADATA_COLUMNS + (schema.NOISE_COLUMNS if "noise" in p.name else [])
         assert header(p) == want, p.name
