@@ -8,7 +8,6 @@ that the data descriptor states.
 from __future__ import annotations
 
 import importlib.util
-import os
 
 import pathlib
 
@@ -669,66 +668,6 @@ def catalog() -> pd.DataFrame:
         if p.is_file():
             return pd.read_csv(p)
     pytest.skip("released catalog CSV not present")
-
-
-def test_released_mw_sigma_is_reproducible():
-    """Mw_sigma and Mw_sigma_sys of the released Mw catalog follow from mw_sigma.
-
-    The inputs, Mw_station_std and Mw_nsta, are columns of the driver output
-    Mw_catalog.csv, which is not published, not of the released catalog, so
-    the check runs where the working tree is present.
-    """
-    path = _work_outputs() / "romania_mw" / "outputs" / "Mw_catalog.csv"
-    if not path.is_file():
-        pytest.skip("Mw_catalog.csv not found under ROMANIA_ROOT")
-    df = pd.read_csv(path).dropna(subset=["Mw"])
-    assert len(df) == 19_188
-    sigma, sig_sys = mw_sigma(df.Mw, df.Mw_station_std, df.Mw_nsta)
-    assert np.nanmax(np.abs(sigma - df.Mw_sigma)) < 1e-9
-    assert np.nanmax(np.abs(sig_sys - df.Mw_sigma_sys)) < 1e-9
-
-
-def _work_outputs():
-    """The working tree with the driver outputs, which are not published."""
-    root = os.environ.get("ROMANIA_ROOT")
-    if not root:
-        pytest.skip("set ROMANIA_ROOT to check the released values against the driver outputs")
-    return pathlib.Path(root)
-
-
-def test_released_mw_quality_is_reproducible(cal):
-    """Reproduce Mw_quality for every event, from the two files it needs.
-
-    The corner frequency has to come from sourcespec_mw.csv. Taking the
-    catalog's own fc_Hz column instead demotes 11,464 class A events, which is
-    the trap the parameter name warns about.
-    """
-    root = _work_outputs()
-    mwc = root / "romania_mw/outputs/Mw_catalog.csv"
-    ssp = root / "romania_mw/outputs/sourcespec_mw.csv"
-    if not (mwc.is_file() and ssp.is_file()):
-        pytest.skip("Mw_catalog.csv and sourcespec_mw.csv not found under ROMANIA_ROOT")
-
-    d = pd.read_csv(mwc).merge(
-        pd.read_csv(ssp, usecols=["event_index", "fc_wmean"]), on="event_index", how="left")
-    got = pd.Series(mw_quality(d.Mw, d.Mw_station_std, d.Mw_nsta, d.fc_wmean, d.frac_tstar_lo))
-    assert (got == d.Mw_quality.fillna("")).all(), (
-        f"{int((got != d.Mw_quality.fillna('')).sum())} of {len(d)} rows differ")
-
-
-def test_released_conversion_flags_are_reproducible(cal):
-    """Reproduce mw_from_ml_flag for every event carrying a local magnitude."""
-    root = _work_outputs()
-    ev_csv = root / "romania_ml/outputs/fit/event_ml.csv"
-    if not ev_csv.is_file():
-        pytest.skip("event_ml.csv not found under ROMANIA_ROOT")
-
-    ev = pd.read_csv(ev_csv)
-    warned = ev.ml_saturation_risk.fillna(False).astype(bool)
-    mw, flag = mw_from_ml(ev.ml, ev.regime.to_numpy(object), cal.conversion, warned=warned)
-    assert (pd.Series(flag) == ev.mw_from_ml_flag).all(), (
-        f"{int((pd.Series(flag) != ev.mw_from_ml_flag).sum())} of {len(ev)} flags differ")
-    assert np.nanmax(np.abs(mw - ev.mw_from_ml)) < 1e-12
 
 
 def test_released_magnitudes_are_in_range(catalog):

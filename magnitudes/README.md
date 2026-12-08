@@ -31,8 +31,8 @@ mw_from_ml([3.4], "crustal", cal.conversion)          # (Mw, validity flag)
 ```
 
 `rose/magnitudes/taiwan_ml/` and `rose/magnitudes/redpan_motion/` are copied
-unchanged from their own repositories, so a reader can see what was run. Their
-`__upstream__` strings name the upstream commit or tag.
+from their own repositories with the code unchanged, so a reader can see what
+was run. Their `__upstream__` strings name the upstream commit or tag.
 
 ## The calibration tables
 

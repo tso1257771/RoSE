@@ -115,6 +115,13 @@ q = pd.cut(baz, [0, 90, 180, 270, 360], right=False).value_counts()
 out("baz quadrant min-max", f"{q.min()}-{q.max()}")
 b10 = pd.cut(baz, np.arange(0, 370, 10), right=False).value_counts()
 out("baz 10deg min-max", f"{b10.min()}-{b10.max()}")
+# residuals against the first arrivals of the relocation model by epicentral distance, events shallower than 60 km
+_shallow = pk.event_index.map(cat.set_index("event_index").depth) < 60
+_bins = pd.cut(pk.epi_dist, [0, 100, 200, 300, 600])
+for ph in "PS":
+    g = pk[_shallow & (pk.phase == ph)].groupby(_bins[_shallow & (pk.phase == ph)], observed=True).TRes
+    out(f"{ph} depth<60 median TRes by epi 0-100-200-300-600 km", [round(v, 2) for v in g.median()])
+    out(f"{ph} depth<60 picks by epi 0-100-200-300-600 km", g.size().tolist())
 
 # ---------------------------------------------------------------- earthquake metadata
 md = pd.concat([pd.read_csv(f, low_memory=False) for f in metadata_files()], ignore_index=True)

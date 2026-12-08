@@ -1,4 +1,5 @@
-# Vendored unchanged from taiwan-local-magnitude commit 9d645e4, src/taiwan_ml/invert.py
+# Vendored from taiwan-local-magnitude commit 9d645e4, src/taiwan_ml/invert.py. The code is
+# unchanged and three comments are shortened.
 # (MIT, Copyright (c) 2026 Wu-Yu Liao). Provenance: rose/magnitudes/taiwan_ml/__init__.py
 """Huber-IRLS solver for the joint ML inversion.
 
@@ -17,7 +18,7 @@ from scipy.sparse.linalg import lsmr
 
 from .design import attenuation_columns, build_design
 
-# ---- publication-quality thresholds for station terms (C4) ----
+# ---- publication-quality thresholds for station terms ----
 # Minimum observations for a S_j to be treated as publishable (cf. Perron et al.
 # 2022 >=10-event rule; we use a stricter per-observation floor).
 MIN_PUBLISH_NOBS = 20
@@ -25,8 +26,7 @@ MIN_PUBLISH_NOBS = 20
 # certainly a response/metadata error; flag for manual review.
 ABS_S_FLAG = 1.5
 # Stations whose large |S_j| has been manually reviewed and accepted. Empty by
-# default: TW.NLKH.00.HH@ (S ~ +2.45) is NOT here — it is flagged pending an
-# instrument-response review (see REVIEW_FINDINGS C4).
+# default.
 S_FLAG_EXCEPTIONS: frozenset = frozenset()
 
 
@@ -38,7 +38,7 @@ def _robust_scale(resid: np.ndarray) -> float:
 
 def _attach_station_flags(stations: pd.DataFrame, obs: pd.DataFrame,
                           station_col: str) -> pd.DataFrame:
-    """Add QC flag columns to a station-term table (C4).
+    """Add QC flag columns to a station-term table.
 
     Columns added:
         n_obs           observation count backing each S_j

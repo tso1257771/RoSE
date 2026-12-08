@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import logging
 import os
+from contextlib import contextmanager
 from pathlib import Path
 from collections.abc import Iterable
 from typing import Any
@@ -85,6 +86,18 @@ def _int(value: Any, default: int = -1) -> int:
         return default
 
 
+def _bool(value: Any) -> bool:
+    """A flag attribute. Text is read by its meaning, so the text "False" is False."""
+    if isinstance(value, str):
+        text = value.strip().lower()
+        if text in ("true", "1"):
+            return True
+        if text in ("false", "0"):
+            return False
+        raise ValueError(f"not a boolean: {value!r}")
+    return bool(value)
+
+
 def _time_text(value: Any) -> Any:
     """A time in the release format (data version 8): ISO 8601 with ``T``, UTC, no zone letter."""
     if not isinstance(value, str):
@@ -115,14 +128,21 @@ def _split_station_id(station_id: str) -> tuple[str, str, str, str]:
     return parts[0], parts[1], parts[2], parts[3]
 
 
-def _stack_components(station_group, npts: int) -> np.ndarray | None:
+def _stack_components(station_group, npts: int) -> np.ndarray:
+    """The Z, N and E components as one (3, npts) array.
+
+    Raises when a component is missing or does not have npts samples, so that no
+    station is left out and no component is cut or padded without notice.
+    """
     arr = np.zeros((3, npts), dtype=np.float32)
     for i, comp in enumerate(COMPONENT_ORDER):
         if comp not in station_group:
-            return None
+            raise ValueError(f"{station_group.name}: component {comp} is missing")
         data = station_group[comp][:]
-        n = min(data.shape[0], npts)
-        arr[i, :n] = data[:n].astype(np.float32, copy=False)
+        if data.shape[0] != npts:
+            raise ValueError(f"{station_group.name}: component {comp} has {data.shape[0]} samples, "
+                             f"not {npts}")
+        arr[i] = data.astype(np.float32, copy=False)
     return arr
 
 
@@ -173,8 +193,8 @@ def _build_metadata(
         # slice, which the release does not contain, so it is not released.
         "trace_p_snr_db": np.nan,
         "trace_s_snr_db": np.nan,
-        "trace_p_in_window": bool(_attr(station_attrs, "p_arrival_in_trace", False)),
-        "trace_s_in_window": bool(_attr(station_attrs, "s_arrival_in_trace", False)),
+        "trace_p_in_window": _bool(_attr(station_attrs, "p_arrival_in_trace", False)),
+        "trace_s_in_window": _bool(_attr(station_attrs, "s_arrival_in_trace", False)),
         # Pick provenance / extras (full superset of native attrs)
         "trace_p_residual_s": _float(_attr(station_attrs, "p_TRes")),
         "trace_s_residual_s": _float(_attr(station_attrs, "s_TRes")),
@@ -244,7 +264,7 @@ def _build_metadata(
         md["station_longitude_deg"] = _float(srow.get("longitude"))
         md["station_elevation_m"] = _float(srow.get("elevation_m"))
         region = srow.get("region")
-        md["station_region"] = "" if region is None else str(region)
+        md["station_region"] = "" if region is None or pd.isna(region) else str(region)
 
     measured = catalog_df is None or "Mw" in catalog_df.columns or "ML" in catalog_df.columns
     niep = catalog_df is not None and "ML_NIEP" in catalog_df.columns
@@ -312,8 +332,10 @@ def _load_physical_index(physical_h5: str | Path | None) -> dict | None:
         status_physical, missing_response_components, unit,
         sensitivity = {"E": float, "N": float, "Z": float}
     """
-    if not physical_h5 or not os.path.exists(physical_h5):
+    if not physical_h5:
         return None
+    if not os.path.exists(physical_h5):
+        raise FileNotFoundError(f"physical HDF5 not found: {physical_h5}")
     index: dict = {}
     with h5py.File(physical_h5, "r") as h5:
         for event_id in h5.keys():
@@ -345,9 +367,15 @@ def _load_physical_index(physical_h5: str | Path | None) -> dict | None:
 
 
 def _load_stations_df(stations_csv: str | Path | None) -> pd.DataFrame | None:
-    if not stations_csv or not os.path.exists(stations_csv):
+    if not stations_csv:
         return None
+    if not os.path.exists(stations_csv):
+        raise FileNotFoundError(f"station CSV not found: {stations_csv}")
     df = pd.read_csv(stations_csv)
+    dups = df.loc[df["station"].duplicated(), "station"].unique()
+    if len(dups):
+        raise ValueError(f"{stations_csv} lists station codes more than once: {list(dups[:5])}. "
+                         "Each code must have one row, otherwise its position is ambiguous.")
     # Normalize a column name for elevation in meters (csv stores km).
     if "elevation" in df.columns and "elevation_m" not in df.columns:
         df["elevation_m"] = pd.to_numeric(df["elevation"], errors="coerce") * 1000.0
@@ -403,6 +431,17 @@ def _check_catalog_coverage(event_ids, catalog_df, chunk_label, max_missing=0.01
     logger.warning(msg)
 
 
+@contextmanager
+def _removed_on_error(*paths: Path):
+    """Remove the files ``paths`` when the block fails, then let the error pass."""
+    try:
+        yield
+    except BaseException:
+        for path in paths:
+            path.unlink(missing_ok=True)
+        raise
+
+
 def convert_year(
     src_h5: str | Path,
     out_dir: str | Path,
@@ -414,7 +453,7 @@ def convert_year(
     bucket_size: int = 1024,
     overwrite: bool = False,
 ) -> int:
-    """Convert one yearly source HDF5 into a SeisBench chunk.
+    """Convert one yearly source HDF5 into a SeisBench chunk and list it in ``out_dir/chunks``.
 
     :param src_h5: Path to source ROMPLUS HDF5 (counts).
     :param out_dir: Target SeisBench dataset directory.
@@ -432,18 +471,18 @@ def convert_year(
     :return: Number of traces written.
     """
     out_dir = Path(out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-
     metadata_path = out_dir / f"metadata{chunk_label}.csv"
     waveforms_path = out_dir / f"waveforms{chunk_label}.hdf5"
-    if metadata_path.exists() or waveforms_path.exists():
-        if not overwrite:
-            raise FileExistsError(
-                f"Chunk already exists (use overwrite=True): {metadata_path}"
-            )
-        metadata_path.unlink(missing_ok=True)
-        waveforms_path.unlink(missing_ok=True)
+    if (metadata_path.exists() or waveforms_path.exists()) and not overwrite:
+        raise FileExistsError(
+            f"Chunk already exists (use overwrite=True): {metadata_path}"
+        )
 
+    # All inputs are checked and loaded before anything is written. The chunk is
+    # written under temporary names and renamed only when it is complete, so a
+    # failed run leaves no partial file and an existing chunk as it was.
+    if not Path(src_h5).is_file():
+        raise FileNotFoundError(f"source HDF5 not found: {src_h5}")
     stations_df = _load_stations_df(stations_csv)
     catalog_df = _load_catalog_df(catalog_csv)
     physical_index = _load_physical_index(physical_h5)
@@ -454,8 +493,12 @@ def convert_year(
             0 if physical_index is None else len(physical_index),
         )
 
+    out_dir.mkdir(parents=True, exist_ok=True)
+    tmp_metadata = metadata_path.with_name(metadata_path.name + ".partial")
+    tmp_waveforms = waveforms_path.with_name(waveforms_path.name + ".partial")
     n_traces = 0
-    with sbd.WaveformDataWriter(metadata_path, waveforms_path) as writer:
+    with _removed_on_error(tmp_metadata, tmp_waveforms), \
+            sbd.WaveformDataWriter(tmp_metadata, tmp_waveforms) as writer:
         writer.data_format = {
             "dimension_order": "CW",
             "component_order": COMPONENT_ORDER,
@@ -478,14 +521,9 @@ def convert_year(
                 for station_id in wf_group.keys():
                     sta_group = wf_group[station_id]
                     npts = _int(_attr(sta_group, "npts"), default=0)
-                    if npts <= 0:
-                        if "Z" in sta_group:
-                            npts = int(sta_group["Z"].shape[0])
-                        else:
-                            continue
+                    if npts <= 0 and "Z" in sta_group:
+                        npts = int(sta_group["Z"].shape[0])
                     arr = _stack_components(sta_group, npts)
-                    if arr is None:
-                        continue
                     phys_info = (
                         physical_index.get((event_id, station_id))
                         if physical_index is not None
@@ -510,6 +548,11 @@ def convert_year(
                             md[f"trace_{phase}_snr_db"] = float(text) if text else np.nan
                     writer.add_trace(md, arr)
                     n_traces += 1
+    if n_traces == 0:
+        raise ValueError(f"{src_h5}: no station with waveforms, so there is no chunk to write")
+    os.replace(tmp_metadata, metadata_path)
+    os.replace(tmp_waveforms, waveforms_path)
+    _update_chunks_file(out_dir, chunk_label)
 
     logger.info("Wrote %d traces -> %s", n_traces, waveforms_path)
     return n_traces
@@ -593,7 +636,6 @@ def convert_all(
             overwrite=overwrite,
         )
         total += n
-        _update_chunks_file(out_dir_p, chunk_label)
     return total
 
 

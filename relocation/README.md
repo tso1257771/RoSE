@@ -44,6 +44,8 @@ lead from those tables to the files of data version 8.
 | 13 | `13_growclust.py` | Optional: GrowClust3D with `quakeconsensus.pipeline.growclust` and its settings (see below) |
 | 14 | `14_growclust_compare.py` | Optional: GrowClust3D against hypoDD on the events both relocated |
 | 15 | `15_growclust_fit.py` | Optional: the start, hypoDD and GrowClust3D locations against the differential times of the links and of the picks; a hold-out test |
+| 16 | `16_geometry_check.py` | Optional: where the relocated catalogues give a better geometry than the bulletin (see below) |
+| 17 | `17_fallback_check.py` | Optional: the release against the same catalogue without the fallback to the bulletin hypocentre (see below) |
 | 18 | `18_release_fixes.py` | Not in `run_all.sh`: corrections of a release folder, written as a new folder (see below) |
 | 20 | `20_hypodd_time_errors.sh` | Not in `run_all.sh`: hypoDD's origin time errors. hypoDD computes them but writes only the location errors to `hypoDD.reloc`; `hypodd_time_error.patch` adds one output file, `hypodd.reloc.et` (event id, origin time error in ms), and changes nothing else. The step builds hypoDD again with the QuakeConsensus patch and this patch, reruns every step 8 run in a copy of its folder (`work/hypodd_et/runs/`), and stops unless `hypodd.reloc`, `.loc`, `.res`, `.src` and `.sta` are byte-identical to those of step 8 |
 | 21 | `21_location_errors.py` | Not in `run_all.sh`: location and origin time errors of the released hypocentres as one standard error, `work/location_errors.csv`. hypoDD rows: hypoDD's errors divided by 2.7955 (hypoDD writes them at the 95 % level; `erh` = mean of EX and EY, `erz` = EZ, and the origin time error of step 20). ADLoc rows: ADLoc gives none, so the errors of the linearized problem at ADLoc's final solution, from the picks it used, the station terms and the same tables (the step stops unless it reproduces ADLoc's residuals within 0.001 s); no depth error at the 198 km depth limit. With `--catalog IN --out OUT` it appends `ERH_hypoDD`, `ERZ_hypoDD`, `ERT_hypoDD`, `ERH_ADLoc`, `ERZ_ADLoc`, `ERT_ADLoc` (km, km, s) to a copy of a release event table: the columns of data version 7. Its two functions also take a list of events (step 22) |
@@ -123,6 +125,22 @@ this repository. No hypocentre, label, split or waveform changed:
 
 Data version 7 adds the errors of step 21 to the event table, and data version 8 is the output of steps 25 and
 26.
+
+## Inputs of steps 12 to 17 (optional)
+
+These steps did not enter the release. They read the data record, files of this folder, the outputs of
+`run_all.sh` (steps 1 to 9, in `ROSE_RELOCATION_OUT`) and of the optional steps before them. All but step 14
+import QuakeConsensus, which is not public yet, and steps 16 and 17 read tables that are not public. The
+number in parentheses is the step that writes the file.
+
+| Step | From the data record or this repository | From earlier steps | Not public |
+|---|---|---|---|
+| 12 | `Enhanced_ROMPLUS_picks.csv`, `rose/metadata*.csv`, `rose/waveforms*.hdf5` | `work/sites.csv` (1) | QuakeConsensus |
+| 13 | `Enhanced_ROMPLUS_picks.csv`, `koulakov2010_table2.csv` (with `--travel-times trace`) | `work/sites.csv`, `work/seeds.csv` (1), `work/velocity.npz` (2), the tables with `fingerprint.json` and `sites_xyz.csv` (3), `work/starts.csv` (7), `catalog.csv` (9), the windows (12) | QuakeConsensus, and GrowClust3D.jl installed with QuakeConsensus's `scripts/install_growclust3d.sh` (`--install`) |
+| 14 | `fig05_relocate.out`, written by `paper/run_all.sh` from the event table of the data record | `work/starts.csv` (7), `hypodd_events.csv` (8), `catalog.csv` (9), the run folders (13) | none |
+| 15 | none | `work/picks_input.csv`, `work/seeds.csv` (1), `sites_xyz.csv` (3), `work/starts.csv` (7), `hypodd_events.csv` (8), `catalog.csv` (9), a run folder and the table link `growclust_table/` (13), with `--holdout` also the run on every site (13) | QuakeConsensus |
+| 16 | none | `folds`: the run `starts-stream` (13). `score`: also `work/starts.csv` (7), `hypodd_events.csv` (8), `catalog.csv` (9), the table link of that run (13), `folds.json` (16) and the four runs without a fold (13) | QuakeConsensus, the ISC tables of `--isc` (`matched.csv` and `isc_origins_parsed.csv`: the events matched to the ISC Bulletin), the EDRP90 focal mechanisms of `--fm` |
+| 17 | `Enhanced_ROMPLUS_picks.csv` | `work/sites.csv` (1), `work/velocity.npz` (2), the tables (3), `adloc_catalog.csv` (4), `work/starts.csv` (7), `hypodd_events.csv` (8), `catalog.csv` (9), the run `starts-stream` and its table link (13) | QuakeConsensus, the ISC table of `--isc` (`matched.csv`), the Wadati origin times of `--wadati` (`wadati.csv`), the per-event table of an earlier run of the method (`--step68`, `outside_rule_by_event.csv`) |
 
 ## GrowClust3D (steps 12 to 15, optional)
 

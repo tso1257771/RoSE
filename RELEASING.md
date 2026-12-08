@@ -10,6 +10,7 @@ belong in the separate dataset record and must not be attached here.
 
 1. **Pre-flight gate**
    - `pytest tests/ -q` green; `python -m ruff check rose/ tests/ phase_picking/` clean.
+   - Check `git ls-files`: the source archive that Zenodo keeps holds every tracked file, so no catalog, pick, waveform or station file may be tracked.
    - Set the version in `CITATION.cff` (`version:`, `date-released:`), `pyproject.toml`, the fallback `__version__` in `rose/__init__.py` and the README citation (text and BibTeX).
    - Add the version DOI of the previous release to `CITATION.cff` (`identifiers:`) and to the README list.
    - If a paper / dataset DOI is now known, uncomment the `references:` block in `CITATION.cff` and add a matching `related_identifiers` entry in `.zenodo.json` (`relation: isSourceOf`, `scheme: doi`).

@@ -400,7 +400,7 @@ def main():
         p, index=False))
     skip = {str(Path("rose") / n) for n in changed if n.startswith("metadata")} | {
         n for n in changed if not n.startswith("metadata")} | {
-        PICKS, CATALOG, "SHA256SUMS", str(REPORT), str(CELLS), str(REMOVED)}
+        "SHA256SUMS", str(REPORT), str(CELLS), str(REMOVED)}
     linked = 0
     for p in sorted(src.rglob("*")):
         rel = p.relative_to(src)
@@ -412,8 +412,9 @@ def main():
     sums = []
     for line in (src / "SHA256SUMS").read_text().splitlines():
         h, name = line.split(None, 1)
-        sums.append(f"{sha256(changed[name]) if name in changed else h}  {name}")
-    assert set(changed) <= {line.split(None, 1)[1] for line in sums}
+        key = Path(name).name      # a line may give the bare name or rose/<name>
+        sums.append(f"{sha256(changed[key]) if key in changed else h}  {name}")
+    assert set(changed) <= {Path(line.split(None, 1)[1]).name for line in sums}
     write_new(out / "SHA256SUMS", lambda p: p.write_text("\n".join(sums) + "\n"))
 
     # ---- checks of the written files

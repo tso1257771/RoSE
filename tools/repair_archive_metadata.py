@@ -16,7 +16,9 @@ alone, which is a few hundred megabytes of work rather than rebuilding 35 GB.
 
 ``--check`` reports what would change and writes nothing. Without it each
 file is rewritten through a temporary file in the same directory, so an
-interrupted run leaves the original in place.
+interrupted run leaves the original in place. Every event of the metadata
+must be in the catalog. Otherwise the tool writes nothing and exits with 2,
+because those events would lose their magnitude.
 """
 
 from __future__ import annotations
@@ -94,7 +96,6 @@ def repair(meta_csv: Path, mag: pd.DataFrame, check: bool) -> dict:
     df = pd.read_csv(meta_csv, dtype={"source_id": str}, low_memory=False)
     before = set(df.columns)
 
-    missing = df.loc[~df.source_id.isin(mag.index), "source_id"].nunique()
     joined = df.drop(columns=[c for c in mag.columns if c in df.columns], errors="ignore")
     joined = joined.join(mag, on="source_id")
 
@@ -108,7 +109,6 @@ def repair(meta_csv: Path, mag: pd.DataFrame, check: bool) -> dict:
         "file": meta_csv.name,
         "rows": len(joined),
         "events": int(joined.source_id.nunique()),
-        "events_not_in_catalog": int(missing),
         "columns_added": added,
         "type_mw": int((joined.source_magnitude_type == "mw").sum()),
         "type_ml": int((joined.source_magnitude_type == "ml").sum()),
@@ -142,29 +142,31 @@ def main() -> int:
               "so there is nothing to join", file=sys.stderr)
         return 2
     mag = magnitude_frame(cat)
+    ids = set()
+    for m in metas:
+        ids.update(pd.read_csv(m, usecols=["source_id"], dtype={"source_id": str}).source_id)
+    unmatched = sorted(ids - set(mag.index))
+    if unmatched:
+        print(f"{len(unmatched)} event(s) of the metadata are not in the catalog, for example "
+              f"{unmatched[:5]}. They would lose their magnitude, so nothing is written.", file=sys.stderr)
+        return 2
     print(f"catalog: {len(mag)} events, "
           f"{int(mag.source_mw.notna().sum())} with Mw, {int(mag.source_ml.notna().sum())} with ML")
     print(f"{'checking' if args.check else 'rewriting'} {len(metas)} metadata files\n")
 
-    total = {"rows": 0, "mw": 0, "ml": 0, "none": 0, "orphans": 0}
+    total = {"rows": 0, "mw": 0, "ml": 0, "none": 0}
     for m in metas:
         s = repair(m, mag, args.check)
         total["rows"] += s["rows"]
         total["mw"] += s["type_mw"]
         total["ml"] += s["type_ml"]
         total["none"] += s["type_none"]
-        total["orphans"] += s["events_not_in_catalog"]
         print(f"  {s['file']:>20}  {s['rows']:>7} traces  "
               f"mw {s['type_mw']:>6}  ml {s['type_ml']:>5}  none {s['type_none']:>4}  "
               f"split {s['split']}")
-        if s["events_not_in_catalog"]:
-            print(f"    {s['events_not_in_catalog']} event(s) are not in the catalog "
-                  "and keep empty magnitude fields")
 
     print(f"\n{total['rows']} traces: {total['mw']} on Mw, {total['ml']} on ML, "
           f"{total['none']} with neither")
-    if total["orphans"]:
-        print(f"{total['orphans']} events were not in the catalog")
     if args.check:
         print("\nnothing written (--check)")
     return 0

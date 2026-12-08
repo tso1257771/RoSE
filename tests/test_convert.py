@@ -544,3 +544,95 @@ def test_expand_years_rejects_a_reversed_range():
     assert _expand_years("2014,2018-2020") == [2014, 2018, 2019, 2020]
     with pytest.raises(ValueError, match="invalid year token"):
         _expand_years("2020-2018")
+
+
+def _convert(counts, out_dir, catalog, physical, **kw):
+    from rose import convert_year
+
+    return convert_year(src_h5=str(counts), out_dir=str(out_dir), chunk_label="2099",
+                        physical_h5=str(physical), catalog_csv=str(catalog), **kw)
+
+
+@pytest.mark.parametrize("missing", ["src_h5", "stations_csv", "physical_h5"])
+def test_convert_year_rejects_a_missing_input_path(synthetic_year, tmp_path, missing):
+    """A path given but absent is an error, not a silent conversion without that input."""
+    from rose import convert_year
+
+    counts, physical, out_dir, catalog = synthetic_year
+    paths = {"src_h5": str(counts), "physical_h5": str(physical), "stations_csv": None}
+    paths[missing] = str(tmp_path / "absent")
+    with pytest.raises(FileNotFoundError, match="not found"):
+        convert_year(out_dir=str(out_dir), chunk_label="2099", catalog_csv=str(catalog), **paths)
+    assert not out_dir.exists() or not any(out_dir.iterdir())
+
+
+def test_convert_year_reads_flag_text_by_its_meaning(synthetic_year):
+    counts, physical, out_dir, catalog = synthetic_year
+    with h5py.File(counts, "r+") as h5:
+        h5["2099_0000001/waveforms/RO.MLR..BH"].attrs["p_arrival_in_trace"] = "False"
+        h5["2099_0000001/waveforms/RO.BZS..BH"].attrs["p_arrival_in_trace"] = np.bytes_(b"false")
+        h5["2099_0000002/waveforms/RO.MLR..BH"].attrs["p_arrival_in_trace"] = "True"
+    _convert(counts, out_dir, catalog, physical)
+    flag = pd.read_csv(out_dir / "metadata2099.csv").set_index("trace_name_original")["trace_p_in_window"]
+    assert not flag["2099_0000001_RO.MLR..BH"] and not flag["2099_0000001_RO.BZS..BH"]
+    assert flag["2099_0000002_RO.MLR..BH"]
+
+
+def test_convert_year_station_csv(synthetic_year, tmp_path):
+    """Positions from the station CSV, elevation in m, an empty region written empty, and a
+    station code listed twice refused."""
+    counts, physical, out_dir, catalog = synthetic_year
+    stations = tmp_path / "stations.csv"
+    rows = [{"station": "MLR", "latitude": 45.49, "longitude": 25.95, "elevation": 1.36, "region": "Muntele Rosu"},
+            {"station": "BZS", "latitude": 45.62, "longitude": 21.64, "elevation": 0.25, "region": None}]
+    pd.DataFrame(rows).to_csv(stations, index=False)
+    _convert(counts, out_dir, catalog, physical, stations_csv=str(stations))
+    md = pd.read_csv(out_dir / "metadata2099.csv", keep_default_na=False).set_index("station_code")
+    assert (md.loc["MLR", "station_elevation_m"] == 1360.0).all()
+    assert (md.loc["MLR", "station_region"] == "Muntele Rosu").all()
+    assert (md.loc["BZS", "station_region"] == "").all()
+
+    pd.DataFrame(rows + [{**rows[0], "latitude": 45.0}]).to_csv(stations, index=False)
+    with pytest.raises(ValueError, match="more than once"):
+        _convert(counts, out_dir, catalog, physical, stations_csv=str(stations), overwrite=True)
+
+
+@pytest.mark.parametrize("damage", ["missing E", "short N"])
+def test_convert_year_refuses_incomplete_components(synthetic_year, damage):
+    """A missing component or one of another length stops the run: no station is left out
+    and no component is cut or padded."""
+    counts, physical, out_dir, catalog = synthetic_year
+    with h5py.File(counts, "r+") as h5:
+        g = h5["2099_0000002/waveforms/RO.BZS..BH"]
+        if damage == "missing E":
+            del g["E"]
+        else:
+            del g["N"]
+            g.create_dataset("N", data=np.ones(5000, dtype=np.float32))
+    with pytest.raises(ValueError, match="RO.BZS..BH: component"):
+        _convert(counts, out_dir, catalog, physical)
+    assert not any(out_dir.iterdir())
+
+
+def test_failed_overwrite_keeps_the_existing_chunk(synthetic_year, tmp_path):
+    """Inputs are checked before anything is replaced, and the chunk is renamed into place
+    only when complete, so a failed overwrite leaves the old chunk and no partial file."""
+    counts, physical, out_dir, catalog = synthetic_year
+    _convert(counts, out_dir, catalog, physical)
+    before = {p.name: p.read_bytes() for p in out_dir.iterdir()}
+    with pytest.raises(FileNotFoundError, match="Event catalog not found"):
+        _convert(counts, out_dir, tmp_path / "absent.csv", physical, overwrite=True)
+    with h5py.File(counts, "r+") as h5:
+        del h5["2099_0000002/waveforms/RO.BZS..BH/Z"]
+    with pytest.raises(ValueError, match="component Z is missing"):
+        _convert(counts, out_dir, catalog, physical, overwrite=True)
+    assert {p.name: p.read_bytes() for p in out_dir.iterdir()} == before
+
+
+def test_convert_year_lists_its_chunk(synthetic_year):
+    """convert_year adds its chunk to an existing chunks file, so SeisBench loads it."""
+    counts, physical, out_dir, catalog = synthetic_year
+    out_dir.mkdir()
+    (out_dir / "chunks").write_text("2098\n")
+    _convert(counts, out_dir, catalog, physical)
+    assert (out_dir / "chunks").read_text().split() == ["2098", "2099"]

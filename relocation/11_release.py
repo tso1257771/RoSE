@@ -188,7 +188,8 @@ def main():
     sums = []
     for line in (src / "SHA256SUMS").read_text().splitlines():
         h, name = line.split(None, 1)
-        sums.append(f"{sha256(changed[name]) if name in changed else h}  {name}")
+        key = Path(name).name      # a line may give the bare name or rose/<name>
+        sums.append(f"{sha256(changed[key]) if key in changed else h}  {name}")
     write_new(out / "SHA256SUMS", lambda p: p.write_text("\n".join(sums) + "\n"))
 
     # checks of the written files

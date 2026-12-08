@@ -127,14 +127,15 @@ def adloc_errors(cat, counts, ids=None):
                      "ERT_ADLoc": se[-1], "n_picks_ADLoc": n, "depth_at_limit": at_limit, "no_error": ""})
     if worst > 1e-3:
         raise SystemExit(f"recomputed residuals differ from ADLoc's by up to {worst:.4f} s: tables or terms differ")
-    out = pd.DataFrame(rows)
+    out = pd.DataFrame(rows, columns=["event_id", "ERH_ADLoc", "ERZ_ADLoc", "ERT_ADLoc", "n_picks_ADLoc",
+                                      "depth_at_limit", "no_error"])
     missing = sorted(set(ids) - set(out.event_id))
     assert released is False or not missing, "an ADLoc event has no used picks"
     if missing:
         out = pd.concat([out, pd.DataFrame({"event_id": missing, "no_error": "no_used_picks",
                                             "depth_at_limit": False})], ignore_index=True)
     counts.update({"adloc_events": len(out), "adloc_largest_residual_difference_s": worst,
-                   "adloc_largest_rms_difference_s": float(max(rms_diff)),
+                   "adloc_largest_rms_difference_s": float(max(rms_diff, default=0.0)),
                    "adloc_depth_at_limit": int(out.depth_at_limit.astype(bool).sum()),
                    "adloc_no_error": {k: int(v) for k, v in out.no_error.value_counts().items() if k},
                    "table_fingerprint": T.fingerprint["sha1_strided"]})

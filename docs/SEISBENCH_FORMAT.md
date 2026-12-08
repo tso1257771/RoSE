@@ -328,7 +328,7 @@ Columns in file order:
 | `event_index` | | Event, as in the event table |
 | `station_id` | | Stream `NET.STA.LOC.BAND` the pick was made on. The dataset has a trace of the pick only where the metadata list that event and stream (`station_network_code`, `station_code`, `station_location_code`, `station_channel`) |
 | `station` | | Station code of the pick, the STA of `station_id` |
-| `phase_hint` | | `p` or `s` |
+| `phase_hint` | | `p` or `s`. The bulletin names each arrival P or S without a branch name (Pg, Pn, Sg, Sn), so a label marks the P or S arrival whether the wave traveled within the crust or was refracted below the Moho |
 | `final_arrival` | UTC | Released arrival, the label time (`trace_{p,s}_arrival_time` of the metadata) |
 | `pick_source` | | `manual` or `repick` (`trace_{p,s}_status` of the metadata) |
 | `repick_method` | | `aic` for the 23,700 repicked P times that are the time of the AIC minimum on the vertical component, `redpan` for the other 146,313 repicked times, empty for the analyst times and for 3 repicked P times whose method is not recorded |
