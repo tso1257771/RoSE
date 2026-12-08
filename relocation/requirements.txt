@@ -12,3 +12,5 @@ scikit-learn==1.7.0
 pyproj==3.7.2
 numba==0.68.1
 obspy==1.5.2
+h5py==3.16.0
+matplotlib==3.11.2

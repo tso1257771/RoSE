@@ -363,7 +363,6 @@ for a, b in cross:
             n_test_shared += len(sx & sy)
 out("test traces sharing a stream with the paired event in another subset", n_test_shared)
 out("  share of test traces %", round(100 * n_test_shared / int(te.sum()), 2))
-out("noise window position, all", nz.trace_window_position.value_counts().to_dict())
 out("noise last windows ending 2 s before ref P (0.05 s)",
     int(((nz.trace_window_position == "last") & ((nz.trace_end_to_reference_p_s - 2).abs() <= 0.05)).sum()))
 yr = cat.event_index.astype(str).str[:4]

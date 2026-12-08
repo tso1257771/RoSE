@@ -44,9 +44,10 @@ A software DOI can exist before the data record. The cross-references are added 
 
 ## What the Zenodo record actually contains
 
-The software record contains the GitHub source archive. Catalog, pick, waveform
-and response files belong in the dataset record and are not attached to the
-GitHub Release or the Zenodo software record.
+The software record contains the GitHub source archive: the code, the bundled
+pickers, the benchmark results and the calibration tables. Catalog, pick,
+waveform and response files belong in the dataset record and are not attached
+to the GitHub Release or the Zenodo software record.
 
 ## Concept DOI vs version DOI
 
@@ -98,12 +99,6 @@ curl -s -X POST -H "Authorization: Bearer $TOKEN" \
 
 Publishing is irreversible: files in a published version can never be changed,
 only superseded by a further version.
-
-## Scope of this record
-
-This record is the **toolkit**: the code, bundled pickers, benchmark results,
-and calibration tables. It does not include the event catalog, phase pick
-tables, waveform files, StationXML files, or the ROMPLUS release.
 
 ## Data record check
 

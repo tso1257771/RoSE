@@ -541,8 +541,10 @@ RED-PAN S times fit the released hypocenters worse than the analyst S times
 kept at the same streams: the median residual minus station term is +0.89 s
 against −0.18 s. They are 4,124 released S labels (train 2,910, dev 592, test
 622). The release keeps them unchanged, and the analyst time stays in
-`manual_arrival` of the pick table where one exists. Select them by station and
-`trace_s_status` = `repick`.
+`manual_arrival` of the pick table where one exists. Select them by stream
+(`station_network_code`, `station_code`, `station_location_code`,
+`station_channel`) and `trace_s_status` = `repick`. A selection by station alone
+also takes the other bands of these stations (6,895 labels).
 
 ### Earthquakes entered twice
 

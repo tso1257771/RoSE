@@ -57,7 +57,7 @@ NEAR_KM = 30.0
 MEAS = ("mae", "mae_refit", "sp_near", "wadati")
 VOTE = ("mae_refit", "sp_near", "wadati")
 CRUSTAL_REGIONS = ("gorj", "other_crustal", "vrancea_crustal")
-STEP68 = {"hypoDD": "hypodd", "ADLoc": "adloc", "bulletin": "bulletin"}
+EARLIER_KEYS = {"hypoDD": "hypodd", "ADLoc": "adloc", "bulletin": "bulletin"}
 
 
 def km(lat1, lon1, lat2, lon2):
@@ -213,7 +213,7 @@ def main():
     # reproduce the earlier run (--earlier-run) on its hypoDD results
     earlier = pd.read_csv(a.earlier_run, dtype={"event_index": str}).set_index("event_index")
     valid = {}
-    for h, k in STEP68.items():
+    for h, k in EARLIER_KEYS.items():
         for meas in MEAS:
             d = (m[f"{meas}_{h}"].reindex(earlier.index) - earlier[f"{meas}_{k}"]).abs().dropna()
             valid[f"{meas}_{h}"] = {"n": int(len(d)), "max_abs_diff_s": round(float(d.max()), 5),

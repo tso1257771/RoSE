@@ -263,7 +263,10 @@ def build_detection_table(eval_dir: Path, sweep_index: dict, noise: dict) -> Pat
                 # must use that subset count (det_n_traces), not the full
                 # picking population (n_evaluated). See bench_pickers_rose.py.
                 det_block = model_sweep.get(thr, {}).get("detection", {})
-                n_event = int(det_block.get("det_n_traces", float(p_row["n_evaluated"])))
+                if "det_n_traces" not in det_block:
+                    raise SystemExit(f"{model} threshold {thr}: no detection.det_n_traces in {model}.json "
+                                     f"under {eval_dir} (the traces with both P and S); run its RoSE pass")
+                n_event = int(det_block["det_n_traces"])
                 n_noise = int(noise_thr["n"])
                 fp = int(noise_thr["with_pick"])
                 tn = n_noise - fp
