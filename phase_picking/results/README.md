@@ -7,7 +7,8 @@ from INSTANCE init on the RoSE training split and its noise windows) and
 **RED-PAN-60s** (the published RED-PAN 60 s checkpoint `REDPAN_60s_240107`,
 trained on Taiwan + STEAD + INSTANCE plus Romanian (RO) events with the same
 development and test split as RoSE — see `../models/README.md`) — plus six
-SeisBench baselines (EQT and PhaseNet with the `instance`, `ethz` and `stead` weights).
+SeisBench baselines (EQT and PhaseNet with the `instance`, `ethz` and `stead` weights,
+version 2 of each, the version `from_pretrained` returned when the tables were made).
 The RoSE tables are computed on the test split of data version 6. Data versions
 7 and 8 have the same traces, labels and split.
 
