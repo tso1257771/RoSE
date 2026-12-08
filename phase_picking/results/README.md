@@ -51,6 +51,15 @@ tables.
   `../benchmark/build_subset_tables.py`, with the false positives on the noise
   windows scaled by the analysts' share of the labels.
 
+* `predictions/<model>.preds.csv.gz` — the picks of each model on the test
+  traces, from which the tables above are counted: one row per model, test
+  trace and labelled phase (`trace_name`, `source_id` and `phase` join it to
+  the release metadata), and in `preds` every pick of that phase at a
+  probability of 0.05 or more as `[offset from the label time (s),
+  probability]`. `paper/table04_subsets.py` scores the subsets of the paper
+  from them and first checks that they give the true positives of
+  `rose_picking.csv`.
+
 ## STEAD pool (103 040 events + 23 526 noise)
 
 * `stead_picking.csv`     — per model × threshold and phase: TP, FP, FN,

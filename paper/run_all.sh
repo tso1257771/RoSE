@@ -14,7 +14,7 @@ export MPLBACKEND=Agg
 OUT=${ROSE_PAPER_OUT:-../outputs/paper}
 mkdir -p "$OUT"
 for s in fig01_map.py fig_waveforms.py fig02_snr.py fig03_pick_stat.py fig04_catalog_stat.py fig05_relocate.py \
-         table03_benchmark.py text_numbers.py; do
+         table03_benchmark.py table04_subsets.py text_numbers.py; do
     echo "==> $s"
     "$PY" "$s" > "$OUT/${s%.py}.out"
 done

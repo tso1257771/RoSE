@@ -1,15 +1,15 @@
-# Figures, Table 3 and text numbers of the dataset paper
+# Figures, Tables 3 and 4 and text numbers of the dataset paper
 
-These scripts make Figs. 1 to 6, Table 3 and the numbers in the text of the RoSE dataset paper that come from
+These scripts make Figs. 1 to 6, Tables 3 and 4 and the numbers in the text of the RoSE dataset paper that come from
 the released files and the benchmark tables. They read two sources:
 
 | Source | Path (environment variable) | Files read |
 |---|---|---|
 | The RoSE data record (version 8): the downloaded files in one folder, or with `chunks`, the metadata and the waveform files in a subfolder `rose/` | `ROSE_RELEASE` (default `data/`) | `Enhanced_ROMPLUS_catalog.csv`, `Enhanced_ROMPLUS_picks.csv`, `rose_channel_epochs.csv`, `rose_stationxml.zip`, `metadata*.csv`, `metadatanoise*.csv`, the waveform files (sizes, and the four traces of `fig_waveforms.py`) |
-| The benchmark tables | `ROSE_RESULTS` (default `phase_picking/results/`) | `rose_picking.csv`, `rose_picking_manual_only.csv`, `rose_detection.csv`, `rose_noise_false_picks.csv` |
+| The benchmark tables | `ROSE_RESULTS` (default `phase_picking/results/`) | `rose_picking.csv`, `rose_picking_manual_only.csv`, `rose_detection.csv`, `rose_noise_false_picks.csv`, and the picks of each model on the test traces in `predictions/` |
 
 Station positions come from the release metadata, plus `relocation/stations_extra.csv` for the two pick
-stations that have no waveforms (II.KIV and IU.ANTO). `text_numbers.py` also reads the table of duplicate events in
+stations that have no waveforms (II.KIV and IU.ANTO). `text_numbers.py` and `table04_subsets.py` also read the table of duplicate events in
 `docs/SEISBENCH_FORMAT.md`. The benchmark tables in `phase_picking/results/` are those of the benchmark on the
 test subset of the release.
 
@@ -38,6 +38,7 @@ pandas 3.0.6, NumPy 2.3.5, matplotlib 3.11.2, cartopy 0.26.0, h5py 3.16.0 and Sc
 | `fig05_relocate.py` | `Fig05_Relocate_Koulakov.{png,pdf}` | event table (released and `raw_*` columns), `relocation/koulakov2010_table2.csv` |
 | `fig05_relocate.py --vrancea-model martin` | `Fig05_Relocate.{png,pdf}`, Fig. 6 | the same, and the Martin et al. (2006) P model (`MARTIN_VP_NC`) |
 | `table03_benchmark.py` | Table 3 values, printed | benchmark tables |
+| `table04_subsets.py` | Table 4 values and the scores on subsets of the test labels (Sect. 3.2), printed | picks of each model on the test traces, `rose_picking.csv`, earthquake metadata, event table, `rose_trace_flags.csv` |
 | `text_numbers.py` | the numbers of the text, one `key<TAB>value` line each | event table, pick table, metadata, response periods, StationXML archive, benchmark tables |
 
 `run_all.sh` saves what each script prints in `outputs/paper/<script>.out`. The figure scripts print the
@@ -53,7 +54,6 @@ Some numbers of the paper come from inputs that are not in the data record or in
 - the relocation runs of [`relocation/`](../relocation/README.md), for the counts of the relocation steps
   (Sect. 2.3);
 - the training logs of the two RoSE models (Sect. 2.2 and Appendix B);
-- the picks of each model on the test traces, for the scores on subsets of the test set (Sect. 3.2);
 - the picker scores of the noise selection, for the counts of the first windows (Appendix F);
 - the STEAD and INSTANCE metadata, available through SeisBench, for the comparison in the Introduction.
 

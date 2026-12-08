@@ -46,7 +46,7 @@ relocation steps that build the release tables (`relocation/`).
 | Apply the released magnitude scale to another earthquake | `rose.magnitudes` — see [`magnitudes/README.md`](magnitudes/README.md) |
 | Reproduce the magnitude calibration tables         | `ROMANIA_ROOT=… bash magnitudes/regenerate_magnitudes.sh` (needs the driver inputs, which are not published; see [`magnitudes/README.md`](magnitudes/README.md#rerunning-the-drivers)) |
 | Reproduce the relocated catalogue (ADLoc, station terms, hypoDD) | `bash relocation/run_all.sh` — see [`relocation/README.md`](relocation/README.md) (needs the data record and QuakeConsensus) |
-| Remake the figures, Table 3 and the text numbers of the dataset paper | `bash paper/run_all.sh` — see [`paper/README.md`](paper/README.md) (needs the data record) |
+| Remake the figures, Tables 3 and 4 and the text numbers of the dataset paper | `bash paper/run_all.sh` — see [`paper/README.md`](paper/README.md) (needs the data record) |
 | Deposit or update the Zenodo records                | [`docs/ZENODO.md`](docs/ZENODO.md) |
 | Load RoSE weights via `seisbench.models.X.from_pretrained("rose")` | [`seisbench_compat/README.md`](seisbench_compat/README.md) — converter + smoke test |
 
@@ -288,7 +288,7 @@ RoSE/                              # ── the RoSE software toolkit
 │   ├── ml/                        #   local magnitude drivers + README (the method)
 │   └── mw/                        #   moment magnitude drivers + README (the method)
 ├── relocation/                    # ── the relocation of the catalogue (ADLoc, station terms, hypoDD) and the release tables
-├── paper/                         # ── the figures, Table 3 and the text numbers of the dataset paper
+├── paper/                         # ── the figures, Tables 3 and 4 and the text numbers of the dataset paper
 ├── phase_picking/                 # ── the phase-picking extension (built on the `rose` API + SeisBench)
 │   ├── README.md
 │   ├── models/                    #   the 3 published checkpoints + SHA256SUMS + model cards
