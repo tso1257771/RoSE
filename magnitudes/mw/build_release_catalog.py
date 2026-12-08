@@ -129,8 +129,8 @@ magnitude the difference between them is zero by construction and is not a check
 ## Which magnitude to use
 
 Use `Mw` wherever the magnitude stands for the size of the source, including
-ground-motion work and machine-learning labels. It is proportional to moment
-over the whole range, it does not saturate, and it is measured for
+ground-motion work and machine-learning labels. It follows the logarithm of the
+seismic moment over the whole range, it does not saturate, and it is measured for
 {n_mw:,} events, {n_mw_only:,} of them where no local magnitude could be measured and
 {n_no_bulletin:,} where the NIEP bulletin gives no magnitude at all.
 

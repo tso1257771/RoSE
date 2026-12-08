@@ -382,6 +382,6 @@ configs, and `SHA256SUMS` — is released under the **MIT License**
 The RoSE dataset is not included in this repository. The authors plan to
 release its files under CC BY 4.0 when the RoSE data paper is accepted.
 The archived v0.1.0 and v0.3.0 code records are also restricted because their
-original source packages contained the event catalog. ROMPLUS is the source
-event catalog through 2022. It is not the source or license for the phase
-picks, waveforms, or StationXML files.
+original source packages contained the event catalog. ROMPLUS supplies the
+ROMPLUS magnitudes of the event table. It is not the source or license for the
+phase picks, waveforms, or StationXML files.
