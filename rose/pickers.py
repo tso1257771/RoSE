@@ -82,7 +82,8 @@ def load_redpan_tf60(weights: Path | str | None = None, batch_size: int = 32):
     pick / detection objects via ``scipy.signal.find_peaks`` and
     ``obspy.signal.trigger.trigger_onset``. Unlike SeisBench, it takes one
     station at a time, three traces sampled at 100 Hz with a common start
-    time, and it does not resample or align them.
+    time and length; it refuses other streams and does not resample or
+    align them.
 
     TensorFlow runs on the CPU unless ``CUDA_VISIBLE_DEVICES`` is set before
     this call.
@@ -154,6 +155,19 @@ class _RP60Wrapper:
                 f"not {[tr.id for tr in stream]}"
             )
         enz = Stream(traces=[traces["E"], traces["N"], traces["Z"]])
+        rate = 1.0 / self.redpan.dt
+        if any(abs(tr.stats.sampling_rate - rate) > 1e-6 * rate for tr in enz):
+            raise ValueError(
+                f"RED-PAN-60s takes traces sampled at {rate:g} Hz, not "
+                f"{[tr.stats.sampling_rate for tr in enz]}; resample the stream first"
+            )
+        t0 = enz[0].stats.starttime
+        if (any(abs(tr.stats.starttime - t0) >= 0.5 * self.redpan.dt for tr in enz)
+                or len({len(tr.data) for tr in enz}) > 1):
+            raise ValueError(
+                "RED-PAN-60s takes three traces with the same start time and "
+                "number of samples; trim the stream to a common window first"
+            )
         p_arr, s_arr, m_arr = self.redpan.predict(enz, postprocess=False)
 
         starttime = enz[0].stats.starttime

@@ -1,38 +1,23 @@
 """Smoke tests for `rose.redpan_inference`.
 
-Targets the helpers that need no TensorFlow model, so the suite stays fast.
-The full REDPAN.predict path is tested in test_redpan_predict.py when
-TensorFlow is installed. Among other things these tests check that the noise
-padding does not depend on the global NumPy random state.
+Targets the helpers that need no TensorFlow model, so the suite stays fast,
+and the input checks of the RED-PAN-60s wrapper in `rose.pickers`. The full
+REDPAN.predict path is tested in test_redpan_predict.py when TensorFlow is
+installed. Among other things these tests check that the noise padding does
+not depend on the global NumPy random state.
 """
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 
+from rose.redpan_inference.picks import pred_postprocess
 from rose.redpan_inference.utils import (
-    create_gaussian_weights,
     find_reference_signal,
     generate_matching_noise,
-    make_sliding_boundary_pads,
-    normalize_weights,
+    stream_standardize,
 )
-
-
-def test_gaussian_weights_shape_and_normalisation():
-    w = create_gaussian_weights(6000)
-    assert w.shape == (6000,)
-    # `create_gaussian_weights` divides by the mean, so the post-norm
-    # mean is ~1.0 by construction.
-    assert w.dtype == np.float32
-    assert np.isclose(w.mean(), 1.0, atol=1e-5)
-    # Peak should be at the center.
-    assert int(np.argmax(w)) == 6000 // 2
-
-
-def test_normalize_weights_zero_input_is_passthrough():
-    w = np.zeros(100, dtype=np.float32)
-    out = normalize_weights(w)
-    assert np.array_equal(out, w)
 
 
 def test_find_reference_signal_skips_a_flat_start():
@@ -71,21 +56,6 @@ def test_generate_matching_noise_short_input_uses_iid_normal():
     assert np.isfinite(noise).all()
 
 
-def test_make_sliding_boundary_pads_shape_and_finite():
-    """Combined helper used by the benchmark; just pin output shapes
-    and finiteness on synthetic input."""
-    wf = np.random.default_rng(1).normal(0, 1, (12000, 3)).astype(np.float32)
-    front, back = make_sliding_boundary_pads(wf, pad_npts=6000,
-                                              rng=np.random.default_rng(0))
-    assert front.shape == (6000, 3)
-    assert back.shape == (6000, 3)
-    assert np.isfinite(front).all()
-    assert np.isfinite(back).all()
-    # Back-pad is a constant per channel (the median of that channel).
-    for ch in range(3):
-        assert np.allclose(back[:, ch], np.median(wf[:, ch]))
-
-
 def test_generate_matching_noise_no_rng_decoupled_from_global():
     """Without a seeded rng, two calls produce *different* noise (so we
     didn't accidentally make the default deterministic) AND seeding the
@@ -109,3 +79,107 @@ def test_redpan_wrapper_refuses_two_stations():
                      for sta in ("AAA", "BBB") for comp in "ZNE"])
     with pytest.raises(ValueError, match="one station"):
         _RP60Wrapper(redpan_obj=None).classify(stream)
+
+
+def _three_traces(data):
+    from obspy import Stream, Trace
+    return Stream([Trace(data[i].copy(), header={"sampling_rate": 100.0, "channel": "HH" + c})
+                   for i, c in enumerate("ENZ")])
+
+
+def test_stream_standardize_finite_input_is_demeaned_and_scaled():
+    data = np.random.default_rng(2).normal(3.0, 2.0, (3, 6000)).astype(np.float32)
+    out = stream_standardize(_three_traces(data), 6000)
+    for tr, x in zip(out, data):
+        x = x - x.mean()
+        assert np.allclose(tr.data, x / x.std(), atol=1e-5)
+
+
+def test_stream_standardize_one_bad_sample_stays_local():
+    """One NaN or Inf ends at zero and leaves the other samples as they would
+    be with that sample set to the mean of the trace."""
+    data = np.random.default_rng(2).normal(3.0, 2.0, (3, 6000)).astype(np.float32)
+    clean = data.copy()
+    for bad in (np.nan, np.inf):
+        x = data.copy()
+        x[0, 100] = bad
+        clean[0, 100] = np.delete(data[0], 100).mean()
+        out = stream_standardize(_three_traces(x), 6000)
+        ref = stream_standardize(_three_traces(clean), 6000)
+        for tr, tr_ref in zip(out, ref):
+            assert np.isfinite(tr.data).all()
+            assert np.allclose(tr.data, tr_ref.data)
+        assert abs(out[0].data[100]) < 1e-5
+
+
+def test_stream_standardize_trace_without_finite_samples_stays_nan():
+    data = np.random.default_rng(2).normal(0.0, 1.0, (3, 6000)).astype(np.float32)
+    data[1] = np.nan
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)   # std and mean of no samples
+        out = stream_standardize(_three_traces(data), 6000)
+    assert np.isnan(out[1].data).all()
+    assert np.isfinite(out[0].data).all() and np.isfinite(out[2].data).all()
+
+
+def test_pred_postprocess_keeps_an_early_detection():
+    """A detection that starts less than mask_err_win after the record start
+    keeps its P and S probabilities."""
+    n = 3000
+    m = np.zeros(n)
+    m[10:500] = 0.9
+    p = np.zeros(n)
+    p[29:32] = (0.4, 0.8, 0.4)
+    s = np.zeros(n)
+    s[299:302] = (0.3, 0.7, 0.3)
+    rp, rs, rm = pred_postprocess(p, s, m, dt=0.01)
+    assert rp.max() == 0.8 and rs.max() == 0.7 and rm.max() == 0.9
+    assert np.array_equal(rp[:600], p[:600]) and np.array_equal(rs[:600], s[:600])
+
+
+class _StubRedpan:
+    """Stand-in for REDPAN: P peaks in the middle of the record."""
+    dt = 0.01
+
+    def predict(self, st, postprocess=False):
+        n = len(st[0].data)
+        p = np.zeros(n, np.float32)
+        p[n // 2] = 0.9
+        return p, np.zeros(n, np.float32), np.zeros(n, np.float32)
+
+
+def _zne(sampling_rate=100.0, offsets=(0.0, 0.0, 0.0), lengths=(3000, 3000, 3000)):
+    from obspy import Stream, Trace, UTCDateTime
+    t0 = UTCDateTime(2020, 1, 1)
+    return Stream([Trace(np.zeros(n, np.float32),
+                         header={"sampling_rate": sampling_rate, "starttime": t0 + off,
+                                 "station": "AAA", "channel": "HH" + comp})
+                   for comp, off, n in zip("ZNE", offsets, lengths)])
+
+
+def test_redpan_wrapper_takes_one_aligned_100hz_station():
+    from obspy import UTCDateTime
+
+    from rose.pickers import _RP60Wrapper
+
+    # start times within half a sample of each other count as the same
+    out = _RP60Wrapper(_StubRedpan()).classify(_zne(offsets=(0.0, 0.003, 0.0)))
+    assert [p.phase for p in out.picks] == ["P"]
+    assert out.picks[0].peak_time == UTCDateTime(2020, 1, 1) + 15.0
+
+
+def test_redpan_wrapper_refuses_other_rates_and_misaligned_traces():
+    """RED-PAN-60s reads 100 Hz samples; a stream at another rate, or with
+    components that start at different times or have different lengths, is
+    refused rather than read as if it were aligned 100 Hz data."""
+    import pytest
+
+    from rose.pickers import _RP60Wrapper
+
+    wrapper = _RP60Wrapper(_StubRedpan())
+    with pytest.raises(ValueError, match="100 Hz"):
+        wrapper.classify(_zne(sampling_rate=50.0))
+    with pytest.raises(ValueError, match="same start time"):
+        wrapper.classify(_zne(offsets=(0.0, 1.0, 2.0)))
+    with pytest.raises(ValueError, match="same start time"):
+        wrapper.classify(_zne(lengths=(3000, 2900, 2800)))
