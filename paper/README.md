@@ -5,7 +5,7 @@ the released files and the benchmark tables. They read two sources:
 
 | Source | Path (environment variable) | Files read |
 |---|---|---|
-| The RoSE data record (version 8): the downloaded files in one folder, or with `chunks`, the metadata and the waveform files in a subfolder `rose/` | `ROSE_RELEASE` (default `data/`) | `Enhanced_ROMPLUS_catalog.csv`, `Enhanced_ROMPLUS_picks.csv`, `rose_channel_epochs.csv`, `rose_stationxml.zip`, `metadata*.csv`, `metadatanoise*.csv`, the waveform files (sizes only) |
+| The RoSE data record (version 8): the downloaded files in one folder, or with `chunks`, the metadata and the waveform files in a subfolder `rose/` | `ROSE_RELEASE` (default `data/`) | `Enhanced_ROMPLUS_catalog.csv`, `Enhanced_ROMPLUS_picks.csv`, `rose_channel_epochs.csv`, `rose_stationxml.zip`, `metadata*.csv`, `metadatanoise*.csv`, the waveform files (sizes, and the four traces of `fig_waveforms.py`) |
 | The benchmark tables | `ROSE_RESULTS` (default `phase_picking/results/`) | `rose_picking.csv`, `rose_picking_manual_only.csv`, `rose_detection.csv`, `rose_noise_false_picks.csv` |
 
 Station positions come from the release metadata, plus `relocation/stations_extra.csv` for the two pick
