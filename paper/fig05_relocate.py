@@ -381,7 +381,7 @@ def _gorj_map(ax, g, p: Profile, t0, norm):
                     bbox=dict(boxstyle="round,pad=0.2", facecolor="white",
                               edgecolor="0.4", linewidth=0.6),
                     arrowprops=dict(arrowstyle="-", color="0.3", lw=0.6))
-    print("Gorj three largest bulletin Mw:",
+    print("Gorj three largest ROMPLUS Mw:",
           [(r.event_index, f"{r.time:%Y-%m-%d}", round(r.Mw_ROMPLUS, 2))
            for _, r in big.iterrows()])
     print(f"Gorj map: {len(g)} relocated epicenters, {int(fore.sum())} before the mainshock, "

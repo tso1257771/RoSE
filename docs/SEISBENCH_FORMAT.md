@@ -320,7 +320,8 @@ Neither method's errors include the error of the velocity model.
 ## Pick table
 
 `Enhanced_ROMPLUS_picks.csv` has one row per event, stream and phase: 429,913
-rows, 259,897 with the analyst time and 170,016 with the RED-PAN-60s time.
+rows, 259,897 with the analyst time and 170,016 repicked times (RED-PAN-60s times, of which 23,700
+P times were replaced by the time of the AIC minimum).
 Columns in file order:
 
 | Column | Unit | Description |
@@ -426,7 +427,8 @@ Exceptions:
 
 ### Station positions
 
-The station positions of the metadata come from `RO_station.csv`. At 13
+The station positions of the metadata come from the station list used to build the
+dataset, `RO_station.csv`, which is not part of the data record. At 13
 stations they differ from every StationXML epoch by more than 0.001 degree or
 10 m, mostly because the provider files give the elevation about ten times too
 large (for example RO.MFTR: 980 m in the StationXML, 41 m in `RO_station.csv`).

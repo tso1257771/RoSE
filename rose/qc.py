@@ -290,7 +290,8 @@ def label_snr_db(
     largest ratio of the components that count.
 
     The label gets no value (``snr_db`` NaN, ``reason`` set) when the sample is earlier than ``min_lead_s`` after
-    the trace start or the signal window passes the trace end (``window``), when no component counts
+    the trace start, when the noise window starts before the trace or the signal window passes the trace end
+    (``window``), when no component counts
     (``no_component``), or when the result is not finite (``not_finite``).
 
     Returns a dict with ``snr_db``, ``reason`` ("" when a value is given), ``n_components`` (components that count),
@@ -305,7 +306,7 @@ def label_snr_db(
     k = int(sample)
     ratios = np.full(x.shape[0], np.nan)
     left_out = ["window"] * x.shape[0]
-    if k < int(round(min_lead_s * sampling_rate)) or k + w > n:
+    if k < max(int(round(min_lead_s * sampling_rate)), w) or k + w > n:
         return {"snr_db": np.nan, "reason": "window", "n_components": 0, "ratios": ratios, "left_out": left_out}
     sos = butter(4, highpass_hz, btype="highpass", fs=sampling_rate, output="sos")
     for c in range(x.shape[0]):

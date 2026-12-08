@@ -6,8 +6,8 @@ toolkit's phase_picking/results). False positives from the per-model counts of
 the RoSE noise run (rose_noise_false_picks.csv): the middle 60 s (20-80 s) of
 the test-split noise windows. The counts are not scaled. A P or S pick on a
 noise window is a false positive pick, and a noise window with any pick is a
-false detection. The tables must come from the benchmark run on the data
-version in ROSE_RELEASE.
+false detection. The tables are those of the benchmark on the test subset of
+the release (the toolkit's phase_picking/results).
 
 The toolkit's build_rose_final_benchmark.py scores rose_picking.csv and
 rose_detection.csv with the same noise counts; the script stops if its

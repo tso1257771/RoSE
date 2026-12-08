@@ -8,6 +8,10 @@
 # et al. (2010) (Fig05_Relocate_Koulakov), and with MARTIN_VP_NC also on the Martin model (Fig05_Relocate,
 # printed numbers in fig05_relocate_martin.out).
 set -euo pipefail
+# relative paths in the environment are taken from the folder the script is called from
+for v in ROSE_RELEASE ROSE_RESULTS ROSE_PAPER_OUT MARTIN_VP_NC; do
+    if [ -n "${!v:-}" ] && [[ "${!v}" != /* ]]; then export "$v=$PWD/${!v}"; fi
+done
 cd "$(dirname "${BASH_SOURCE[0]}")"
 PY=${PYTHON:-python}
 export MPLBACKEND=Agg

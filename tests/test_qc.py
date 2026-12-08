@@ -159,6 +159,9 @@ def test_label_snr_db_needs_10_s_before_and_5_s_after():
     x = _label_trace()
     assert qc.label_snr_db(x, 999)["reason"] == "window"
     assert qc.label_snr_db(x, 1000)["reason"] == ""
+    # with no lead required, the 5 s noise window must still fit in the trace
+    assert qc.label_snr_db(x, 200, min_lead_s=0.0)["reason"] == "window"
+    assert qc.label_snr_db(x, 500, min_lead_s=0.0)["reason"] == ""
     assert qc.label_snr_db(x, 5500)["reason"] == ""
     assert qc.label_snr_db(x, 5501)["reason"] == "window"
 
