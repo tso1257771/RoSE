@@ -1,8 +1,7 @@
 """Tutorial 2 — EQTransformer (INSTANCE weights) on a Vrancea deep slab event.
 
-DEPRECATED (2026-04-17): Project policy is RED-PAN 60s for phase picking.
-EQTransformer picks are shown here for *comparison only*; do not use them in
-downstream tomography. See RED-PAN/ for the supported picker.
+EQTransformer picks are shown here for comparison only. The RoSE repicks were
+made with RED-PAN-60s (``rose.load_redpan_tf60``).
 
 End-to-end workflow using the published SeisBench-format dataset:
 

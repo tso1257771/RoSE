@@ -1,7 +1,7 @@
 """Column order of the released tables from data version 8.
 
 One list per file, in file order. relocation/25_release_tables.py writes the files with these headers and the
-tests check them. Earlier data versions have other headers (docs/SEISBENCH_FORMAT.md, section "Version 8").
+tests check them. Earlier data versions have other headers (docs/SEISBENCH_FORMAT.md, section "Changes between versions").
 """
 
 from __future__ import annotations
@@ -69,7 +69,7 @@ NOISE_COLUMNS = [
 # contain, so that no user can recompute them from the released files: the SNR that the build compared when it chose
 # a pick time (on the RED-PAN input slice of the stream) and the picker maxima of the noise screening (on the 200 s
 # record before the reference P, of which a noise window is 100 s). Versions 1 to 7 hold them; docs/SEISBENCH_FORMAT.md,
-# "Version 8", gives the rules they describe.
+# "Pick table" and "Noise chunks", gives the rules they describe.
 BUILD_RECORD_COLUMNS = {
     "Enhanced_ROMPLUS_picks.csv": ["final_snr"],
     "metadatanoise": [
@@ -83,9 +83,9 @@ BUILD_RECORD_COLUMNS = {
 TIME_FORMAT = "%Y-%m-%dT%H:%M:%S.%f"
 TIME_PATTERN = r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}$"
 
-# Old name -> new name, data version 7 -> 8 (values: docs/SEISBENCH_FORMAT.md, "Version 8").
+# Old name -> new name, data version 7 -> 8 (values: docs/SEISBENCH_FORMAT.md, "Changes between versions").
 RENAMED_V8 = {
-    "Enhanced_ROMPLUS_catalog.csv": {"raw_az": "raw_smaj_az", "TRes_MAD": "TRes_MedAE"},
+    "Enhanced_ROMPLUS_catalog.csv": {"TRes_MAD": "TRes_MedAE"},
     "rose_channel_epochs.csv": {"sample_rate": "sample_rate_hz"},
     "metadata": {"source_tres_mad_s": "source_tres_medae_s"},
 }

@@ -1,14 +1,15 @@
 # Magnitudes
 
-The two magnitudes released with RoSE, the code that computed them, and the
-tables they were computed with.
+The moment magnitude Mw and the local magnitude ML measured for RoSE data
+versions 2 to 4, the code that computed them, and the tables they were computed
+with. From data version 5 the event table gives the bulletin magnitudes
+instead. [`docs/MAGNITUDES.md`](../docs/MAGNITUDES.md) describes the magnitude
+columns of every version.
 
-The magnitude fields are described in
-[`docs/MAGNITUDES.md`](../docs/MAGNITUDES.md). The combined event table is in
-the RoSE data record on Zenodo, not in this repository. Its files are
-restricted until the RoSE data paper is accepted.
-This directory contains the calibration tables and code needed to check the
-values and apply the same scales to another earthquake.
+This directory contains the calibration tables and the code needed to check the
+values and apply the same scales to another earthquake. The event table is in
+the RoSE data record on Zenodo, whose files are restricted until the RoSE data
+paper is accepted.
 
 | Path | Contents |
 |---|---|
@@ -93,10 +94,10 @@ $ROMANIA_ROOT/
 
 None of these files is in the RoSE data record. The released magnitudes are
 the `Mw` and `ML` columns of `Enhanced_ROMPLUS_catalog.csv` and the `source_mw`
-and `source_ml` fields of the trace metadata in the data record, and the tables
-in `magnitudes/calibration/` are copies of files in `romania_ml/outputs/` and
-`romania_mw/outputs/`. The amplitudes, spectral fits and SAC files that the
-drivers read are not published.
+and `source_ml` fields of the trace metadata in data versions 2 to 4. The
+tables in `magnitudes/calibration/` are copies of files in
+`romania_ml/outputs/` and `romania_mw/outputs/`. The amplitudes, spectral fits
+and SAC files that the drivers read are not published.
 
 ## What the drivers will not reproduce exactly
 
@@ -107,20 +108,18 @@ build. The published tables were written with the versions recorded in
 `calibration/fit_report.json` and `calibration/conversion_report.json`. Nothing
 at that level reaches a reported magnitude, which is given to two decimals.
 
-The orthogonal distance regression has also changed wrapper since the tables
-were written. The published conversion coefficients were fitted with
-`scipy.odr`, which SciPy deprecated in 1.17 and removes in 1.19. The
-conversion now uses the `odrpack` package, which wraps ODRPACK95, and falls
-back to `scipy.odr` only where `odrpack` is not installed. Under one
-interpreter the two wrappers give `a` and `b` within 4e-8 of each other, the
-bootstrap standard errors within 3e-9 (1 part in 4 x 10^6 at most), the
-residual standard deviation within 3e-10, and the same `mw_from_ml_flag` for
-all 18,330 events of dataset version 3. That is the level of the difference between SciPy builds
-above, and no converted magnitude changes at two decimals.
+The published conversion coefficients were fitted with `scipy.odr`, which
+SciPy deprecated in 1.17 and removes in 1.19. The conversion code uses the
+`odrpack` package, which wraps ODRPACK95, and falls back to `scipy.odr` only
+where `odrpack` is not installed. Under one interpreter the two wrappers give
+`a` and `b` within 4e-8 of each other, the bootstrap standard errors within
+3e-9 (1 part in 4 x 10^6 at most), the residual standard deviation within
+3e-10, and the same `mw_from_ml_flag` for all 18,330 events of data version 3.
+That is the level of the difference between SciPy builds, and no converted
+magnitude changes at two decimals.
 
-The release calculation does not reproduce the local combined event table byte
-for byte. It reads the working copy of the event table, whose latitude,
-longitude, and depth are given to 4 decimals. The final table keeps those
-columns from the earlier calculation, with latitude and longitude to 6
-decimals. It takes only the eight magnitude columns from the driver output.
-Those columns are identical in the two tables.
+`mw/build_release_catalog.py` does not reproduce the released event table byte
+for byte. It reads a copy of the event table whose latitude, longitude and
+depth are given to 4 decimals, while the released table gives latitude and
+longitude to 6 decimals. Only the eight magnitude columns of its output went
+into the released table, and those columns are identical in the two tables.

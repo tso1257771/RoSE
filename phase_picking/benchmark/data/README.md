@@ -6,7 +6,7 @@ and multi-GB, so this directory ships only the **index files** that pin down
 exactly which traces make up each test set. Point the benchmark scripts at the
 waveforms with `--rose-dir` / `--stead-dir` (or set `ROSE_DATA_DIR` / `STEAD_DIR`).
 
-**TL;DR**:
+**Quick start**:
 
 ```bash
 # 1. download both datasets (see RoSE waveforms / STEAD waveforms below)
@@ -20,7 +20,7 @@ bash ../regenerate_results.sh                # or: --num-test 200 for a quick su
 
 | File | Rows | Columns | Description |
 |---|---:|---|---|
-| `rose_test_index.csv`   | 32 821  | `trace_name, source_id, split, year, trace_chunk` | RoSE traces of the **test** split of dataset version 6, taken from the `split` column of the released metadata (all chunks). For every trace this split equals `rose.splits.hash_split` with salt `ROMPLUS-singleEQ-v1` (the release's `val` is SeisBench's `dev`). All rows have `split == test`; `trace_name` is the SeisBench bucket key into `waveforms{trace_chunk}.hdf5`. Bucket names repeat across the chunks `{YEAR}` and `{YEAR}b`, so read `trace_name` together with `trace_chunk`. |
+| `rose_test_index.csv`   | 32 821  | `trace_name, source_id, split, year, trace_chunk` | RoSE traces of the **test** split of data version 6 (versions 7 and 8 have the same test traces), taken from the `split` column of the released metadata (all chunks). For every trace this split equals `rose.splits.hash_split` with salt `ROMPLUS-singleEQ-v1`. All rows have `split == test`. `trace_name` is the SeisBench bucket key into `waveforms{trace_chunk}.hdf5`. Bucket names repeat across the chunks `{YEAR}` and `{YEAR}b`, so read `trace_name` together with `trace_chunk`. |
 | `stead_test_index.csv`  | 103 040 | `trace_name, p_sample, s_sample, p_sample_original, s_sample_original, ps_residual_sec, ps_group` | STEAD **event** test traces with P/S sample positions (in the 27 000-sample, 100 Hz, ENZ window used by `phase_picking/benchmark/bench_stead_test.py`). |
 | `stead_noise_index.csv` | 23 526  | `trace_name` | STEAD **noise** test traces — the real-negative pool for trace-level event-vs-noise (T1) metrics. |
 
@@ -38,9 +38,10 @@ and reproducible; only the waveform arrays themselves need to be fetched.
   `noise{YEAR}` chunks; `../export_rose_noise.py` writes the test-split ones in
   the STEAD noise layout below.
 * **Source**: published RoSE bundle (TRANSFORM² consortium release / Zenodo).
-* **Split column**: the released `metadata{CHUNK}.csv` carry the `split`
-  column (`train` / `val` / `test`); `rose.dataset.RoSE.dev()` and
-  `train_dev_test()` read `val` as SeisBench's `dev`. Nothing needs to be built.
+* **Split column**: the released `metadata{CHUNK}.csv` have the `split`
+  column (`train`, `dev`, `test`; `val` in place of `dev` before data version
+  8). `rose.dataset.RoSE.dev()` and `train_dev_test()` read both. Nothing needs
+  to be built.
 * Then `export ROSE_DATA_DIR=/path/to/rose` and pass `--rose-dir "$ROSE_DATA_DIR"`.
 
 ## STEAD waveforms

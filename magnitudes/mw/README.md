@@ -2,9 +2,9 @@
 
 Moment magnitude for the Vrancea catalogue (2014–2024) from S wave spectral inversion with
 SourceSpec 1.8. No external magnitude enters the values or their uncertainties, and no
-depth correction is applied. USGS moment magnitudes are used for validation only. Earlier
-products and the trials that led here are described in [TRIALS.md](TRIALS.md). The local
-magnitude is in [`../ml/`](../ml/).
+depth correction is applied. USGS moment magnitudes are used for validation only.
+[Choices](#choices) gives the reasons for the main settings. The local magnitude is in
+[`../ml/`](../ml/).
 
 The inversion was run with SourceSpec 1.8, ObsPy 1.5, NumPy 1.26, SciPy 1.13 and
 pandas 3.0. The drivers rely on pandas 3 behaviour.
@@ -37,20 +37,13 @@ not these inputs.
 | Release catalogue with Mw and ML columns | [`build_release_catalog.py`](build_release_catalog.py) | `romania_mw/outputs/Enhanced_ROMPLUS_catalog_with_magnitudes.csv`, `romania_mw/outputs/MAGNITUDE_COLUMNS.md` |
 | Window test: Mw from plain SourceSpec windows (below) | [`sourcespec/window_test.py`](sourcespec/window_test.py) | `romania_mw/sourcespec/window_test/{fixed,var}/<event>/`, `romania_mw/outputs/window_test_{sample,comparison}.csv`, `window_test_summary.json`; copied to [`../calibration/`](../calibration/) |
 
-The published run read `vrancea.conf` and the window wrapper from
-`romania_mw/sourcespec/` in the working tree. The shipped `vrancea.conf` is
-identical to that copy and the shipped wrapper differs from it in two docstring
-lines, so `run_sourcespec.py` now reads the shipped copies. `SS_CONFIG` and
-`SS_WRAPPER` name other copies.
+`run_sourcespec.py` reads the shipped `vrancea.conf` and window wrapper. They
+are the files of the published run, except two docstring lines of the wrapper.
+`SS_CONFIG` and `SS_WRAPPER` name other copies.
 
-[`docs/MAGNITUDES.md`](../../docs/MAGNITUDES.md) is a copy of
-`MAGNITUDE_COLUMNS.md` edited by hand, not a driver output. No step reproduces
-the local combined event table byte for byte. The release driver reads the
-working copy of the event table, whose latitude, longitude, and depth are given
-to 4 decimals. The final table keeps those columns from the earlier
-calculation, with latitude and longitude to 6 decimals, and takes only the
-eight magnitude columns from the driver output. Those eight columns are
-identical in the two tables.
+[`docs/MAGNITUDES.md`](../../docs/MAGNITUDES.md) was edited by hand from
+`MAGNITUDE_COLUMNS.md`. The release step does not reproduce the released event
+table byte for byte ([`../README.md`](../README.md#what-the-drivers-will-not-reproduce-exactly)).
 
 ## Method
 
@@ -128,6 +121,33 @@ ends where the coda stops decaying, while the travel time window can run on into
 `window_test` of [`../regenerate_magnitudes.sh`](../regenerate_magnitudes.sh) rebuilds the
 comparison from them in seconds, and stage `tables` copies it to
 [`../calibration/`](../calibration/).
+
+## Choices
+
+* **No depth correction.** An empirical depth correction fitted against
+  catalogue ML is circular, because ROMPLUS Mw is itself derived from ML, and
+  crustal and slab events come from different magnitude ranges, so a fit
+  against depth alone absorbs the trend of ML against Mw. With magnitude as a
+  covariate its slab term falls from +0.54 to +0.39, and against the USGS
+  events it made the split between crustal and slab events worse (crustal
+  −0.77, slab +0.21, against −0.75 and −0.33 without it).
+* **No calibration to USGS.** No external magnitude enters Mw. A single offset
+  to the 17 USGS events (Mw + 0.12, free slope 0.98 ± 0.05, residual standard
+  deviation 0.14) is reported only as a validation number.
+* **One method for every event.** Moment tensors (Grond, 466 events of M ≥ 3.5)
+  agreed with USGS in the mean magnitude but not in the mechanisms, and their
+  magnitude search started at 3.5, which forced 63 smaller events to that
+  bound. Coda and spectral ratio magnitudes saturate at the noise floor below
+  about M 3 (+0.68 and +0.48 against ROMPLUS Mw). Combining methods would put a
+  step of about +0.4 at M 3.5 into the frequency-magnitude distribution.
+* **Longer windows and a lower band for large events.** 5 s S windows with a
+  lower band edge of 0.5 Hz cannot resolve the plateau of M ≥ 4.5 events: they
+  gave corner frequencies of 2–3 Hz for the largest events, stress drops of
+  240–890 MPa, and Mw about 0.5 too low at the top of the range.
+* **No site corrections, no 20 sps channels dropped for small events.** Site corrections from the Grond
+  events changed the frequency-magnitude distribution very little. Dropping the
+  upsampled 20 sps BH and SH channels for small events cost more stations than
+  the clipping change gained.
 
 ## Catalogue
 

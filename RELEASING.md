@@ -1,8 +1,8 @@
-# Release procedure (`v0.1.x → v0.1.{x+1}`)
+# Release procedure
 
 > This file covers the **toolkit** record. The dataset is a separate record
-> with its own DOI, and [`docs/ZENODO.md`](docs/ZENODO.md) covers both, what
-> goes in each and the order they have to be published in.
+> with its own DOI. [`docs/ZENODO.md`](docs/ZENODO.md) covers both and what
+> goes in each.
 
 Each public release mints a tagged git commit, a GitHub Release, and a Zenodo
 software DOI through the `tso1257771/RoSE` to Zenodo integration. Data files
@@ -21,7 +21,7 @@ belong in the separate dataset record and must not be attached here.
    git tag -a vX.Y.Z -m "RoSE toolkit vX.Y.Z"
    git push origin vX.Y.Z
    ```
-   Use annotated tags (`-a`) — lightweight tags don't carry metadata that Zenodo / GitHub Releases want.
+   Use annotated tags (`-a`). Lightweight tags do not carry the metadata that Zenodo and GitHub Releases read.
 
 3. **GitHub Release**
    - Web UI → Releases → "Draft a new release" → pick the tag.
@@ -39,7 +39,7 @@ belong in the separate dataset record and must not be attached here.
      - Data record adds: `IsDocumentedBy: <software DOI>`, `IsCitedBy: <paper DOI>`.
    - In the next minor doc commit, paste both DOIs into the README "Citation" section and uncomment the `references:` block in `CITATION.cff`.
 
-The toolkit can ship a software DOI before the data Zenodo record exists. The cross-references go in after-the-fact; both records remain stable, only metadata updates.
+A software DOI can exist before the data record. The cross-references are added later as metadata updates, and both records stay stable.
 
 ---
 

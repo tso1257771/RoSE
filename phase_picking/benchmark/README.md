@@ -32,14 +32,10 @@ the first N, not a random sample). Run with a Python env that has `seisbench` +
 >   → `export STEAD_DIR=…` (or `stead_dir` in the config). Needed for the STEAD
 >   leg only (`--skip-stead` runs the RoSE leg without it).
 >
-> Each pool is scored with its own noise. RoSE event labels are incomplete, so
-> the RoSE false positives are counted on the noise windows of the RoSE test
-> split only (unmatched picks on event traces are kept as a separate diagnostic
-> column); the STEAD events are scored with the STEAD noise traces.
+> [`../results/README.md`](../results/README.md) gives the scoring rules.
 >
-> The three RoSE-trained checkpoints come from `../models/`; the six off-the-shelf
-> EQT / PhaseNet baselines are fetched by SeisBench's `from_pretrained` and cached
-> under `~/.seisbench`.
+> The three RoSE checkpoints come from `../models/`. SeisBench's `from_pretrained`
+> fetches the six EQT and PhaseNet baselines and caches them under `~/.seisbench`.
 
 ## Config — `benchmark/config.json`
 
@@ -65,7 +61,7 @@ passes resume (`--resume`; the RoSE PyTorch pass reuses every finished
 `<model>.json` with its pick file, the two RED-PAN passes their
 `<model>.partial.json`). The RoSE passes also write one pick file per model,
 `<model>.preds.csv`, with every pick near each labelled phase (residual and
-peak value at full precision), its pick provenance (`manual` or `repick`) and
+peak value at full precision), the source of its label (`manual` or `repick`) and
 the source depth; `build_subset_tables.py --eval-dir eval` turns them into the
 manual-only and depth-stratified tables (`--out-csv` writes the manual-only
 table, published as `../results/rose_picking_manual_only.csv`). It first checks
@@ -91,18 +87,18 @@ file (`eval/bench_redpan_rose_full/RED-PAN-60s.partial.json`) to complete it.
 | `data/` | the pinned test-set index CSVs (which traces make up each test set) |
 | `bench_joint_rose.py` | standalone: picking metrics under detector-*gated* operation vs the un-gated baseline |
 | `viz_models_rose.py` | standalone: record-section comparison plots |
-| `rescore_in_window.py` | standalone: turns the RoSE picking and analyst-only tables of a pass made before v0.6.0 into those of the v0.6.0 rule (below), from its pick files, without running the models again |
+| `rescore_in_window.py` | standalone: rescores the RoSE picking and analyst-only tables of a pass that scored the labels outside the trace (below), from its pick files, without running the models again |
 
-**Labels outside the trace (v0.6.0).** The RoSE passes do not score a label whose `trace_p_in_window`
+**Labels outside the trace.** The RoSE passes do not score a label whose `trace_p_in_window`
 or `trace_s_in_window` field is false: it lies before the start (or after the end) of the trace, so no
-model can pick it. In data version 6 these are 105 P labels of the test split, 0.005 to 0.1 s before the
-trace start. Detection still uses both labels of a trace to define the event window. Passes of earlier
-versions counted these labels as missed picks.
+model can pick it. These are 105 P labels of the test split, 0.005 to 0.1 s before the trace start.
+Detection still uses both labels of a trace to define the event window. Toolkit versions before v0.6.0
+counted these labels as missed picks.
 
 ## RoSE noise windows
 
-The RoSE false positives come from the 100-s noise windows of the RoSE test
-split (13,316 in data version 6). `run_inference.py` exports the middle 60 s
+The RoSE false positives come from the 13,316 noise windows of 100 s of the
+RoSE test split. `run_inference.py` exports the middle 60 s
 (20–80 s) of each window in the STEAD noise layout to
 `eval/rose_noise_test_60s/` (`export_rose_noise.py`, about 1 GB) and counts
 the picks of all nine models on them into `eval/bench_noise_fp_rose/`

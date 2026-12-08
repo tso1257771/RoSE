@@ -1,25 +1,21 @@
 #!/usr/bin/env bash
-# SeisBench EQTransformer fine-tuned on RoSE/ROMPLUS (TWCC, 4xV100 32GB).
-# Train + dev only; test held out for final benchmarking.
+# SeisBench EQTransformer fine-tuned on RoSE with torchrun on one node with
+# several GPUs (4 x V100 32 GB by default). Uses the train and dev splits only.
+# ROSE_DIR names the unpacked rose folder and is required.
 #
-# Recipe (matches the published EQT-RoSE checkpoint):
-#   * INIT_WEIGHTS=instance         transfer-learning warm start
-#   * Normalize amp_norm_type=peak  matches pick-benchmark + pretrained
-#   * SIGMA=10                      tighter Gaussian onset label
-#   * LR=1e-4 / EPOCHS=30           fine-tune schedule
-#   * BATCH=64 / NUM_WORKERS=2 / CACHE=none  RAM-safe DDP defaults
+# Defaults (override through the environment):
+#   * INIT_WEIGHTS=instance         warm start from the INSTANCE weights
+#   * NORM=peak                     peak amplitude normalisation
+#   * SIGMA=10                      width of the Gaussian onset label (samples)
+#   * LR=1e-4 / EPOCHS=30
+#   * BATCH=64 / NUM_WORKERS=2 / CACHE=none
+#   * DETECTION_FACTOR=0.7          detection label from P to about S + 18 s;
+#                                   1.4 would give a box of about 60-72 s,
+#                                   past the coda of RoSE local events
 #
-# Detection-label width factor:
-#   * DETECTION_FACTOR=0.7
-#     RoSE local events have PS-diff ~25-30 s; factor=1.4 makes the labelled
-#     event box ~60-72 s long — well past the actual coda. factor=0.7 yields
-#     a labelled box from P to S + ~18 s, matching local-coda physics.
-#       - det_end_mae_s:      31  → < 5 s
-#       - det_iou_mean:       0.58 → > 0.80 (close to EQT-stead 0.83)
-#       - phase pick metrics: similar or slightly better
-#         (tighter detection focus often helps S-onset accuracy too)
-#
-# Per-GPU batch 64 → effective batch 256 across 4 GPUs.
+# The published EQT-RoSE checkpoint used 100 epochs and the noise windows
+# (phase_picking/models/README.md). Per-GPU batch 64 -> effective batch 256
+# across 4 GPUs.
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -35,7 +31,7 @@ fi
 
 torchrun --standalone --nproc_per_node="${NPROC_PER_NODE:-4}" \
   training/train_eqt_rose.py \
-  --rose-dir "${ROSE_DIR:-/home/u2140647/RoSE/data/rose}" \
+  --rose-dir "${ROSE_DIR:?set ROSE_DIR to the unpacked rose folder}" \
   --out-dir  "${OUT_DIR:-${ROSE_TRAIN_OUT_DIR:-checkpoints}/eqt_rose}" \
   --epochs            "${EPOCHS:-30}" \
   --batch-size        "${BATCH:-64}" \

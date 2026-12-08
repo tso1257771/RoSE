@@ -1,9 +1,9 @@
 # `phase_picking/` — phase pickers + detection on RoSE
 
-An **extension of the RoSE dataset**: three published deep-learning phase
-pickers, the recipe that trained two of them, and the benchmark that scores all
-nine. Everything here builds on the `rose` package (the dataset API) and the
-SeisBench model API — it is *not* part of the dataset itself.
+Three published deep learning phase pickers for RoSE, the recipe that trained
+two of them, and the benchmark that scores them with six baselines. Everything
+here builds on the `rose` package and the SeisBench model API. It is not part
+of the dataset.
 
 ```
 phase_picking/
@@ -17,17 +17,19 @@ phase_picking/
                     + the standalone tools (bench_joint_rose.py · viz_models_rose.py)
 ```
 
-- **Use a picker** on your own data → `from rose import load_eqt_rose, ...`
-  (see `models/README.md`); a runnable demo is `examples/04_picker_inference.py`.
-- **Re-train** EQT / PhaseNet on RoSE → `training/` (see the top-level README's
-  "Training & benchmarking" section).
-- **Re-run the benchmark** → `bash benchmark/regenerate_results.sh` (needs the
-  RoSE + STEAD test datasets — see `benchmark/README.md` and `benchmark/data/README.md`).
+- **Use a picker** on your own data: `from rose import load_eqt_rose, ...`
+  (see `models/README.md`). `examples/04_picker_inference.py` is a runnable
+  demo.
+- **Retrain** EQT or PhaseNet on RoSE: `training/` (see the section "Training &
+  benchmarking" of the top level README).
+- **Rerun the benchmark**: `bash benchmark/regenerate_results.sh`. It needs the
+  RoSE and STEAD test datasets (`benchmark/README.md`, `benchmark/data/README.md`).
 
 The three pickers: **EQT-RoSE** / **PhaseNet-RoSE** (SeisBench EQTransformer /
 PhaseNet fine-tuned on the RoSE training split from INSTANCE init) and
 **RED-PAN-60s** (the published RED-PAN MTAN R2U-Net 60 s checkpoint
-`REDPAN_60s_240107`, used as released; trained on Taiwan + STEAD + INSTANCE plus
-Romanian (RO) events with the same development and test split as RoSE, so the
-RoSE test events were not in its training data). Cards + references:
-`models/README.md`; the leaderboard tables: `results/README.md`.
+`REDPAN_60s_240107`, used as released). RED-PAN-60s was trained on Taiwan,
+STEAD and INSTANCE data plus Romanian (RO) events with the same development and
+test split as RoSE, so the RoSE test events were not in its training data.
+`models/README.md` has the model cards and references, and `results/README.md`
+the leaderboard tables.

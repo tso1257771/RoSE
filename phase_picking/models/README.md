@@ -39,15 +39,13 @@ Each PyTorch checkpoint is a dict `{model: state_dict, config: {...}, epoch, dev
 * **Fine-tuning** — 100 epochs, batch 64, Adam (lr 1e-4), seed 42, 1–45 Hz
   bandpass, per-channel peak normalisation (`norm="peak"`), weighted BCE per head
   (detection 0.05 / P 0.40 / S 0.55), detection-label width factor 0.7, one GPU.
-  The run stopped after epoch 30 and was resumed from the epoch-30 checkpoint
-  for epochs 31–100 (`--resume`, which draws new shuffles and windows).
+  Epochs 31–100 were resumed from the epoch-30 checkpoint (`--resume`, which
+  draws new shuffles and windows).
 * **Checkpoint** — `eqt_rose.pt`, selected at epoch 100 (lowest dev loss,
   0.0113, noise windows included).
 * **Command** — `python phase_picking/training/train_eqt_rose.py --rose-dir <rose> --epochs 100
   --batch-size 64 --lr 1e-4 --sigma 10 --seed 42 --bandpass-low 1.0 --bandpass-high 45.0
   --detection-factor 0.7 --init-weights instance --norm peak --include-noise`
-* **Trained** — 30 November to 1 December 2026.
-
 ## PhaseNet-RoSE
 
 * **Architecture** — PhaseNet (Zhu & Beroza, 2019): U-Net with 3-class output
@@ -58,14 +56,12 @@ Each PyTorch checkpoint is a dict `{model: state_dict, config: {...}, epoch, dev
   around the picks, and from the first 60 s of each 100 s noise window.
 * **Fine-tuning** — 100 epochs, batch 256, Adam (lr 1e-4), seed 42, per-channel
   peak normalisation (`norm="peak"`), Gaussian label width σ = 10 samples, one
-  GPU, blinding `(200, 200)` samples at inference. The run stopped after epoch 30
-  and was resumed from the epoch-30 checkpoint for epochs 31–100.
+  GPU, blinding `(200, 200)` samples at inference. Epochs 31–100 were resumed
+  from the epoch-30 checkpoint, as for EQT-RoSE.
 * **Checkpoint** — `phasenet_rose.pt`, selected at epoch 82 (lowest dev loss,
   0.0239, noise windows included).
 * **Command** — `python phase_picking/training/train_phasenet_rose.py --rose-dir <rose> --epochs 100
   --batch-size 256 --lr 1e-4 --sigma 10 --seed 42 --init-weights instance --norm peak --include-noise`
-* **Trained** — 30 November to 1 December 2026.
-
 ## RED-PAN-60s
 
 * **Architecture** — multitask attention network with a recurrent-residual
@@ -155,8 +151,8 @@ sha256sum -c SHA256SUMS
   restricted unpickler that only accepts tensors and plain Python scalars. The
   training scripts emit checkpoints in the form `{"model": state_dict,
   "config": {...}, "epoch": int, "dev_loss": float}`, all of which the safe
-  loader accepts; a checkpoint that fails to load under `weights_only=True` is
-  one whose provenance you should inspect before trusting.
+  loader accepts. Check the origin of a checkpoint that fails to load under
+  `weights_only=True` before trusting it.
 * `redpan_tf60/train.hdf5` is a Keras model. **`tf.keras.models.load_model()`
   executes any Python code embedded in the HDF5** (e.g. Lambda layers, custom
   `call()` implementations). This is intrinsic to the Keras serialization

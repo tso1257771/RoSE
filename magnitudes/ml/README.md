@@ -4,8 +4,7 @@ Local magnitude for the Vrancea catalogue (2014–2024), computed from Wood-Ande
 amplitudes with a correction for each station and separate distance corrections for crustal
 and intermediate depth events. The baseline constant is anchored to the SourceSpec moment
 magnitude at Mw 4.0 in each regime. Everything else is fitted from the
-amplitudes alone. Earlier calibrations and the trials that led here are described in
-[TRIALS.md](TRIALS.md).
+amplitudes alone. [Choices](#choices) gives the reasons for the main settings.
 
 The released coefficients are in [`../calibration/`](../calibration/), and
 `rose.magnitudes` applies them. This file describes how they were obtained.
@@ -169,6 +168,40 @@ The crustal level is uncertain by about ± 0.07 beyond the formal error. The 202
 lie 0.16 below the line and the rest of the catalogue 0.11 above it, and the split is largely
 geographic: Mw − ML is 0.18 west of 24.5° E against 0.53 east of it. The catalogue cannot say
 whether ML is high or Mw low in the west, so the structure is reported and not corrected.
+
+## Choices
+
+* **Two depth regimes.** One −log A0 for all depths, of the form
+  n·log10(R/100) + K(R−100) + dK(R−100)·max(0, h−40)/100 of the Taiwan method,
+  left crustal and intermediate depth events about one magnitude unit apart
+  against ROMPLUS ML. That form lets depth change only the distance slope, and
+  the change is zero at 100 km, near or below the minimum distance of Vrancea
+  slab events. Its depth hinge was not resolved (misfit 0.285–0.292 at every
+  hinge depth).
+* **Three crustal segments.** With one slope, the crustal anelastic term came
+  out negative and the residuals fell off beyond 200 km. Forcing the term to
+  be zero or positive put its optimum at zero and raised the scatter within
+  events (0.211 to 0.217). Limiting the data to 200 km made the term more
+  negative (−0.0048). The data inside 200 km need a curvature that one slope
+  with attenuation cannot express.
+* **Anchor at Mw 4.0.** A fixed point, −log A0 = 3.0 at 100 km
+  (Richter/IASPEI), is independent of Mw but places ML about 0.5 below Mw at
+  M 4–5. The anchor puts ML and Mw on one baseline, and saturation above the
+  anchor stays readable. The fixed point value is kept in
+  [`../calibration/fit_report.json`](../calibration/fit_report.json)
+  (`fixed_point_before`). The anchor uses the SourceSpec Mw alone, with no
+  USGS, Grond or ROMPLUS magnitude.
+* **Amplitude checks.** A fixed 1000 mm ceiling would discard real large
+  amplitudes (1000–4300 mm at 45–200 km, consistent with their events) and
+  censor every station within about 100 km at ML 6.5, so blow-ups are found by
+  their residual instead. Clipping is detected on every channel, because HH and
+  BH traces also reach a flat top at 24 bit full scale and deconvolution
+  inflates such traces. RO.LELR..HH has one horizontal pinned at full scale in
+  3358 of 3703 traces, which a fit would absorb as a station term of about
+  −0.46, so that component is excluded.
+* **Linear conversion.** Quadratic and bilinear forms predict Mw within 0.04 of
+  the linear form up to ML 4.5, and neither term is resolved
+  ([ML → Mw conversion](#ml--mw-conversion)).
 
 ## Published parameters
 

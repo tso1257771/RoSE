@@ -37,11 +37,8 @@ DEFAULT_OUT_DIR = SCRIPT_DIR / "weights"
 # SeisBench version this converter has been smoke-tested against.
 SEISBENCH_FLOOR = "0.11.0"
 
-# Defaults chosen on the RoSE *test pool* over the coarse grid
-# {0.05, 0.1, 0.2, 0.3, 0.5, 0.7} — see phase_picking/results/rose_picking.csv
-# and rose_detection.csv. These are operating-point starting points, not
-# claims of statistical optimality; users on different distributions should
-# re-tune.
+# Default thresholds written to the metadata. They are starting values, not tuned on the current benchmark
+# (phase_picking/results/ scores every model at 0.05 to 0.7). Users should tune them on their own data.
 EQT_DEFAULT_THRESHOLDS = {
     "P_threshold": 0.1,
     "S_threshold": 0.1,
@@ -54,35 +51,28 @@ PHASENET_DEFAULT_THRESHOLDS = {
 }
 
 ROSE_CITATION = (
-    "Tso, R., et al. (2026). RoSE: a regionally optimized Taiwan benchmark "
-    "and pretrained pickers for seismic phase detection. Zenodo. "
-    "https://doi.org/10.5281/zenodo.20250670"
+    "Liao, W.-Y., et al. (2026). RoSE: Romanian SEismic Dataset toolkit. Zenodo. "
+    "https://doi.org/10.5281/zenodo.20250669"
+)
+
+_RECIPE = (
+    "on the training subset of RoSE (Romanian SEismic Dataset: Romanian earthquakes of 2014 to 2024, 70/15/15 "
+    "training, development and test split by event), with its noise windows, for 100 epochs (Adam, lr=1e-4, "
+    "sigma=10 samples), keeping the weights of the lowest development loss. "
 )
 
 EQT_DOCSTRING = (
-    "EQTransformer fine-tuned on the RoSE (Regional Optimization Set for "
-    "Earthquakes, Taiwan) benchmark. Warm-started from the INSTANCE EQT "
-    "weights, then trained for 30 epochs (Adam, lr=1e-4, bs=64, sigma=10, "
-    "bandpass 1–45 Hz) on the official 80/10/10 RoSE split with 6000-sample "
-    "windows at 100 Hz. Loss weights: detection 0.05, P 0.40, S 0.55. "
-    "Default thresholds correspond to the best F1 measured on the RoSE test "
-    "pool over the coarse grid {0.05, 0.1, 0.2, 0.3, 0.5, 0.7} "
-    "(P_threshold=0.1, S_threshold=0.1, detection_threshold=0.7); users on "
-    "different distributions should re-tune. For training details and "
+    "EQTransformer fine-tuned from the INSTANCE EQTransformer weights " + _RECIPE
+    + "Batch size 64, 1-45 Hz bandpass, 6000-sample windows at 100 Hz, loss weights detection 0.05, P 0.40, "
+    "S 0.55. The default thresholds are starting values; tune them on your own data. For training details and "
     "citation, see " + ROSE_CITATION
 )
 
 PHASENET_DOCSTRING = (
-    "PhaseNet fine-tuned on the RoSE (Regional Optimization Set for "
-    "Earthquakes, Taiwan) benchmark. Warm-started from the INSTANCE PhaseNet "
-    "weights, then trained for 30 epochs (Adam, lr=1e-4, bs=256, sigma=10, "
-    "no bandpass) on the official 80/10/10 RoSE split with 3001-sample "
-    "windows at 100 Hz. Default thresholds correspond to the best F1 "
-    "measured on the RoSE test pool over the coarse grid "
-    "{0.05, 0.1, 0.2, 0.3, 0.5, 0.7} (P_threshold=0.2, S_threshold=0.2) with "
-    "200-sample blinding on each edge to mitigate window-boundary artifacts; "
-    "users on different distributions should re-tune. For training details "
-    "and citation, see " + ROSE_CITATION
+    "PhaseNet fine-tuned from the INSTANCE PhaseNet weights " + _RECIPE
+    + "Batch size 256, no filter, 3001-sample windows at 100 Hz. The default thresholds and the 200-sample "
+    "blinding at each window edge are starting values; tune them on your own data. For training details and "
+    "citation, see " + ROSE_CITATION
 )
 
 

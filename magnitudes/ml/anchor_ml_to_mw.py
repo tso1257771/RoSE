@@ -87,7 +87,7 @@ def main():
     rep["anchor_sensitivity_dC_dMstar"] = {
         r: float((rep["anchor_sensitivity_to_M_star"][r]["M*=4.5"]["C"]
                   - rep["anchor_sensitivity_to_M_star"][r]["M*=3.5"]["C"]) / 1.0) for r in REG}
-    # leave-one-calendar-year-out anchor stability (item 3 of the review)
+    # leave-one-calendar-year-out anchor stability
     s_all = s_all.assign(year=s_all.ev_time.str[:4].astype(int))
     loyo = {}
     for r in REG:

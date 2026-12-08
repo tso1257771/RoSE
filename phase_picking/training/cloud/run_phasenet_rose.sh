@@ -1,18 +1,17 @@
 #!/usr/bin/env bash
-# SeisBench PhaseNet fine-tuned on RoSE/ROMPLUS (TWCC, 4×V100 32GB).
-# Train + dev only; test held out for final benchmarking.
+# SeisBench PhaseNet fine-tuned on RoSE with torchrun on one node with several
+# GPUs (4 x V100 32 GB by default). Uses the train and dev splits only.
+# ROSE_DIR names the unpacked rose folder and is required.
 #
-# Recipe matches pick-benchmark exactly:
-#   * INIT_WEIGHTS=instance  - warm-start from sbm.PhaseNet.from_pretrained
-#                              ("instance"); a stronger baseline than scratch.
-#   * Normalize amp_norm_type="peak" inside the augmentation pipeline.
-#   * SIGMA=10               - tighter Gaussian label → better onset MAE.
-#   * EPOCHS=30              - fine-tuning converges fast.
-#   * LR=1e-4                - standard fine-tuning rate (was 1e-3).
+# Defaults (override through the environment):
+#   * INIT_WEIGHTS=instance  warm start from sbm.PhaseNet.from_pretrained("instance")
+#   * NORM=peak              peak amplitude normalisation
+#   * SIGMA=10               width of the Gaussian onset label (samples)
+#   * EPOCHS=30 / LR=1e-4
 #
-# Per-GPU batch 256 → effective batch 1024 across 4 GPUs. Override anything
-# via env: NPROC_PER_NODE / NUM_WORKERS / EPOCHS / BATCH / LR / CACHE /
-# SIGMA / INIT_WEIGHTS.
+# The published PhaseNet-RoSE checkpoint used 100 epochs and the noise windows
+# (phase_picking/models/README.md). Per-GPU batch 256 -> effective batch 1024
+# across 4 GPUs. Other variables: NPROC_PER_NODE / NUM_WORKERS / BATCH / CACHE.
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -30,7 +29,7 @@ fi
 
 torchrun --standalone --nproc_per_node="${NPROC_PER_NODE:-4}" \
   training/train_phasenet_rose.py \
-  --rose-dir "${ROSE_DIR:-/home/u2140647/RoSE/data/rose}" \
+  --rose-dir "${ROSE_DIR:?set ROSE_DIR to the unpacked rose folder}" \
   --out-dir  "${OUT_DIR:-${ROSE_TRAIN_OUT_DIR:-checkpoints}/phasenet_rose}" \
   --epochs        "${EPOCHS:-30}" \
   --batch-size    "${BATCH:-256}" \

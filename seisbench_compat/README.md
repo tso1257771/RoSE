@@ -16,10 +16,10 @@ seisbench_compat/
         └── rose.json.v1
 ```
 
-Both pairs round-trip bit-identically against
-`rose.pickers.load_eqt_rose` / `load_phasenet_rose` — that is what
-`smoke_test.py` checks (249/111 state_dict tensors equal, forward pass
-shape OK).
+Both pairs give weights identical to those of
+`rose.pickers.load_eqt_rose` and `load_phasenet_rose`. `smoke_test.py` checks
+this: 249 and 111 state_dict tensors equal, and the forward pass gives the
+expected shape.
 
 ## Regenerating
 
@@ -39,11 +39,11 @@ maintainers host that server, so the flow is:
 1. Open an issue on <https://github.com/seisbench/seisbench/issues> with
    label `model extension`. Suggested title: *"Add RoSE-fine-tuned weights
    for PhaseNet and EQTransformer"*. Include:
-   - Dataset paragraph (RoSE, 80/10/10 split, Taiwan CWA stations, 2024-04-03
-     Hualien aftershocks, etc.) and training recipe (warm start from
-     INSTANCE, optimizer, sigma, bandpass, loss weights — same wording as
-     the JSON `docstring` field).
-   - Zenodo DOI: `10.5281/zenodo.20250670`.
+   - Dataset paragraph (RoSE, Romanian local earthquakes 2014–2024, split by
+     event) and training recipe (warm start from INSTANCE, optimizer, sigma,
+     bandpass, loss weights) from
+     [`phase_picking/models/README.md`](../phase_picking/models/README.md).
+   - Zenodo DOIs: toolkit `10.5281/zenodo.20250669`, data `10.5281/zenodo.23153183` (all versions).
    - SHA-256 of each `.pt.v1` so the maintainers can verify the upload.
 2. Attach the four files (both `.pt.v1` and `.json.v1` are <2 MB; well
    under GitHub's 25 MB cap).

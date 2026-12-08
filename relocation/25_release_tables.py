@@ -1,4 +1,4 @@
-"""The tables of data version 8: the version 7 tables with the column changes of the version 8 review.
+"""The tables of data version 8: the version 7 tables with the column changes of data version 8.
 
 Callers: none import this file. Inputs: the version 7 release folder (read only), the 40 column event table of step
 22, work/all_solutions_errors.csv of step 22 (depth_at_limit_ADLoc), the label SNR of step 24 and the native rates

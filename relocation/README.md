@@ -1,9 +1,10 @@
 # Relocation of the RoSE catalogue: ADLoc, station terms and hypoDD
 
-This folder makes the relocated catalogue of RoSE from the data record. Every event is located with
-ADLoc and station terms on a 1-D velocity model. The located events are then relocated with hypoDD. The
-steps use [QuakeConsensus](https://github.com/tso1257771/QuakeConsensus) (`quakeconsensus.pipeline`)
-unchanged, as a library. QuakeConsensus is not public yet, so the steps cannot be rerun elsewhere until it is.
+This folder makes the relocated catalogue of RoSE from the data record and the release tables built from it.
+Every event is located with ADLoc and station terms on a 1-D velocity model. The located events are then
+relocated with hypoDD. The steps use [QuakeConsensus](https://github.com/tso1257771/QuakeConsensus)
+(`quakeconsensus.pipeline`) unchanged, as a library. QuakeConsensus is not public yet, so the steps cannot be
+rerun elsewhere until it is.
 
 ## Outputs
 
@@ -11,7 +12,7 @@ unchanged, as a library. QuakeConsensus is not public yet, so the steps cannot b
 
 | File | Content |
 |---|---|
-| `catalog.csv` | The relocated catalogue, with the columns of the release catalogue `Enhanced_ROMPLUS_catalog.csv` and `raw_depth_fixed` after `raw_depth` (see `09_product.py`) |
+| `catalog.csv` | The relocated catalogue, with the columns of the data version 6 event table `Enhanced_ROMPLUS_catalog.csv` and `raw_depth_fixed` after `raw_depth` (see `09_product.py`) |
 | `picks.csv` | The release pick table with the columns that depend on the hypocentre recomputed (`theo_arrival`, `TRes`, `back_azimuth`, `epi_dist`, `hyp_dist`) and `station_term` (s) after `TRes` |
 | `catalog_details.csv` | Per event: depth class, start and rule columns, the source of the final hypocentre, hypoDD's errors and rms, ADLoc's rms and inlier count |
 | `adloc_catalog.csv` | ADLoc with station terms: `event_id`, `time_iso`, `time` (epoch s), `latitude`, `longitude`, `depth` (km), `rms`, `n_inliers`, `n_used`, `inlier_ratio`, `adloc_score`, `adloc_residual_time`, `azimuthal_gap`, `n_p_inliers`, `n_s_inliers` |
@@ -21,7 +22,8 @@ unchanged, as a library. QuakeConsensus is not public yet, so the steps cannot b
 | `summary.md` | The numbers of the run (`summary.py`) |
 | `work/` | Inputs of each step, the velocity grid, the hypoDD model and runs, and one JSON file per step with its settings, counts, checks and package versions |
 
-`catalog.csv` and `picks.csv` have the layout of the release tables.
+`catalog.csv` and `picks.csv` have the layout of the data version 6 release tables. Steps 21, 22, 25 and 26
+lead from those tables to the files of data version 8.
 
 ## Method
 
@@ -48,7 +50,8 @@ unchanged, as a library. QuakeConsensus is not public yet, so the steps cannot b
 | 22 | `22_all_solutions.py` | Not in `run_all.sh`: every solution of each event with its own errors, in a copy of the version 7 event table (40 columns). hypoDD: every relocated event, including the crustal results that step 9 replaced by the bulletin origin; ADLoc: every located event, with the errors of step 21 (no depth error where the depth is at 0 or 198 km). Bulletin: the origin time error, the semi-axes and azimuth of the error ellipse, the depth error and the rms that the NIEP bulletin gives for the origin in `raw_*`, as text (`--bulletin-errors`, a local file read from the bulletin) |
 | 23 | `23_native_rates.py` | Not in `run_all.sh`: the sampling rate of every trace and noise window before the build resampled it to 100 Hz, from the header of its raw miniSEED record (the channel response periods only where no raw record is found; none was missing in data version 8). Lists the streams whose raw rate differs from `rose_channel_epochs.csv` |
 | 24 | `24_label_snr.py` | Not in `run_all.sh`: the SNR of every label from the released trace with `rose.qc.label_snr_db` (mean removed, 1 Hz high-pass, RMS of the 5 s from the label over the 5 s before, largest of the components without a run of 100 equal samples, in dB; no value for a label less than 10 s after the trace start or less than 5 s before its end). Reads the HDF5 files only |
-| 25 | `25_release_tables.py` | Not in `run_all.sh`: the 37 tables of data version 8 from those of version 7, step 22, step 23 and step 24, with the headers of `rose/schema.py` (`docs/SEISBENCH_FORMAT.md`, *Version 8*, lists every change). Every other cell keeps its text; it writes a new folder and switches named in its docstring turn single changes off |
+| 25 | `25_release_tables.py` | Not in `run_all.sh`: the 37 tables of data version 8 from those of version 7, step 22, step 23 and step 24, with the headers of `rose/schema.py` ([`docs/SEISBENCH_FORMAT.md`](../docs/SEISBENCH_FORMAT.md#changes-between-versions) lists every change). Every other cell keeps its text. It writes a new folder, and switches named in its docstring turn single changes off |
+| 26 | `26_burar_response.py` | Not in `run_all.sh`: no instrument response for RO.BURAR BH before 2017-10-05. The station file gives the channel epochs from 2002-08-08 to 2017-10-05 a response that is flat in neither velocity nor acceleration (`docs/SEISBENCH_FORMAT.md`, [Station files and responses](../docs/SEISBENCH_FORMAT.md#station-files-and-responses)). The step removes that response from `rose_stationxml.zip` and keeps the channel epochs and their sensor description. The metadata rows of the traces and noise windows on these epochs become `missing_response`, with empty `trace_unit_physical` and sensitivities. Their rows of `rose_channel_epochs.csv` get `response` = `none`, count their components as without a sensitivity, and get the flag `response_removed`. `SHA256SUMS` gets the new checksums. The later BH channel epochs of the station have no response in the input release. Waveforms, labels, picks, events and splits do not change. With `--link` it writes a complete release folder and checks every line of its `SHA256SUMS` |
 
 Each script's docstring gives its rule and its outputs. The settings that QuakeConsensus fixes (ADLoc, the
 station-term loop, the hypoDD gate, grouping and inversion) are copied into `work/adloc.json` and
@@ -60,8 +63,8 @@ The depth classes are `vrancea_intermediate` (bulletin depth 60 km or more insid
 `TRes` in `picks.csv` is `final_arrival` minus the origin time and the travel time on the tables, without
 station terms. `station_term` is the ADLoc term of the site and phase, so `TRes - station_term` is the
 residual with the term. Picks at stations outside the 203 sites, and rows whose code differs from their
-stream, have no `TRes`, `theo_arrival` or `station_term` (472 picks in data version 6); their distances and
-back azimuths are computed.
+stream, have no `TRes`, `theo_arrival` or `station_term` (472 picks of the run on data version 6). Their
+distances and back azimuths are computed.
 
 ## The release (step 11)
 
@@ -70,14 +73,12 @@ the catalogue and pick table are `catalog.csv` and `picks.csv`, and the earthqua
 columns that depend on the hypocentre from them (`trace_{p,s}_residual_s`, `trace_{p,s}_theoretical_time`,
 `path_*` and the `source_*` columns of the origin, the source label and the location statistics). Every other
 column, the waveforms and the noise metadata stay as in the input, as hard links. Before it writes, the step
-checks that its rules give the 17 columns of the input from the input's own tables. The data version 6
-release was made this way from the first build of data version 6, which is kept beside it.
+checks that its rules give the 17 columns of the input from the input's own tables.
 
-The hypocentres, picks and labels of data version 6 were made in four steps: the first build of data version 6
+The hypocentres, picks and labels of data version 6 come from four steps: a first build of data version 6
 (its scripts are not in this repository), step 11 on its folder, step 18 on the folder of step 11, and step 19
-on the folder of step 18. Step 11 keeps the label rule of
-the first build, which compares event, stream and phase but not the station code; step 18 then corrects the
-release folder and writes a new one:
+on the folder of step 18. Step 11 keeps the label rule of the first build, which compares event, stream and
+phase but not the station code. Step 18 corrects the release folder and writes a new one:
 1. labels and path values only from a pick of the trace's own station code (data version 5 had taken some
    from another station's pick on the same stream: TIR on GE.TIRR, BUC and BUC1 on each other's streams, SCHL
    on RO.SCHLR); traces left without a label removed;
@@ -110,16 +111,18 @@ Step 19 (`19_release_final.py`) writes the last folder from the folder of step 1
 It writes `build/release_final.json`, `build/release_final_cells.csv`, `build/release_final_removed.csv` and a new
 `rose_stationxml.zip`. It needs `--operator-dir`, `--operator-files` and `--noise-remove`.
 
-The published record differs from the folder of step 19 in the following, made by scripts that are not in this
-repository (`docs/SEISBENCH_FORMAT.md`, *Version 6*, describes the result). No hypocentre, label, split or
-waveform changed:
-1. the station files have response stages where another StationXML of the same channel epoch gives them, with
-   two exceptions (RO.NEHR HH, RO.BURAR BH), and the response columns of the metadata follow them;
-   `rose_channel_epochs.csv` is new;
+Three changes between the folder of step 19 and the data version 6 record were made by scripts that are not in
+this repository. No hypocentre, label, split or waveform changed:
+1. the station files have response stages where another StationXML of the same channel epoch gives them,
+   except at RO.NEHR HH, and the response columns of the metadata follow them, with the new list
+   `rose_channel_epochs.csv` ([`docs/SEISBENCH_FORMAT.md`](../docs/SEISBENCH_FORMAT.md#station-files-and-responses));
 2. `rose_trace_flags.csv` is new;
 3. 147 pick rows of one station code made on the record of another station are removed (430,060 to 429,913
    rows), and `Nsta` and `Npha` of their 79 events are recomputed, with `source_nsta` and `source_npha` of
    their 4,165 traces.
+
+Data version 7 adds the errors of step 21 to the event table, and data version 8 is the output of steps 25 and
+26.
 
 ## GrowClust3D (steps 12 to 15, optional)
 
@@ -176,8 +179,9 @@ differential time exceeds 0.3 s, the percentage whose measured value has the pre
 | Gorj, same events: depth MAD (start, hypoDD, GrowClust3D) | 1.42, 0.98, 0.78 km | 1.44, 0.98, 0.70 km | 1.42, 0.95, 0.76 km |
 | Vrancea, same events: across strike MAD (start, hypoDD, GrowClust3D) | 3.95, 3.69, 3.73 km | 3.99, 3.67, 3.73 km | 3.91, 3.63, 3.74 km |
 
-The MADs are those Fig. 5 prints (1.4826 times the median absolute deviation, on its two sections), here on the
-events both relocated; step 14 first checks that it gives the numbers Fig. 5 printed for the relocated
+The MADs are those `paper/fig05_relocate.py` prints for Fig. 5 of the paper (1.4826 times the median absolute
+deviation, on its two sections), here on the events both relocated; step 14 first checks that it gives the numbers
+of `paper/fig05_relocate.py` for the relocated
 catalogue. The `catalog` run starts from hypoDD's locations, so its distance to hypoDD is a shift from its own
 input, not a comparison of two independent relocations.
 
@@ -265,13 +269,12 @@ GrowClust3D.
 ## Geometry against the bulletin (step 16, optional)
 
 `16_geometry_check.py` asks where the relocated locations give a better geometry than the ROMPLUS bulletin. Units
-fixed before any result: four regions (the Gorj box of Fig. 5, Vrancea intermediate depth, Vrancea crustal, other
+fixed before any result: four regions (the Gorj box of Fig. 5 of the paper, Vrancea intermediate depth, Vrancea crustal, other
 crustal) and 0.5° cells of the bulletin epicentre. Only events a program relocated and kept count (the rule of step
 9); elsewhere a catalogue holds the ADLoc start or the bulletin origin. The cross-correlation links exist for 12,611
 of the 19,230 events (5,692 of the 10,746 other crustal ones), all with an ADLoc start; the others, including the
 2,686 bulletin starts, are not judged. The unit is the distinct pair. A verdict needs 20 pairs, 10 events and a 95 %
-bootstrap interval of the median paired difference that excludes 0 (the 10-event rule was added after a first run
-that counted pair-fold rows).
+bootstrap interval of the median paired difference that excludes 0.
 
 **Relative geometry.** The links of the `starts, stream` run, less each pair's median residual, so origin times and
 the part of the model common to a pair cancel. The sites with links are dealt into four folds; GrowClust3D is run
@@ -303,9 +306,9 @@ in Vrancea intermediate, hypoDD better in Vrancea crustal and other crustal.
 - Vrancea intermediate-depth events with an ISC depth-phase depth: against EHB (35 events) the bulletin is a median
   2.8 km shallower, the hypoDD catalogue 3.26 km and the GrowClust3D catalogue 3.35 km deeper; against ISC pP (29)
   −3.0, +1.58 and +2.10 km. No clear difference in absolute error either way.
-- The hypoDD results the release kept, against the bulletin hypocentre (an earlier run of the same method,
-  not in this repository; share of events where hypoDD fits better, on RoSE's picks and the
-  Koulakov tables; mean |TRes| / with the origin time refit / near-station S−P / Wadati origin time): Vrancea
+- The hypoDD results the release kept, against the bulletin hypocentre, with the measures of step 17 (share of
+  events where hypoDD fits better, on RoSE's picks and the Koulakov tables; mean |TRes| / with the origin time
+  refit / near-station S−P / Wadati origin time): Vrancea
   intermediate (1,965) 81 / 74 / 76 / 60 %; Vrancea crustal (1,431) 43 / 31 / 36 / 76 %, the bulletin better on
   three of four; other crustal including Gorj (11,780) 82 / 68 / 56 / 62 %, close to even on the measures without
   our origin time. GrowClust3D was not scored this way.
@@ -338,15 +341,15 @@ Each fold run took about 3.3 min on 16 threads.
 
 `17_fallback_check.py` asks whether the release would be better if no event fell back to the bulletin hypocentre:
 codes 0 and 5 would take the hypoDD result, codes 1, 3 and 4 the free ADLoc solution (hypoDD never ran on 3 and 4),
-code 2 keeps the bulletin. Measures as in that earlier run (reproduced on its 15,774 hypoDD results to 0.00005 s):
-near-station S−P (`sp_near`), TRes with the origin time refit, the Wadati origin time, mean TRes (no vote). Verdict
+code 2 keeps the bulletin. Measures: near-station S−P (`sp_near`), TRes with the origin time refit, the Wadati
+origin time, mean TRes (no vote). The step reads the results of an earlier run of the same method (`--step68`,
+not in this repository) and first reproduces them on its 15,774 hypoDD results. Verdict
 per group: 95 % bootstrap interval of the median paired difference over events; the summary in `groups.csv` follows
 the rule fixed in the script (vote of `sp_near`, refit and Wadati).
 
 None of the three can show that our location is better than the bulletin: S−P and refit use our model, which ADLoc
 and hypoDD fit by construction, and the Wadati time agrees with any fit of these picks with Vp/Vs near 1.71 (other
-crustal) and is earlier than every catalogue for Vrancea events (noted before this run and
-overlooked when the vote was fixed). They can show where our location is worse. Independent of the
+crustal) and is earlier than every catalogue for Vrancea events. They can show where our location is worse. Independent of the
 fit: ISC depths and ISC explosion types (true depth near 0 km; 427 of the 517 are KRSZO "suspected").
 
 | Release code (events) | Would become | Against the alternative, in our model (`sp_near` alternative / bulletin, s) | Independent |
@@ -357,8 +360,8 @@ fit: ISC depths and ISC explosion types (true depth near 0 km; 427 of the 517 ar
 | 0: hypoDD kept (15,282) | (unchanged) | Vrancea crustal (1,431): S−P and refit in every depth-difference bin, 0.713 / 0.639 (free depth); elsewhere none | 432 explosions: hypoDD 8.1 km, bulletin 5.8 km; Vrancea intermediate ISC: no clear difference |
 | 1: ADLoc start kept (770) | (unchanged) | none | — |
 
-- Vrancea crustal: the ADLoc starts of the kept hypoDD results do not lose to the bulletin (the earlier run: `sp_near` 0.628
-  against 0.641 s); the hypoDD move does.
+- Vrancea crustal: the ADLoc starts of the kept hypoDD results do not lose to the bulletin (`sp_near` 0.628
+  against 0.641 s), but the hypoDD move does.
 - Crustal depths below 40 km: code 3 ADLoc 41 of 1,574 (bulletin 16); the others ADLoc 1,356 have a median of 20.1 km.
 - Relative geometry of code 5: 262 of the 492 have links (692 pairs). Less the pair median, 0.374 s at the release
   positions (the event at the bulletin, its neighbours relocated) against 0.145 s at the hypoDD positions (81 % of
@@ -394,26 +397,27 @@ station-term rounds 71 min and hypoDD 46 min (`work/tables.json`, `work/adloc.js
 the other steps take a few minutes each. ADLoc used at most about 14 GB of memory with 20 workers.
 
 `raw_depth_fixed` (1 when the NIEP bulletin gives the depth with error 0.0, that is, fixed by the analyst)
-is copied from the release catalogue when it has the column. It does not enter any rule: the rules of steps 7
-and 9 use only the bulletin origin of the release catalogue (`raw_time`, `raw_lat`, `raw_lon`, `raw_depth`),
-so the hypocentres are the same without it. The bulletin file it comes from is not public, so the first
-build of data version 6 did not have the column; for it, `ROSE_FIXED_FLAG` named a CSV with `event_index`
-and `raw_depth_fixed`. The release written by step 11 has the column, and the step copies it from there.
+is copied from the release catalogue. It does not enter any rule: the rules of steps 7 and 9 use only the
+bulletin origin of the release catalogue (`raw_time`, `raw_lat`, `raw_lon`, `raw_depth`), so the hypocentres
+are the same without it. The bulletin file it comes from is not public. For a release catalogue without the
+column, `ROSE_FIXED_FLAG` names a CSV with `event_index` and `raw_depth_fixed`.
 
 ## Station codes and positions
 
-- The site of a pick is its `station` code. In data version 6, 147 pick rows have a code that differs from
-  the station of their stream (`station_id`): BUC on RO.BUC1 (24), BUC1 on RO.BUC (33), SCHL on RO.SCHLR
-  (84) and TIR on GE.TIRR (6). They have no single site, so they are not used and have no `TRes`.
-- ADCR (2 picks) is not one of the 203 sites. The site list was fixed in an earlier comparison with a 3-D
-  model that had no grid for ADCR, and it is kept so that the travel-time tables stay the same.
+- The site of a pick is its `station` code. The pick table of the run below has 147 rows whose code differs
+  from the station of their stream (`station_id`): BUC on RO.BUC1 (24), BUC1 on RO.BUC (33), SCHL on RO.SCHLR
+  (84) and TIR on GE.TIRR (6). They have no single site, so they are not used and have no `TRes`. The
+  released pick table leaves them out.
+- ADCR (2 picks) is not one of the 203 sites. The site list comes from a comparison with a 3-D model that had
+  no grid for ADCR, and it is kept so that the travel-time tables stay the same.
 - KIV, ANTO and TIR have picks but no waveforms, so the release metadata have no position for them.
   `stations_extra.csv` gives their positions for `gap` and the pick distances. TIR is placed at Tirana,
-  as the data version 6 build placed it, although its 6 picks are on stream GE.TIRR.
+  although its 6 picks are on stream GE.TIRR.
 
 ## Numbers of the run
 
-`summary.py` writes them to `summary.md`. For data version 6:
+`summary.py` writes them to `summary.md`. For the run on data version 6, whose hypocentres data versions 7 and 8
+keep (`ROMPLUS` is the bulletin origin, named `bulletin` from data version 8):
 
 | Quantity | Value |
 |---|---|
@@ -430,19 +434,13 @@ and `raw_depth_fixed`. The release written by step 11 has the column, and the st
 | Catalogue source | hypoDD 15,282, ROMPLUS 3,178, ADLoc 770 |
 | raw_depth_fixed | 0: 15,958, 1: 3,272 |
 | hypoDD depth change from the start | median -0.36 km (middle half -1.57 to +0.69) |
-| Median TRes_MAE | 0.61 s (release catalogue 0.61 s; on the first build of data version 6 the release catalogue gave 0.64 s) |
+| Median TRes_MAE | 0.61 s (release catalogue 0.61 s) |
 | Picks with TRes | 429,630 of 430,102 |
 | Vrancea intermediate events from hypoDD | 2,071 |
 | Events with raw_depth_fixed = 1, by source (only when the column is written) | hypoDD 1,842, ROMPLUS 1,245, ADLoc 185 (ROMPLUS: fallback_depth_le_1p1km 585, fallback_dz_ge_10km 420, back after hypoDD 196, not_located 44) |
 
 The run used the pick table of the release that step 11 wrote (430,102 rows). The pick table after step 19 has
 430,060 rows; the 42 rows step 19 removes were picks of the run.
-
-The outputs of steps 2 to 8 and the hypocentres of `catalog.csv` agree with an earlier, separate run of the
-same method (its own scripts calling the same QuakeConsensus functions on the first build of data version 6):
-byte for byte, except the ADLoc tables of step 4, which agree cell for cell as written (the earlier run has
-one more column), the `TRes` of `picks.csv`, which agree to the last digit, and the origin times, which this
-toolkit rounds to the microsecond where the earlier run cut them (9,230 times differ by 1 µs).
 
 Run on the data version 6 release as step 11 wrote it, steps 1 and 9 give the same step 1 files and the
 release's catalogue and pick table byte for byte, and step 11 gives its 24 files and `SHA256SUMS` byte for
