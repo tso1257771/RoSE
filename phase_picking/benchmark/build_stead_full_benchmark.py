@@ -10,7 +10,7 @@ Outputs:
 
 Conventions:
   * per-phase FP = the unmatched picks on the event traces (the STEAD labels
-    have one event per window); the noise traces do not enter it
+    have one event per window) and all picks on the noise traces
   * T1 FP = noise traces with any pick at threshold
 
 Usage:

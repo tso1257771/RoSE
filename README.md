@@ -193,9 +193,8 @@ baselines), all 6 thresholds and the onset residuals, and the CSVs are
 `bash phase_picking/benchmark/regenerate_results.sh` produces these tables
 ([`phase_picking/benchmark/README.md`](phase_picking/benchmark/README.md)).
 Each pool is scored with its own noise: the RoSE false positives are counted on
-the 13,316 noise windows of the RoSE test split. On STEAD the phase-pick false
-positives are the unmatched picks on the event traces, and the STEAD noise traces
-enter the event detection. `results/README.md` also scores the analysts' picks alone (39% of the
+the 13,316 noise windows of the RoSE test split. On STEAD they are the unmatched
+picks on the event traces and all picks on the STEAD noise traces. `results/README.md` also scores the analysts' picks alone (39% of the
 P and 40% of the S test labels are RED-PAN-60s repicks, and on the analysts'
 picks PhaseNet-RoSE leads both phases), and describes how RED-PAN-60s pads
 records longer than 60 s.

@@ -49,8 +49,7 @@ tables.
 
 * `stead_picking.csv`     — per model × threshold and phase: TP, FP, FN,
   precision, recall, F1 and residual statistics. FP counts the unmatched picks
-  on the event traces. The picks on the STEAD noise traces enter only the
-  trace-level detection of `stead_detection.csv`.
+  on the event traces and all picks on the STEAD noise traces.
 * `stead_detection.csv`   — trace-level T1 + detection-box quality on STEAD.
 
 ## Threshold sweep
@@ -138,7 +137,7 @@ The counts are the true positives of the leaderboard (S within 1.0 s).
 
 ## Leaderboard — STEAD pool, threshold 0.30
 
-Phase picking (FP counted on the event traces) and
+Phase picking (FP counted on the event and noise traces) and
 trace-level event-vs-noise detection (T1):
 
 | Model | **P F1** | **S F1** | T1 F1 | T1 MCC | T1 AUC |

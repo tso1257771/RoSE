@@ -4,7 +4,8 @@ Loads a prepared STEAD test split (paired event + noise traces, npy files,
 ENZ-ordered, 27 000 samples @ 100 Hz) — this is the missing piece for the
 RoSE benchmark: STEAD's noise traces give us real T1 negatives, so we can
 compute event-detection F1 / AUC alongside the per-phase precision/recall/F1,
-MCC, and onset-residual metrics.
+MCC, and onset-residual metrics. The per-phase false positives are the unmatched
+picks on the event traces and all picks on the noise traces.
 
 Inputs (point ``--stead-dir`` or ``$STEAD_DIR`` at this directory):
   $STEAD_DIR/
@@ -451,13 +452,16 @@ def evaluate_model(name, model_kind, model, ev_df, noise_df, ev_wf_dir,
             n_failed += 1
             continue
 
-        # T1 noise contribution per threshold
+        # Noise contribution per threshold: every pick is a false positive of its phase,
+        # and a trace with any pick is a false detection (T1)
         for thr in thresholds:
             picks_above_nz = [
                 p for p in picks
                 if (p.phase == "P" and p.peak_value >= thr)
                 or (p.phase == "S" and p.peak_value >= thr)
             ]
+            for p in picks_above_nz:
+                per_thr[thr]["stats"][p.phase]["fp"] += 1
             per_thr[thr]["t1_y_true"].append(0)
             per_thr[thr]["t1_y_pred"].append(
                 1 if len(picks_above_nz) > 0 else 0
