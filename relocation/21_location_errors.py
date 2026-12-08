@@ -21,7 +21,9 @@ origin time standard error. For an event whose depth lies at a limit of ADLoc's 
 198 km) the depth is not free: the covariance is computed without the depth column (picks minus three) and ERZ is
 left empty.
 
-Neither method's errors include the error of the velocity model. Bulletin rows (source ROMPLUS) have no errors.
+Neither method's errors include the error of the velocity model. This step computes no error for bulletin rows
+(source ROMPLUS); 22_all_solutions.py adds the errors that the bulletin itself gives, and it calls the two functions
+below with the events of every hypoDD and ADLoc solution, adopted or not.
 
 Writes work/location_errors.csv (event_id, source, the six error columns, n_picks_ADLoc) and
 work/location_errors.json (counts, checks, versions). With --catalog IN.csv --out OUT.csv it also writes a copy of
@@ -46,10 +48,11 @@ HYPODD_FACTOR = 2.7955  # hypoDD's errors are the standard errors times this fac
 COLS = ["ERH_hypoDD", "ERZ_hypoDD", "ERT_hypoDD", "ERH_ADLoc", "ERZ_ADLoc", "ERT_ADLoc"]
 
 
-def hypodd_errors(cat, counts):
+def hypodd_errors(cat, counts, ids=None):
+    """Errors of the hypoDD solutions of the events `ids` (default: the catalogue rows with source hypoDD)."""
     hd = pd.read_csv(C.OUT / "hypodd_events.csv", dtype={"event_id": str}).set_index("event_id")
     groups = pd.read_csv(C.WORK / "hypodd_groups.csv", dtype={"event_id": str}).set_index("event_id")
-    hyp = cat.loc[cat.source == "hypoDD", "event_index"]
+    hyp = cat.loc[cat.source == "hypoDD", "event_index"] if ids is None else pd.Series(list(ids), dtype=str)
     h = hd.reindex(hyp)
     assert h.relocated.astype(bool).all() and h.erh.notna().all() and h.erz.notna().all(), "a hypoDD row has no error"
     et = []
@@ -68,12 +71,18 @@ def hypodd_errors(cat, counts):
                          "ERZ_hypoDD": h.erz.to_numpy() / HYPODD_FACTOR, "ERT_hypoDD": ets / 1000 / HYPODD_FACTOR})
 
 
-def adloc_errors(cat, counts):
+def adloc_errors(cat, counts, ids=None):
+    """Errors of the ADLoc solutions of the events `ids` (default: the catalogue rows with source ADLoc).
+
+    With `ids` given, an event gets no error (empty values, the reason in `no_error`) when it has no used pick, when
+    its used picks do not exceed the unknowns, or when G^T G cannot be inverted. Without `ids` each of these stops
+    the step, as every released ADLoc location must have its error."""
+    released = ids is None
     T = C.Times()
     ad = pd.read_csv(C.OUT / "adloc_catalog.csv", dtype={"event_id": str}).set_index("event_id")
     pk = pd.read_csv(C.OUT / "adloc_picks.csv", dtype={"event_id": str})
     st = pd.read_csv(C.OUT / "station_terms.csv").set_index("station")
-    ids = cat.loc[cat.source == "ADLoc", "event_index"].tolist()
+    ids = cat.loc[cat.source == "ADLoc", "event_index"].tolist() if released else list(ids)
     pk = pk[pk.event_id.isin(ids) & (pk.inlier_after.astype(str) == "True")]
     rows, worst, rms_diff = [], 0.0, []
     for e, p in pk.groupby("event_id"):
@@ -97,19 +106,39 @@ def adloc_errors(cat, counts):
         if at_limit:
             g = g[:, [0, 1, 3]]
         n, k = g.shape
+        empty = {"event_id": e, "ERH_ADLoc": np.nan, "ERZ_ADLoc": np.nan, "ERT_ADLoc": np.nan, "n_picks_ADLoc": n,
+                 "depth_at_limit": at_limit}
+        if n <= k:
+            assert not released, f"{e}: a released ADLoc location has {n} used picks for {k} unknowns"
+            rows.append({**empty, "no_error": "picks_not_above_unknowns"})
+            continue
         s2 = float(np.sum(r ** 2)) / (n - k)
-        se = np.sqrt(np.diag(s2 * np.linalg.inv(g.T @ g)))
+        try:
+            se = np.sqrt(np.diag(s2 * np.linalg.inv(g.T @ g)))
+        except np.linalg.LinAlgError:
+            assert not released, f"{e}: G^T G of a released ADLoc location cannot be inverted"
+            rows.append({**empty, "no_error": "singular"})
+            continue
+        if not np.isfinite(se).all():
+            assert not released, f"{e}: a released ADLoc location has an error that is not finite"
+            rows.append({**empty, "no_error": "not_finite"})
+            continue
         rows.append({"event_id": e, "ERH_ADLoc": (se[0] + se[1]) / 2, "ERZ_ADLoc": np.nan if at_limit else se[2],
-                     "ERT_ADLoc": se[-1], "n_picks_ADLoc": n, "depth_at_limit": at_limit})
+                     "ERT_ADLoc": se[-1], "n_picks_ADLoc": n, "depth_at_limit": at_limit, "no_error": ""})
     if worst > 1e-3:
         raise SystemExit(f"recomputed residuals differ from ADLoc's by up to {worst:.4f} s: tables or terms differ")
     out = pd.DataFrame(rows)
-    assert set(out.event_id) == set(ids), "an ADLoc event has no used picks"
+    missing = sorted(set(ids) - set(out.event_id))
+    assert released is False or not missing, "an ADLoc event has no used picks"
+    if missing:
+        out = pd.concat([out, pd.DataFrame({"event_id": missing, "no_error": "no_used_picks",
+                                            "depth_at_limit": False})], ignore_index=True)
     counts.update({"adloc_events": len(out), "adloc_largest_residual_difference_s": worst,
                    "adloc_largest_rms_difference_s": float(max(rms_diff)),
-                   "adloc_depth_at_limit": int(out.depth_at_limit.sum()),
+                   "adloc_depth_at_limit": int(out.depth_at_limit.astype(bool).sum()),
+                   "adloc_no_error": {k: int(v) for k, v in out.no_error.value_counts().items() if k},
                    "table_fingerprint": T.fingerprint["sha1_strided"]})
-    return out.drop(columns="depth_at_limit")
+    return out if not released else out.drop(columns=["depth_at_limit", "no_error"])
 
 
 def main():

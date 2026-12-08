@@ -28,6 +28,8 @@ def main():
     print("stations:", data.metadata["station_code"].nunique())
 
     # Filter: high-SNR P picks within the recording window.
+    # trace_p_snr_db is in dB from data version 8 (20 log10 of the RMS ratio).
+    # In versions 1 to 7 it held the linear ratio, so there 5.0 meant about 14 dB.
     # `trace_p_in_window` round-trips through CSV as a string ("True"/"False"),
     # so coerce explicitly instead of comparing to a Python bool.
     md = data.metadata

@@ -178,8 +178,18 @@ def test_rose_leaves_noise_out_without_a_chunks_file(tmp_path):
 
 
 def test_rose_dev_takes_the_published_val_split(tmp_path):
-    """The published metadata call the validation split ``val``; SeisBench looks for ``dev``."""
+    """Data versions 1 to 7 call the validation split ``val``; SeisBench and version 8 call it ``dev``."""
     _write_chunk(tmp_path, "2099", "earthquake_local", ["train", "train", "val", "dev", "test"])
     train, dev, test = RoSE(tmp_path).train_dev_test()
     assert (len(train), len(dev), len(test)) == (2, 2, 1)
     assert sorted(dev.metadata["split"]) == ["dev", "val"]
+
+
+def test_rose_dev_with_dev_only(tmp_path):
+    """Data version 8 writes ``dev``; both RoSE and a plain SeisBench dataset find it."""
+    from seisbench.data import WaveformDataset
+
+    _write_chunk(tmp_path, "2099", "earthquake_local", ["train", "dev", "dev", "test"])
+    train, dev, test = RoSE(tmp_path).train_dev_test()
+    assert (len(train), len(dev), len(test)) == (1, 2, 1)
+    assert len(WaveformDataset(tmp_path).dev()) == 2

@@ -164,7 +164,10 @@ def select_test_traces(
         a moment magnitude was measured, so the same threshold selected fewer
         events there
       * epicentral distance ≤ ``max_distance_km``  (closer ⇒ stronger signal)
-      * trace_p_snr_db AND trace_s_snr_db ≥ ``min_snr_db``
+      * trace_p_snr_db AND trace_s_snr_db ≥ ``min_snr_db``. From data version 8
+        these columns hold dB (20 log10 of the RMS ratio, recomputed on the
+        released trace). In versions 1 to 7 they held the linear ratio despite
+        their names, so there the default of 5 meant a ratio of 5 (about 14 dB)
       * both P and S sample positions ≥ ``edge_margin_s`` from the window edges
 
     Pass any threshold as ``0`` to disable that gate.
@@ -614,8 +617,9 @@ def main() -> None:
         "--min-snr-db",
         type=float,
         default=5.0,
-        help="Reject traces with P or S SNR below this (dB). "
-        "Default 5.0; pass 0 to disable.",
+        help="Reject traces with P or S SNR below this (dB; data version 8). "
+        "Default 5.0; pass 0 to disable. In data versions 1 to 7 the SNR "
+        "columns held a linear ratio, so the value was compared as a ratio.",
     )
     ap.add_argument(
         "--min-magnitude",

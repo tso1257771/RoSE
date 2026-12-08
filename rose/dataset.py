@@ -18,7 +18,7 @@ from typing import Optional, Union
 from seisbench.data.base import WaveformDataset
 
 NOISE_PREFIX = "noise"        # noise chunks are noise2014 ... noise2024
-DEV_SPLITS = ("dev", "val")   # SeisBench's name for the validation split, and the published one
+DEV_SPLITS = ("dev", "val")   # the published name from data version 8 (SeisBench's), and versions 1 to 7
 
 
 def select_chunks(path: Union[str, Path], *, include_noise: bool = False) -> list[str]:
@@ -67,8 +67,9 @@ class RoSE(WaveformDataset):
         Explicit chunk names, e.g. ``[f"noise{y}" for y in range(2014, 2025)]``
         for the noise alone; overrides ``include_noise``.
 
-    The published metadata call the validation split ``val``, SeisBench calls
-    it ``dev``; ``dev()`` and ``train_dev_test()`` take both.
+    The validation split is ``dev`` in the metadata from data version 8, as
+    SeisBench names it, and ``val`` in versions 1 to 7; ``dev()`` and
+    ``train_dev_test()`` take both.
     """
 
     def __init__(
@@ -99,7 +100,7 @@ class RoSE(WaveformDataset):
         )
 
     def dev(self):
-        """Validation split: the traces whose ``split`` is ``dev`` or ``val``."""
+        """Validation split: the traces whose ``split`` is ``dev`` (data version 8) or ``val`` (versions 1 to 7)."""
         if "split" not in self.metadata.columns:
             raise ValueError("Split requested but no split defined in metadata")
         return self.filter(self.metadata["split"].isin(DEV_SPLITS).to_numpy(), inplace=False)

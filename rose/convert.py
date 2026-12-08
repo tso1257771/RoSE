@@ -30,6 +30,8 @@ import numpy as np
 import pandas as pd
 import seisbench.data as sbd
 
+from rose.qc import format_snr_db, label_snr_db
+
 logger = logging.getLogger("rose.convert")
 
 COMPONENT_ORDER = "ZNE"  # canonical SeisBench order; on-disk components stacked Z,N,E
@@ -80,6 +82,18 @@ def _int(value: Any, default: int = -1) -> int:
         return int(value)
     except (TypeError, ValueError):
         return default
+
+
+def _time_text(value: Any) -> Any:
+    """A time in the release format (data version 8): ISO 8601 with ``T``, UTC, no zone letter."""
+    if not isinstance(value, str):
+        return value
+    text = value.strip().replace(" ", "T", 1)
+    return text[:-1] if text.endswith("Z") else text
+
+
+# The NIEP bulletin origin was named ROMPLUS in the source attribute up to data version 7.
+SOURCE_VALUES = {"ROMPLUS": "bulletin"}
 
 
 def _pick_sample(value: Any) -> float:
@@ -136,12 +150,11 @@ def _build_metadata(
 
     md = {
         "trace_name": f"{event_id}_{station_id}",
-        "trace_start_time": ref_start,
+        "trace_start_time": _time_text(ref_start),
         "trace_sampling_rate_hz": TARGET_SAMPLING_RATE_HZ,
         "trace_dt_s": 1.0 / TARGET_SAMPLING_RATE_HZ,
         "trace_npts": int(npts),
         "trace_category": "earthquake_local",
-        "trace_completeness": _attr(station_attrs, "status_counts", "ok"),
         "trace_component_order": COMPONENT_ORDER,
         "trace_units": "counts",
         # Picks (standard SeisBench names)
@@ -153,8 +166,12 @@ def _build_metadata(
         "trace_s_arrival_time": _attr(station_attrs, "s_arrival_utc"),
         "trace_p_status": _attr(station_attrs, "pick_source_p"),
         "trace_s_status": _attr(station_attrs, "pick_source_s"),
-        "trace_p_snr_db": _float(_attr(station_attrs, "final_snr_p")),
-        "trace_s_snr_db": _float(_attr(station_attrs, "final_snr_s")),
+        # SNR of the label on the written trace (rose.qc.label_snr_db), filled by
+        # convert_year once the components are stacked. The SNR that the build
+        # compared when it chose a pick time was computed on the RED-PAN input
+        # slice, which the release does not contain, so it is not released.
+        "trace_p_snr_db": np.nan,
+        "trace_s_snr_db": np.nan,
         "trace_p_in_window": bool(_attr(station_attrs, "p_arrival_in_trace", False)),
         "trace_s_in_window": bool(_attr(station_attrs, "s_arrival_in_trace", False)),
         # Pick provenance / extras (full superset of native attrs)
@@ -175,7 +192,7 @@ def _build_metadata(
         "station_channel": band,
         # Source (relocated)
         "source_id": str(event_id),
-        "source_origin_time": _attr(event_attrs, "time"),
+        "source_origin_time": _time_text(_attr(event_attrs, "time")),
         "source_latitude_deg": _float(_attr(event_attrs, "latitude")),
         "source_longitude_deg": _float(_attr(event_attrs, "longitude")),
         "source_depth_km": _float(_attr(event_attrs, "depth")),
@@ -186,6 +203,7 @@ def _build_metadata(
         # bulletin ML where ROMPLUS gives none.
         "source_magnitude": np.nan,
         "source_magnitude_type": "",
+        "source_magnitude_author": "",
         "source_magnitude_uncertainty": np.nan,
         "source_mw": np.nan,
         "source_mw_sigma": np.nan,
@@ -199,14 +217,15 @@ def _build_metadata(
         "source_mw_romplus": np.nan,
         "source_ml_niep": np.nan,
         "source_mw_niep": np.nan,
-        "source_catalog": _attr(event_attrs, "source"),
+        "source_catalog": SOURCE_VALUES.get(_attr(event_attrs, "source"), _attr(event_attrs, "source")),
         "source_gap_deg": _float(_attr(event_attrs, "gap")),
         "source_tres_mae_s": _float(_attr(event_attrs, "TRes_MAE")),
-        "source_tres_mad_s": _float(_attr(event_attrs, "TRes_MAD")),
-        "source_nsta": _int(_attr(event_attrs, "Nsta"), default=-1),
-        "source_npha": _int(_attr(event_attrs, "Npha"), default=-1),
+        # Median absolute residual: TRes_MedAE from data version 8, TRes_MAD before.
+        "source_tres_medae_s": _float(_attr(event_attrs, "TRes_MedAE", _attr(event_attrs, "TRes_MAD"))),
+        "source_nsta": _int(_attr(event_attrs, "Nsta"), default=None),
+        "source_npha": _int(_attr(event_attrs, "Npha"), default=None),
         # Original (pre-relocation) ROMPLUS solution
-        "source_origin_time_raw": _attr(event_attrs, "raw_time"),
+        "source_origin_time_raw": _time_text(_attr(event_attrs, "raw_time")),
         "source_latitude_raw_deg": _float(_attr(event_attrs, "raw_lat")),
         "source_longitude_raw_deg": _float(_attr(event_attrs, "raw_lon")),
         "source_depth_raw_km": _float(_attr(event_attrs, "raw_depth")),
@@ -256,10 +275,11 @@ def _build_metadata(
             md["source_magnitude"] = ml
             md["source_magnitude_type"] = "ml"
         elif not measured:
-            for col in ("source_ml_romplus", "source_ml_niep"):
+            for col, author in (("source_ml_romplus", "ROMPLUS"), ("source_ml_niep", "NIEP")):
                 if not np.isnan(md[col]):
                     md["source_magnitude"] = md[col]
                     md["source_magnitude_type"] = "ml"
+                    md["source_magnitude_author"] = author
                     break
     if not measured:
         for col in MEASURED_MAGNITUDE_COLUMNS:
@@ -481,6 +501,12 @@ def convert_year(
                         physical_info=phys_info,
                     )
                     md["trace_chunk"] = chunk_label
+                    for phase in "ps":
+                        sample = md[f"trace_{phase}_arrival_sample"]
+                        if md[f"trace_{phase}_in_window"] and not np.isnan(sample):
+                            snr = label_snr_db(arr, int(sample), sampling_rate=TARGET_SAMPLING_RATE_HZ)
+                            text = format_snr_db(snr["snr_db"])
+                            md[f"trace_{phase}_snr_db"] = float(text) if text else np.nan
                     writer.add_trace(md, arr)
                     n_traces += 1
 

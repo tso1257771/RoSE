@@ -47,13 +47,14 @@ together address one waveform, and `trace_name_original` names one trace.
 | `trace_name` | SeisBench bucket address (auto) |
 | `trace_name_original` | `{event_index}_{NET.STA.LOC.BAND}` (pre-bucket) |
 | `trace_chunk` | Chunk name, matches the chunk file: the year, `{YEAR}b` for the traces added in version 6, or `noise{YEAR}` for a noise window. Read it as text |
-| `trace_start_time` | UTC ISO of sample 0 |
+| `trace_start_time` | UTC time of sample 0, `YYYY-MM-DDTHH:MM:SS.ffffff`; versions 1 to 7 end it with `Z` |
 | `trace_sampling_rate_hz` | 100.0 |
 | `trace_dt_s` | 0.01 |
 | `trace_npts` | Length of the trace on the reference axis |
 | `trace_category` | `earthquake_local`, or `noise` for a noise window |
-| `trace_completeness` | `ok` |
+| `trace_completeness` | versions 1 to 7 only: `ok` in every row. Gaps were filled by interpolation when the SAC files were made and are not recorded, so no fraction can be given; padding of 5 s or more and dead components are in `rose_trace_flags.csv` |
 | `trace_component_order` | `ZNE` (canonical SeisBench order) |
+| `trace_native_sampling_rate_hz` | version 8: the sampling rate (Hz) of the raw record before the build resampled it to 100 Hz, from the header of the raw miniSEED record (`20.0`, `40.0`, `50.0`, `100.0` or `200.0`). A trace recorded at 20 Hz has no recorded signal above 10 Hz. A trace recorded at 200 Hz keeps every second raw sample, without an anti-alias filter (*Version 8*) |
 
 ### Picks
 | Column | Description |
@@ -61,7 +62,8 @@ together address one waveform, and `trace_name_original` names one trace.
 | `trace_p_arrival_sample`, `trace_s_arrival_sample` | sample index on the trace axis; empty (NaN) when there is no pick (SeisBench reads NaN as "no arrival"; dataset version 1 wrote `-1`, which its labellers read as an onset at sample 0); a negative value is a pick shortly before the trace start. 51 P picks lie 5 to 15 ms before the trace start, where the sample would be `-1`; the converter reads `-1` as no pick, so their sample is empty while their time is kept and `trace_p_in_window` is False |
 | `trace_p_arrival_time`, `trace_s_arrival_time` | UTC ISO |
 | `trace_p_status`, `trace_s_status` | `manual` or `repick` |
-| `trace_p_snr_db`, `trace_s_snr_db` | SNR of the chosen pick: a linear ratio of the RMS amplitudes in the 5 s after and the 5 s before the pick, not dB despite the name; empty where it could not be computed |
+| `trace_p_snr_db`, `trace_s_snr_db` | Version 8: SNR of the label in dB, computed on the released trace with `rose.qc.label_snr_db` (definition in *Version 8*), one decimal; empty for a label outside the trace, less than 10 s after the trace start or less than 5 s before its end. Versions 1 to 7: the SNR that the build compared when it chose the pick time, a linear ratio despite the name (`final_snr` of the pick table, which version 8 leaves out; *Version 8*, *Pick table*) |
+| `trace_p_repick_method` | version 8: `aic` where the RED-PAN P time was replaced by the time of the AIC minimum on the vertical component, `redpan` for the other repicked P labels, empty for analyst labels and for 3 repicked P labels whose method the build record does not show |
 | `trace_p_in_window`, `trace_s_in_window` | bool |
 | `trace_p_residual_s`, `trace_s_residual_s` | (final − theoretical) travel-time residual, s |
 | `trace_p_theoretical_time`, `trace_s_theoretical_time` | theoretical arrival, UTC. Versions 1 to 5: from NonLinLoc. Version 6: origin time plus the travel time on the tables of the 1D model used for the relocation, from the released hypocentre, without station terms |
@@ -104,16 +106,17 @@ it raises on missing-response traces so you can filter or skip cleanly.
 | Column | Description |
 |---|---|
 | `source_id` | `event_index` |
-| `source_origin_time` | catalog (relocated) origin time |
+| `source_origin_time` | catalog (relocated) origin time, UTC; versions 1 to 7 write a space in place of the `T` |
 | `source_latitude_deg`, `source_longitude_deg`, `source_depth_km` | hypocenter of the solution named in `source_catalog` |
 | `source_magnitude`, `source_magnitude_type` | preferred magnitude and the scale it is on. From version 5 it is the ROMPLUS ML, or the NIEP ML where ROMPLUS gives none, and the type is `ml`. Both are empty for the 77 events with neither (447 traces in version 5, 456 in version 6). In versions 2 to 4 the type is `mw` where a moment magnitude was measured, otherwise `ml`, empty if neither |
+| `source_magnitude_author` | version 8: the catalogue of `source_magnitude`, `ROMPLUS` or `NIEP`; empty without a magnitude |
 | `source_ml_romplus`, `source_mw_romplus` | ML and Mw of the ROMPLUS catalog. From version 5 they come from the ROMPLUS file of 2026-08-24 (18,295 events); see *Version 5* below |
 | `source_ml_niep`, `source_mw_niep` | version 5 and later: ML of the NIEP analyst bulletin (19,076 events) and Mw of the NIEP FDSN event service (118 events, 2017 to 2020) |
 | `source_magnitude_uncertainty`, `source_mw`, `source_mw_sigma`, `source_mw_quality`, `source_mw_nstations`, `source_mw_fc_hz`, `source_ml`, `source_ml_nstations`, `source_ml_warning` | versions 2 to 4 only: the moment and local magnitudes measured for this dataset and their quality fields ([`MAGNITUDES.md`](MAGNITUDES.md)). `source_magnitude_uncertainty` is `Mw_sigma` when the preferred magnitude is Mw. The integer fields are `-1` when the event has no magnitude on that scale |
-| `source_catalog` | which hypocenter is given. Versions 1 to 5: `hypoDD_3D` / `SSST` / `ROMPLUS`. Version 6: `hypoDD` / `ADLoc` / `ROMPLUS` (see *Version 6*) |
+| `source_catalog` | which hypocenter is given. Versions 1 to 5: `hypoDD_3D` / `SSST` / `ROMPLUS`. Versions 6 and 7: `hypoDD` / `ADLoc` / `ROMPLUS` (see *Version 6*). Version 8: `hypoDD` / `ADLoc` / `bulletin`; `bulletin` is the NIEP bulletin origin, which versions 6 and 7 called `ROMPLUS` |
 | `source_gap_deg` | azimuthal gap |
-| `source_tres_mae_s`, `source_tres_mad_s` | travel-time residual statistics. Version 6: the mean and the median of \|TRes\| over the event's picks that have a residual (the second is not a median absolute deviation, despite the name) |
-| `source_nsta`, `source_npha` | stations / phases used. Version 6: the distinct station codes with a pick row of the event, and its pick rows |
+| `source_tres_mae_s`, `source_tres_medae_s` | travel-time residual statistics. From version 6: the mean and the median of \|TRes\| over the event's picks that have a residual. Versions 1 to 7 name the second `source_tres_mad_s` (not a median absolute deviation, despite that name) |
+| `source_nsta`, `source_npha` | stations / phases used. From version 6: the distinct station codes with a pick row of the event, and its pick rows. Empty in the noise rows from version 8 (`-1` before) |
 | `source_origin_time_raw` | original (pre-relocation) ROMPLUS time |
 | `source_latitude_raw_deg`, `source_longitude_raw_deg`, `source_depth_raw_km` | pre-relocation hypocenter |
 
@@ -148,14 +151,14 @@ data.filter(data.metadata["trace_chunk"].astype(str).str[:4].isin(["2018", "2019
             inplace=True)
 ```
 
-The published metadata carry a `split` column, `train`, `val` or `test`, set
+The published metadata carry a `split` column, `train`, `dev` or `test` (`val` in place of `dev` in versions 1 to 7), set
 per event by `rose.splits.hash_split` (salt `ROMPLUS-singleEQ-v1`), so all
 traces of one event share a split and a noise window has the split of its
 reference event. 45 pairs of events are one earthquake entered twice, and 23 of
 these pairs are in different splits; see *Earthquakes entered twice* below.
-SeisBench calls the validation split `dev`: its own
-`WaveformDataset.dev()` finds no trace here, while `RoSE.dev()` and
-`RoSE.train_dev_test()` take `val` and `dev` alike. For another split,
+SeisBench calls the validation split `dev`: from version 8 its own
+`WaveformDataset.dev()` finds it, while for versions 1 to 7 it finds no trace;
+`RoSE.dev()` and `RoSE.train_dev_test()` take `val` and `dev` alike. For another split,
 overwrite the column, e.g. by year:
 
 ```python
@@ -174,6 +177,198 @@ data.metadata.loc[year == "2024", "split"] = "test"
 * The published RoSE dataset stores **counts** only on disk; physical units
   are derivable per trace from the `trace_sensitivity_{e,n,z}` columns and
   the `trace_unit_physical` column.
+
+## Version 8
+
+Dataset version 8 changes columns of every table and keeps the data. The 33
+HDF5 files, `chunks` and `rose_stationxml.zip` are those of version 7, and no
+waveform, label time, label sample, split assignment or hypocenter changes.
+The other 37 files (the event and pick tables, `rose_channel_epochs.csv`,
+`rose_trace_flags.csv` and the 33 metadata files) are rewritten by
+`relocation/25_release_tables.py` with the headers of `rose/schema.py`. Every
+cell that the list below does not name keeps its text, and every file keeps its
+rows and their order.
+
+Rules for every file:
+
+* Every time is written `YYYY-MM-DDTHH:MM:SS.ffffff`, in UTC, without a zone
+  letter. Versions 1 to 7 end `trace_start_time`, `trace_reference_p_time` and
+  the times of `rose_channel_epochs.csv` with `Z`, and write a space in
+  `source_origin_time`. A trailing `Z` would make SeisBench read the earthquake
+  times as zone aware and the empty noise times as naive, so that
+  `source_origin_time` of a dataset with both classes would no longer be a
+  datetime column.
+* A missing value is an empty cell. Version 8 has no `-1` code.
+
+Names changed (old name, new name):
+
+| File | Version 7 | Version 8 |
+|---|---|---|
+| `Enhanced_ROMPLUS_catalog.csv` | `raw_az` | `raw_smaj_az` |
+| `Enhanced_ROMPLUS_catalog.csv` | `TRes_MAD` | `TRes_MedAE` |
+| `rose_channel_epochs.csv` | `sample_rate` | `sample_rate_hz` |
+| `metadata*.csv` | `source_tres_mad_s` | `source_tres_medae_s` |
+
+Columns added: `depth_at_limit_ADLoc` (event table), `repick_method` (pick
+table), `trace_native_sampling_rate_hz`, `trace_p_repick_method` and
+`source_magnitude_author` (metadata). Columns dropped: `trace_completeness`
+(metadata, `ok` in every row), and in the noise metadata
+`trace_screen_rule` and `trace_screen_pick_threshold` (the same text and `0.1`
+in every row; *Noise chunks* gives both). Also dropped are the columns that the
+build computed on data the release does not contain, which no user can
+recompute from the released files: `final_snr` of the pick table (*Pick
+table* below) and the nine `trace_screen_*` picker maxima of the noise
+metadata (*Noise chunks*). Versions 1 to 7 keep these columns.
+
+Values changed:
+
+* The value `ROMPLUS` of `source` (event table, 3,178 events) and of
+  `source_catalog` (27,881 traces) is now `bulletin`. These hypocenters are the
+  origins of the NIEP bulletin (`raw_*`), and 75 of these events have no
+  ROMPLUS row. `ROMPLUS` now names only the catalogue of `ML_ROMPLUS` and
+  `Mw_ROMPLUS`.
+* `split`: `val` is now `dev` (32,356 traces, 13,149 noise windows, 1,761
+  rows of `rose_trace_flags.csv`).
+* `trace_p_snr_db`, `trace_s_snr_db`: new values in dB (below).
+* `back_azimuth`, `epi_dist`, `hyp_dist` of the pick table and `path_*` of the
+  metadata are rounded to 3 decimals (0.001 degree, 1 m).
+* `source_nsta`, `source_npha` of the noise rows: `-1` is now empty.
+* `raw_time_err`, `raw_smaj`, `raw_smin`, `raw_smaj_az`, `raw_depth_err`:
+  empty for the five events where the bulletin writes `-1` (2016_0000404,
+  2016_0000531, 2016_0000605, 2016_0000719, 2016_0000809).
+
+### Event table
+
+The event table has 41 columns in groups: the event (`event_index`), the
+adopted hypocenter (`time` to `source`), the magnitudes, the pick statistics of
+the adopted hypocenter (`Nsta`, `Npha`, `gap`, `TRes_MAE`, `TRes_MedAE`), the
+bulletin origin and its errors (`raw_*`), the ADLoc solution and its errors,
+and the hypoDD solution and its errors. Each solution keeps its own errors,
+since each method estimates them differently:
+
+* hypoDD (`time_hypoDD` to `depth_hypoDD`, 15,774 events, including the 492
+  crustal results that the release replaced by the bulletin origin) with
+  `ERH_hypoDD`, `ERZ_hypoDD`, `ERT_hypoDD`: hypoDD's LSQR errors divided by
+  2.7955, so one standard error (*Version 7*).
+* ADLoc (`time_ADLoc` to `depth_ADLoc`, 19,158 events, adopted or not) with
+  `ERH_ADLoc`, `ERZ_ADLoc`, `ERT_ADLoc`: standard errors of the linearized
+  problem at the ADLoc solution. They are not capped: a solution that the
+  release did not adopt can have a very large error (largest 216 km
+  horizontal, 737 km vertical). `depth_at_limit_ADLoc` is `1` where the ADLoc
+  depth lies at a limit of its range (786 events at 0 km, 2 at 198 km), and
+  there `ERZ_ADLoc` is empty; `0` for the other ADLoc solutions; empty for the
+  72 events without one.
+* The bulletin origin (`raw_*`) with the values that the NIEP bulletin gives,
+  as text: `raw_time_err` (s), the semi-major and semi-minor axes of the
+  epicentre error ellipse `raw_smaj`, `raw_smin` (km), the azimuth of the
+  semi-major axis `raw_smaj_az` (degrees clockwise from north, 0 to 180), the
+  depth error `raw_depth_err` (km) and the rms of the residuals `raw_rms` (s).
+  `raw_depth_err` is `0.0` where the bulletin fixed the depth
+  (`raw_depth_fixed` = 1, 3,272 events). The bulletin does not state the
+  confidence level of these errors. `raw_rms` is the bulletin's own and not
+  comparable with `TRes_MAE`, which is computed over the release picks at the
+  adopted hypocenter.
+
+In version 7 the six `ER*` columns were filled only for the adopted solution.
+In version 8 they belong to their solution, so the error of the adopted
+hypocenter is `ER*_hypoDD` where `source` is `hypoDD`, `ER*_ADLoc` where it is
+`ADLoc`, and none where it is `bulletin`. `ERH` is the mean of the east and
+north standard errors. Neither method's errors include the error of the
+velocity model. The relocated depths are in km below sea level; the bulletin
+depth is as the bulletin gives it.
+
+### Pick table
+
+`repick_method` is `aic` for the 23,700 repicked P times that are the time of
+the AIC minimum on the vertical component (the RED-PAN time was replaced when
+the AIC time had the higher SNR), `redpan` for the other 146,313 repicked
+times, and empty for the analyst times and for 3 repicked P times whose method
+the build record does not show.
+
+`final_snr` of versions 1 to 7 is not in version 8. It is the SNR that the
+build compared when it chose between the analyst and the RED-PAN time, for the
+time it kept: the RMS amplitude of the 5 s after the time over that of the 5 s
+before, largest of the three components, after a 1 Hz high-pass filter and a
+5 % taper of the RED-PAN input slice, rounded to 0.01. The slice starts 5 s
+before the analyst P (10 s before the theoretical P without one), so the noise
+window of most P times lies in the tapered start of the slice. Where
+`repick_method` is `aic` the value comes from 1 s windows on the vertical
+component of a 10 s slice and is not rounded. It is a linear ratio, and not
+comparable between P and S or between the two methods. The RED-PAN input slice
+is not part of the release, so the value cannot be recomputed from the released
+traces. Select data on `trace_p_snr_db` and `trace_s_snr_db` instead.
+
+### Metadata
+
+`trace_p_snr_db` and `trace_s_snr_db` are recomputed for every label inside its
+trace with `rose.qc.label_snr_db`:
+
+1. the released trace (3 × `trace_npts` counts), each component with its mean
+   removed and a 4th order Butterworth high-pass filter at 1 Hz applied in one
+   forward pass over the whole trace, without a taper;
+2. noise window: the 500 samples before the label sample; signal window: the
+   500 samples from it;
+3. a value only if the label lies at least 10 s after the trace start and at
+   least 5 s before its end (233 P and 2 S labels lie closer);
+4. a component counts only if neither window holds 100 or more equal samples
+   in a row before the filter (padding, a dead channel) and its noise RMS is
+   above zero;
+5. the value is 20 log10 of the largest RMS ratio of the components that
+   count, with one decimal.
+
+202,304 P and 214,179 S labels have a value; the medians are 10.2 dB and
+9.3 dB. 875 values exceed 60 dB (852 P, 23 S). The largest, 104.2 dB, is an S
+label whose signal window holds a spike of one sample. Each of the 875 labels
+was put in the first of these groups that it meets: 71 lie on traces listed in
+`rose_trace_flags.csv`, 6 have a signal window with a spike of 3 samples or
+fewer above half its peak, 24 have one component whose ratio is 30 times that
+of the median component (16 of the 23 S labels), 38 have a noise window 10
+times quieter than the 20 s before it, 715 (all P) have ratios within a factor
+of 10 on all three components, and 21 remain, whose components differ by more
+than a factor of 10 without one of them dominating. The 715 are records of
+larger events (median magnitude 4.6) whose noise above 1 Hz is low (2 to 120
+counts RMS, 5 to 95 % range). 69 values lie below −10 dB (42 P, 27 S, 61 of
+them analyst labels): their noise window is louder than the signal window.
+Compared with version 7, the values agree within
+0.02 in log10 for 99.4 to 99.7 % of the S labels and for 98.8 % of the RED-PAN
+P times without an analyst time, whose old slice started 10 s before the
+theoretical P. Where the slice started 5 s before an analyst P, the old noise
+window lay in its tapered start (*Pick table*): there the new ratio is 0.88
+(analyst times), 0.94 (RED-PAN times) and 0.68 (AIC times) of the old one in
+the median, and agrees within 0.02 for 4 to 14 %.
+
+`trace_native_sampling_rate_hz` is read from the header of the raw miniSEED
+record of each trace: 112,659 earthquake traces were recorded at 100 Hz,
+99,260 at 20 Hz, 8,424 at 40 Hz, 1,737 at 200 Hz and 353 at 50 Hz (noise
+windows: 52,013, 31,372, 4,674, 1,281 and 330). The response periods of
+`rose_channel_epochs.csv` give another rate for 2,310 of the earthquake traces
+and 1,589 of the noise windows, on 12 streams (for example RO.CPSR and RO.VASR
+HH at 100 Hz where the records are at 200 Hz, SJ.BOVS and SJ.DJES BH at 20 Hz
+where they are at 50 Hz, RO.MLR BH at 40 Hz where they are at 20 Hz):
+`sample_rate_hz` there is the rate of the station metadata, not of the
+record. The released waveforms agree with the raw header. Interpolation
+between 20 Hz samples onto the 100 Hz axis leaves two of every five fourth
+differences of the released samples at zero. This pattern appears in 3,999 of
+4,000 random traces exactly where the raw header gives 20 Hz, and on the five
+streams above whose rates are 20, 40 or 50 Hz it follows the raw header, not
+the response periods. A trace recorded at 20 Hz has no recorded signal above
+10 Hz, only images of the interpolation. Records at 200 Hz were brought to
+100 Hz by keeping every second sample, without a low-pass filter: in 40 traces
+and noise windows sampled over the seven 200 Hz streams, the released samples
+equal every second raw sample up to float32 rounding. Energy between 50 and
+100 Hz is therefore folded below 50 Hz in the 1,737 earthquake traces and
+1,281 noise windows recorded at 200 Hz, in every data version.
+
+`trace_p_repick_method` is `repick_method` of the trace's P row in the pick
+table (22,099 `aic`, 57,597 `redpan`, and empty for 3 repicked P labels). `source_magnitude_author` is `ROMPLUS`
+for 216,396 traces, `NIEP` for 5,581 and empty for 456. The earthquake and the
+noise files have one column order; the noise files add their 4 columns at the
+end.
+
+The toolkit reads versions 1 to 8: `RoSE.dev()` takes `dev` and `val`, and
+`rose.convert` reads `TRes_MedAE` or `TRes_MAD`. Code that compared
+`trace_p_snr_db` with a threshold meant for versions 1 to 7 compared a linear
+ratio: a threshold of 5 there is about 14 dB.
 
 ## Version 7
 
@@ -562,7 +757,7 @@ station; (4) for `pre100`, a picker peak above 0.3 lay in the 30 s before it;
 2020, the two Kahramanmaras events and Hatay 2023); (6) it overlapped a kept
 window of another event at the same station or an earthquake trace of another
 event in a different split. All surviving `pre100` windows were kept, then
-`pre200` windows in increasing order of `trace_screen_record_max_score` up to
+`pre200` windows in increasing order of the record score (below) up to
 the size budget: 55,845 `pre100` and 33,848 `pre200` windows (version 6: 55,830
 and 33,840). That score is 0
 for a record without any picker peak above 0.1, so those records came first,
@@ -581,8 +776,9 @@ mix differs from the earthquake traces (more HH, fewer BH).
 
 The metadata columns are those above with `trace_category = "noise"`, the
 pick sample and time columns empty, `trace_*_in_window` False, and `path_*`
-and `source_*` empty, except `source_nsta` and `source_npha`, which hold
-`-1`. In versions 2 to 4, `source_mw_nstations`, `source_ml_nstations` and
+and `source_*` empty. In versions 2 to 7 `source_nsta` and `source_npha` hold
+`-1`, and from version 8 they are empty too. `trace_native_sampling_rate_hz` is
+filled. In versions 2 to 4, `source_mw_nstations`, `source_ml_nstations` and
 `source_ml_warning` also hold `-1`. The earthquake tables never have `-1` in
 `source_nsta` and `source_npha`. `station_*`, `trace_sensitivity_*`, `trace_unit_physical`,
 `trace_status_physical` and `split` are copied from the earthquake trace of
@@ -599,11 +795,15 @@ others have those of their station and its station file (see *Version 6*).
 |---|---|
 | `trace_window_position` | `last` (`pre100`) or `first` (`pre200`) |
 | `trace_reference_event_id` | the RoSE event whose P follows the window |
-| `trace_reference_p_time` | the reference P arrival (earlier of repicked and analyst P), UTC |
+| `trace_reference_p_time` | the reference P arrival (earlier of repicked and analyst P), UTC; versions 2 to 7 end it with `Z` |
 | `trace_end_to_reference_p_s` | seconds from the last sample to the reference P |
-| `trace_screen_rule`, `trace_screen_pick_threshold` | the selection rule and its score threshold (0.1) |
-| `trace_screen_record_max_score` | the highest score of the P and S peaks above 0.1 that the four pickers found more than 1 s before the end of the 200 s record; 0 when there is no such peak (55,879 windows; version 6: 55,867) |
-| `trace_screen_max_{p,s}_{redpan_60s,phasenetplus,eqtransformer,phasenet}` | per-picker maxima over the 200 s record |
+| `trace_screen_rule`, `trace_screen_pick_threshold` | versions 2 to 7 only, the same in every row: the rule "no P/S probability peak > 0.1 from any of the four pickers inside the window; no catalog pick of another event at the station inside or 60 s before; not in the post-P span of another event's trace; no picker peak > 0.3 in the 30 s before a last window; not within hours of a large regional earthquake; no time overlap with a kept window of another event or with an earthquake trace of another split" and its score threshold `0.1` (the rules above give them in full) |
+| `trace_screen_record_max_score` | versions 2 to 7 only: the record score, the highest score of the P and S peaks above 0.1 that the four pickers found more than 1 s before the end of the 200 s record; 0 when there is no such peak (55,879 windows; version 6: 55,867) |
+| `trace_screen_max_{p,s}_{redpan_60s,phasenetplus,eqtransformer,phasenet}` | versions 2 to 7 only: per-picker maxima over the 200 s record |
+
+Version 8 leaves out the nine `trace_screen_*` score columns: they were
+computed over the 200 s record, of which the window is 100 s, so they cannot be
+recomputed from the released window.
 
 Load the noise alone with `RoSE(path, chunks=[f"noise{y}" for y in range(2014, 2025)])`,
 both classes with `RoSE(path, include_noise=True)`, and select on `trace_category`.

@@ -166,7 +166,7 @@ def test_convert_year_writes_expected_columns_and_values(synthetic_year):
         # trace identity
         "trace_name", "trace_chunk", "trace_start_time", "trace_npts",
         "trace_sampling_rate_hz", "trace_dt_s",
-        "trace_category", "trace_completeness", "trace_component_order",
+        "trace_category", "trace_component_order",
         "trace_units",
         # picks
         "trace_p_arrival_sample", "trace_s_arrival_sample",
@@ -187,14 +187,14 @@ def test_convert_year_writes_expected_columns_and_values(synthetic_year):
         # source
         "source_id", "source_origin_time",
         "source_latitude_deg", "source_longitude_deg", "source_depth_km",
-        "source_magnitude", "source_magnitude_type",
+        "source_magnitude", "source_magnitude_type", "source_magnitude_author",
         "source_magnitude_uncertainty",
         "source_mw", "source_mw_sigma", "source_mw_quality",
         "source_mw_nstations", "source_mw_fc_hz",
         "source_ml", "source_ml_nstations", "source_ml_warning",
         "source_ml_romplus", "source_mw_romplus",
         "source_catalog",
-        "source_gap_deg", "source_tres_mae_s", "source_tres_mad_s",
+        "source_gap_deg", "source_tres_mae_s", "source_tres_medae_s",
         "source_nsta", "source_npha",
         "source_origin_time_raw", "source_latitude_raw_deg",
         "source_longitude_raw_deg", "source_depth_raw_km",
@@ -205,6 +205,8 @@ def test_convert_year_writes_expected_columns_and_values(synthetic_year):
     }
     missing = expected - set(df.columns)
     assert not missing, f"missing columns: {sorted(missing)}"
+    # Removed or renamed in data version 8
+    assert not {"trace_completeness", "source_tres_mad_s"} & set(df.columns)
 
     # Spot-check values on the first event/station row
     first = df[df["source_id"] == "2099_0000001"].iloc[0]
@@ -232,6 +234,14 @@ def test_convert_year_writes_expected_columns_and_values(synthetic_year):
     assert first["trace_unit_physical"] == "M/S"
     assert first["trace_status_physical"] == "ok"
     assert first["trace_sensitivity_z"] == pytest.approx(1.5e8)
+    # The synthetic components are constant, so no component counts for the
+    # label SNR (runs of equal samples) and the value is empty.
+    assert df["trace_p_snr_db"].isna().all() and df["trace_s_snr_db"].isna().all()
+    assert first["source_tres_medae_s"] == pytest.approx(0.3)
+    assert first["source_nsta"] == 6
+    # Times in the release format: T, no zone letter
+    assert not df["trace_start_time"].str.endswith("Z").any()
+    assert not df["source_origin_time"].str.contains(" ").any()
 
 
 def test_convert_year_empty_magnitude_type_when_neither_scale(synthetic_year, tmp_path):
@@ -289,9 +299,11 @@ def test_convert_year_catalog_without_measured_magnitudes(synthetic_year, tmp_pa
     assert first["source_magnitude"] == pytest.approx(2.5)
     assert first["source_magnitude_type"] == "ml"
     assert first["source_mw_romplus"] == pytest.approx(2.7)
+    assert first["source_magnitude_author"] == "ROMPLUS"
     second = df[df["source_id"] == "2099_0000002"]
     assert second["source_magnitude"].isna().all()
     assert (second["source_magnitude_type"].fillna("") == "").all()
+    assert (second["source_magnitude_author"].fillna("") == "").all()
     assert "source_ml_niep" not in df.columns
     assert "source_mw_niep" not in df.columns
 
@@ -329,6 +341,8 @@ def test_convert_year_catalog_with_niep_magnitudes(synthetic_year, tmp_path):
     assert second["source_mw_niep"].isna().all()
     assert (second["source_magnitude"] == 0.8).all()
     assert (second["source_magnitude_type"] == "ml").all()
+    assert (second["source_magnitude_author"] == "NIEP").all()
+    assert (first["source_magnitude_author"] == "ROMPLUS").all()
 
 
 def test_convert_year_rejects_missing_catalog(synthetic_year, tmp_path):
@@ -510,3 +524,14 @@ def test_convert_year_writes_nan_for_missing_picks(synthetic_year):
     assert p["2099_0000002_RO.MLR..BH"] == -25.0
     assert not df.loc["2099_0000002_RO.MLR..BH", "trace_p_in_window"]
     assert p["2099_0000002_RO.BZS..BH"] == 1500.0 and s["2099_0000002_RO.BZS..BH"] == 3000.0
+
+
+def test_time_text_and_source_values():
+    """Data version 8 writes times with T and without a zone letter, and names the
+    bulletin origin 'bulletin' where the archive attribute says ROMPLUS."""
+    from rose.convert import SOURCE_VALUES, _time_text
+
+    assert _time_text("2014-01-01T00:41:55.400000Z") == "2014-01-01T00:41:55.400000"
+    assert _time_text("2014-01-01 00:41:55.400000") == "2014-01-01T00:41:55.400000"
+    assert _time_text(None) is None
+    assert SOURCE_VALUES["ROMPLUS"] == "bulletin"

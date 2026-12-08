@@ -25,25 +25,65 @@ By default, the converter looks for the local file
 `data/Enhanced_ROMPLUS_catalog.csv`. Use `--catalog-csv` to give another event
 table path.
 
+## Event table
+
+`Enhanced_ROMPLUS_catalog.csv` has one row per event: 19,230 rows and, from
+version 8, 41 columns in this order (versions 6 and 7: see
+SEISBENCH_FORMAT.md, *Version 8*). Times are UTC, `YYYY-MM-DDTHH:MM:SS.ffffff`.
+An empty cell is a value that does not exist or was not given.
+
+| Column | Unit | Description |
+|---|---|---|
+| `event_index` | | Event, `YYYY_NNNNNNN`; `source_id` of the metadata, `trace_reference_event_id` of the noise metadata |
+| `time`, `latitude`, `longitude`, `depth` | UTC, deg, deg, km | Adopted hypocenter (`source_origin_time`, `source_latitude_deg`, `source_longitude_deg`, `source_depth_km` of the metadata). Relocated depths are below sea level |
+| `source` | | Solution adopted: `hypoDD`, `ADLoc` or `bulletin` (the NIEP bulletin origin, `ROMPLUS` in versions 6 and 7) |
+| `ML_ROMPLUS`, `Mw_ROMPLUS` | | ML and Mw of the ROMPLUS catalog |
+| `ML_NIEP`, `Mw_NIEP` | | ML of the NIEP analyst bulletin and Mw of the NIEP FDSN event service |
+| `Nsta`, `Npha` | | Station codes with a pick row of the event, and its pick rows |
+| `gap` | deg | Azimuthal gap at the adopted hypocenter |
+| `TRes_MAE`, `TRes_MedAE` | s | Mean and median of \|`TRes`\| over the event's picks with a residual, at the adopted hypocenter (`TRes_MedAE` was `TRes_MAD` up to version 7) |
+| `raw_time`, `raw_lat`, `raw_lon`, `raw_depth` | UTC, deg, deg, km | Origin of the NIEP bulletin; the depth as the bulletin gives it |
+| `raw_depth_fixed` | | 1 where the bulletin gives the depth with error 0.0 (depth fixed), else 0 |
+| `raw_time_err` | s | Bulletin: origin time error |
+| `raw_smaj`, `raw_smin` | km | Bulletin: semi-major and semi-minor axes of the epicentre error ellipse |
+| `raw_smaj_az` | deg | Bulletin: azimuth of the semi-major axis, clockwise from north, 0 to 180 |
+| `raw_depth_err` | km | Bulletin: depth error; 0.0 where the depth was fixed |
+| `raw_rms` | s | Bulletin: rms of its residuals (not comparable with `TRes_MAE`) |
+| `time_ADLoc`, `latitude_ADLoc`, `longitude_ADLoc`, `depth_ADLoc` | UTC, deg, deg, km | ADLoc solution with station terms, adopted or not (19,158 events) |
+| `depth_at_limit_ADLoc` | | 1 where the ADLoc depth lies at 0 or 198 km, the limits of its range (then `ERZ_ADLoc` is empty); 0 for the other ADLoc solutions |
+| `ERH_ADLoc`, `ERZ_ADLoc`, `ERT_ADLoc` | km, km, s | Horizontal, depth and origin time standard errors of the linearized problem at the ADLoc solution. Not capped |
+| `time_hypoDD`, `latitude_hypoDD`, `longitude_hypoDD`, `depth_hypoDD` | UTC, deg, deg, km | hypoDD relocation, adopted or not (15,774 events) |
+| `ERH_hypoDD`, `ERZ_hypoDD`, `ERT_hypoDD` | km, km, s | hypoDD's errors divided by 2.7955, so one standard error |
+
+The bulletin does not state the confidence level of its errors; they are
+copied as text, and the five events where it writes `-1` have empty cells. The
+error of the adopted hypocenter is `ER*_hypoDD` where `source` is `hypoDD`,
+`ER*_ADLoc` where it is `ADLoc`, and none where it is `bulletin`. `ERH` is the
+mean of the east and north standard errors.
+
 ## Pick table
 
-`Enhanced_ROMPLUS_picks.csv` has one row per event, stream and phase
-(version 6).
+`Enhanced_ROMPLUS_picks.csv` has one row per event, stream and phase (429,913
+rows). Columns in file order (version 8; versions 1 to 7 also have `final_snr`,
+the SNR that the build compared when it chose the time, computed on the RED-PAN
+input slice, which the release does not contain; SEISBENCH_FORMAT.md, *Version
+8*):
 
-| Column | Description |
-|---|---|
-| `event_index` | Event, as in the catalog |
-| `station_id` | Stream `NET.STA.LOC.BAND` the pick was made on. The dataset has a trace of the pick only where the metadata list that event and stream |
-| `station` | Station code of the pick, the STA of `station_id` (version 6; versions 1 to 5 also held picks of another station code on a few streams) |
-| `phase_hint` | `p` or `s` |
-| `manual_arrival` | Analyst arrival time (NIEP bulletin), UTC |
-| `theo_arrival` | Origin time plus the travel time from the given hypocenter (version 6: tables of the 1D relocation model, no station terms); empty where `TRes` is empty |
-| `back_azimuth`, `epi_dist`, `hyp_dist` | Station to source azimuth (degrees), epicentral and hypocentral distance (km); `hyp_dist` uses depth plus station elevation |
-| `final_arrival` | Released arrival: the RED-PAN-60s repick or the analyst time (rule in SEISBENCH_FORMAT.md, *Version 6*), UTC |
-| `TRes` | `final_arrival - theo_arrival` (s); empty at stations outside the relocation |
-| `station_term` | Version 6: ADLoc station term (s) of the site and phase; `TRes - station_term` is the residual with the term |
-| `final_snr` | SNR of `final_arrival`, a linear RMS amplitude ratio (5 s after over 5 s before); empty in 3 rows of version 6, repicks before the start of their record |
-| `pick_source` | `manual` or `repick` (RED-PAN-60s) |
+| Column | Unit | Description |
+|---|---|---|
+| `event_index` | | Event, as in the event table |
+| `station_id` | | Stream `NET.STA.LOC.BAND` the pick was made on. The dataset has a trace of the pick only where the metadata list that event and stream (`station_network_code`, `station_code`, `station_location_code`, `station_channel`) |
+| `station` | | Station code of the pick, the STA of `station_id` (version 6; versions 1 to 5 also held picks of another station code on a few streams) |
+| `phase_hint` | | `p` or `s` |
+| `final_arrival` | UTC | Released arrival: the RED-PAN-60s repick or the analyst time (rule in SEISBENCH_FORMAT.md, *Version 6*); `trace_{p,s}_arrival_time` of the metadata |
+| `pick_source` | | `manual` or `repick` (RED-PAN-60s); `trace_{p,s}_status` of the metadata |
+| `repick_method` | | Version 8: `aic` where the RED-PAN P time was replaced by the AIC minimum on the vertical component, `redpan` for the other repicks; empty for `manual` and for 3 repicks whose method the build record does not show |
+| `manual_arrival` | UTC | Analyst arrival time (NIEP bulletin) |
+| `theo_arrival` | UTC | Origin time plus the travel time from the adopted hypocenter (version 6 on: tables of the 1D relocation model, no station terms); empty where `TRes` is empty |
+| `TRes` | s | `final_arrival - theo_arrival`; empty at stations outside the relocation |
+| `station_term` | s | ADLoc station term of the site and phase; `TRes - station_term` is a residual of the ADLoc solution only |
+| `back_azimuth` | deg | Station to source azimuth, 0 to 360, at the adopted hypocenter; 3 decimals from version 8 (`path_back_azimuth_deg`) |
+| `epi_dist`, `hyp_dist` | km | Epicentral and hypocentral distance at the adopted hypocenter; `hyp_dist` uses depth plus station elevation; 3 decimals from version 8 (`path_ep_distance_km`, `path_hyp_distance_km`) |
 
 ## Channel epoch list
 
@@ -54,8 +94,8 @@ or noise window (225 stations).
 | Column | Description |
 |---|---|
 | `network`, `station`, `location`, `channel` | Codes of the channel, as in the station file. `channel` has the component letter; `location` is empty in every row |
-| `start_time`, `end_time` | Start and end of the channel epoch, UTC; `end_time` is empty for an open epoch |
-| `sample_rate`, `sensor` | Sample rate and sensor description of the station file |
+| `start_time`, `end_time` | Start and end of the channel epoch, UTC (with `Z` up to version 7); `end_time` is empty for an open epoch |
+| `sample_rate_hz`, `sensor` | Sample rate (Hz; `sample_rate` up to version 7) and sensor description of the station file. The rate is that of the station metadata: on 12 streams the raw records have another rate (`trace_native_sampling_rate_hz` of the metadata gives the rate of the record; SEISBENCH_FORMAT.md, *Version 8*) |
 | `input_unit`, `sensitivity`, `sensitivity_frequency_hz` | Input unit (`M/S` or `M/S**2`), instrument sensitivity (counts per input unit) and its frequency; empty where the file gives none |
 | `response` | `stages` (response stages present), `sensitivity_only` or `none` |
 | `stages_from` | Where the stages come from, and whether from the same epoch or a longer one that holds it |
@@ -85,7 +125,7 @@ counts).
 | Column | Description |
 |---|---|
 | `trace_name_original` | Name of the trace or noise window, as in the metadata |
-| `trace_chunk`, `trace_category`, `split` | As in the metadata |
+| `trace_chunk`, `trace_category`, `split` | As in the metadata (`split` is `dev` in place of `val` from version 8) |
 | `station_network_code`, `station_code`, `station_location_code`, `station_channel` | Stream of the trace, as in the metadata |
 | `flag` | See below |
 | `components` | Letters Z, N, E separated by commas: the components with the fault. For `near_dead` the low components (the fault can be in another one); for `duplicate` each item is a pair (`ZN`, `ZE`, `NE`) |

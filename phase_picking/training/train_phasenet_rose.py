@@ -90,7 +90,7 @@ class Config:
 
 
 def build_dataset(cfg: Config) -> tuple[sbd.WaveformDataset, sbd.WaveformDataset]:
-    # RoSE returns the published "val" split as dev. The noise chunks (100 s windows without
+    # RoSE returns the published "dev" split ("val" in data versions 1 to 7) as dev. The noise chunks (100 s windows without
     # arrivals, split by event like the traces) are loaded only with --include-noise.
     data = RoSE(
         path=cfg.rose_dir,
@@ -253,7 +253,7 @@ def main() -> None:
                     choices=["peak", "std"],
                     help="Model normalization mode (only used when init=scratch).")
     ap.add_argument("--include-noise", action="store_true",
-                    help="Also train on the noise windows of the train split (dev: val split).")
+                    help="Also train on the noise windows of the train split (dev: the dev split).")
     args = ap.parse_args()
     if args.rose_dir is None:
         ap.error("--rose-dir is required (or set the ROSE_DATA_DIR environment variable)")

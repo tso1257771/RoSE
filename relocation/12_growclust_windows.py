@@ -116,7 +116,7 @@ def main():
     no_trace = req.drop_duplicates("index")["trace_name"].isna()      # one row per pick
     req = req[req["trace_name"].notna()].copy()
     req["start"] = req["time"] - SET.prepick
-    t0 = pd.to_datetime(req["trace_start_time"], utc=True, format="ISO8601")    # written with Z
+    t0 = pd.to_datetime(req["trace_start_time"], utc=True, format="ISO8601")    # with Z up to data version 7, without from 8
     req["t0"] = ((t0 - pd.Timestamp("1970-01-01", tz="UTC")) / pd.Timedelta(seconds=1)).to_numpy(float)
 
     tasks = []

@@ -98,7 +98,9 @@ def repair(meta_csv: Path, mag: pd.DataFrame, check: bool) -> dict:
     joined = joined.join(mag, on="source_id")
 
     # The split is deterministic in the event id, so it needs no stored index.
-    joined["split"] = [hash_split(str(s), salt=SPLIT_SALT) for s in joined.source_id]
+    # hash_split returns "val"; the metadata use SeisBench's "dev" from data version 8.
+    joined["split"] = [{"val": "dev"}.get(x, x) for x in
+                       (hash_split(str(s), salt=SPLIT_SALT) for s in joined.source_id)]
 
     added = [c for c in joined.columns if c not in before]
     stats = {

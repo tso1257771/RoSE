@@ -138,3 +138,43 @@ def test_quality_report_flags_dead_channel():
     report = qc.quality_report(np.zeros(1000), sr=100.0)
     assert not report["pass"]
     assert report["dead"]["dead"]
+
+
+def _label_trace(seed=0, n=6000, k=3000, gain=10.0):
+    rng = np.random.default_rng(seed)
+    x = rng.normal(size=(3, n))
+    x[:, k:k + 500] *= gain
+    return x
+
+
+def test_label_snr_db_known_ratio():
+    """A tenfold amplitude in the 5 s after the label gives about 20 dB."""
+    r = qc.label_snr_db(_label_trace(), 3000)
+    assert r["reason"] == "" and r["n_components"] == 3
+    assert r["snr_db"] == pytest.approx(20.0, abs=1.5)
+    assert qc.format_snr_db(r["snr_db"]) == f"{r['snr_db']:.1f}"
+
+
+def test_label_snr_db_needs_10_s_before_and_5_s_after():
+    x = _label_trace()
+    assert qc.label_snr_db(x, 999)["reason"] == "window"
+    assert qc.label_snr_db(x, 1000)["reason"] == ""
+    assert qc.label_snr_db(x, 5500)["reason"] == ""
+    assert qc.label_snr_db(x, 5501)["reason"] == "window"
+
+
+def test_label_snr_db_leaves_out_flat_components():
+    """A run of 100 equal samples in a window (padding, a dead channel) removes that component."""
+    x = _label_trace()
+    x[0, 2600:2700] = 5.0
+    r = qc.label_snr_db(x, 3000)
+    assert r["left_out"] == ["flat", "", ""] and r["n_components"] == 2
+    x[:, 2500:3000] = 0.0
+    r = qc.label_snr_db(x, 3000)
+    assert r["reason"] == "no_component" and np.isnan(r["snr_db"])
+
+
+def test_format_snr_db():
+    assert qc.format_snr_db(float("nan")) == ""
+    assert qc.format_snr_db(-0.04) == "0.0"
+    assert qc.format_snr_db(12.345) == "12.3"
