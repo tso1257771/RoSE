@@ -107,7 +107,12 @@ def check_against_sweep(df):
                          "passes with --dump-predictions")
     sweep = sweep.set_index(["model", "phase", sweep.threshold.round(4)]).sort_index()
     bad = []
-    for (m, phase), sub in df.groupby(["model", "phase"]):
+    groups = dict(tuple(df.groupby(["model", "phase"])))
+    for m, phase in sorted(set(zip(sweep.index.get_level_values(0), sweep.index.get_level_values(1)))):
+        sub = groups.get((m, phase))
+        if sub is None:
+            bad.append(f"{m} {phase}: no rows in the pick files")
+            continue
         for thr in sorted(set(sweep.loc[(m, phase)].index)):
             s = stat(sub, thr, SWEEP_TOL[phase])
             ref = sweep.loc[(m, phase, thr)]
