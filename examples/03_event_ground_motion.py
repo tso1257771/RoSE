@@ -214,7 +214,7 @@ def get_velocity_stream(stream, station, inv_cache, data, info):
             st.filter("highpass", freq=HIGHPASS_HZ, zerophase=True)
         else:
             return None
-    except (ValueError, ZeroDivisionError, KeyError, AttributeError) as exc:
+    except (ValueError, ZeroDivisionError, KeyError, AttributeError, IndexError) as exc:
         logger.warning("velocity conversion failed for %s: %s", station, exc)
         return None
     return st
@@ -243,14 +243,15 @@ def envelope_coda_end(vel, sr, s_sample, threshold_frac=0.05, smooth_win_s=1.0):
     post_s = env_smooth[s_sample:]
     if len(post_s) == 0:
         return len(vel) - 1
-    peak = np.max(post_s)
+    i_peak = int(np.argmax(post_s))
+    peak = post_s[i_peak]
     if peak == 0:
         return len(vel) - 1
-    below = np.where(post_s < threshold_frac * peak)[0]
-    return s_sample + int(below[0]) if len(below) else len(vel) - 1
+    below = np.where(post_s[i_peak:] < threshold_frac * peak)[0]
+    return s_sample + i_peak + int(below[0]) if len(below) else len(vel) - 1
 
 
-def get_coda_window(vel_stream, p_time, s_time, method="arias"):
+def get_coda_window(vel_stream, s_time, method="arias"):
     horiz = [tr for tr in vel_stream if tr.stats.channel[-1] in ("E", "N")]
     tr = max(horiz, key=lambda t: np.max(np.abs(t.data))) if horiz else vel_stream[0]
     sr, dt = tr.stats.sampling_rate, 1.0 / tr.stats.sampling_rate
@@ -332,9 +333,9 @@ def inject_pulses(data, sr, s_sample, n_pulses=3, amp_factor=12.0,
 # Figure 1: Record section with picks + coda windows
 # ========================================================================
 
-def plot_record_section(stream, station_info, model_picks, event_id,
-                        event_attrs, coda_windows, out_png, n_show=None):
-    """Figure 1: Compact record section — all stations, picks + D5-95 coda."""
+def plot_record_section(stream, station_info, event_id, event_attrs, coda_windows,
+                        out_png, n_show=None, window="D5-95"):
+    """Figure 1: Compact record section — all stations, picks + coda window."""
     plt.rcParams.update({"font.size": 11})
     ev_origin = obspy.UTCDateTime(event_attrs["source_origin_time"])
     mag, depth = event_attrs.get("source_magnitude", "?"), event_attrs.get("source_depth_km", "?")
@@ -384,21 +385,12 @@ def plot_record_section(stream, station_info, model_picks, event_id,
             m = "|" if info["s_status"] == "manual" else "x"
             ax.plot(info["s_utc"] - ev_origin, y, m, color=c, ms=10, mew=1.3, zorder=3)
 
-        # Optional overlay of picks from another picker. main() passes none: the
-        # catalog picks drawn above already include the RED-PAN picks.
-        for mname, pdict in model_picks.items():
-            for phase, col in {"P": "cyan", "S": "lime"}.items():
-                pk = pdict.get(sta, {}).get(phase)
-                if pk:
-                    ax.plot(pk.peak_time - ev_origin, y, "v", mec=col, mfc="none",
-                            ms=6, mew=1.0, zorder=4)
-
     proxies = [
         plt.Line2D([0], [0], color="red", marker="|", ms=10, lw=0, label="Manual P"),
         plt.Line2D([0], [0], color="darkorange", marker="|", ms=10, lw=0, label="Manual S"),
         plt.Line2D([0], [0], color="deeppink", marker="x", ms=7, lw=0, mew=1.5, label="RED-PAN P"),
         plt.Line2D([0], [0], color="goldenrod", marker="x", ms=7, lw=0, mew=1.5, label="RED-PAN S"),
-        plt.Rectangle((0, 0), 1, 1, fc="gold", alpha=0.3, ec="none", label="D5-95 coda"),
+        plt.Rectangle((0, 0), 1, 1, fc="gold", alpha=0.3, ec="none", label=f"{window} coda"),
     ]
     ax.legend(handles=proxies, loc="upper right", fontsize=9, ncol=3, framealpha=0.95)
     ax.set_title(f"RoSE {event_id}  |  M{mag}, {depth} km depth  |  "
@@ -413,28 +405,22 @@ def plot_record_section(stream, station_info, model_picks, event_id,
     plt.close(fig)
 
 
-def plot_ground_motion(gm_table, event_id, event_attrs, husid_demo, out_png):
+def plot_ground_motion(gm_table, event_id, event_attrs, husid_demo, out_png, window="D5-95"):
     """Figure 2: PGA/PGV attenuation + Husid demo."""
     plt.rcParams.update({"font.size": 12})
     fig, axes = plt.subplots(1, 3, figsize=(16, 5))
     mag, depth = event_attrs.get("source_magnitude", "?"), event_attrs.get("source_depth_km", "?")
 
-    markers = {"catalog": "o"}
-    colors_gm = {"catalog": "tab:red"}
-
     for ax, col_y, ylabel in [
         (axes[0], "pga_cms2", "PGA (cm/s²)"),
         (axes[1], "pgv_cms", "PGV (cm/s)"),
     ]:
-        for src in ["catalog"]:
-            sub = gm_table[gm_table["pick_source"] == src]
-            if sub.empty: continue
-            ok, bad = sub[sub["qc_pass"]], sub[~sub["qc_pass"]]
-            ax.scatter(ok["hyp_dist_km"], ok[col_y], s=40,
-                       marker=markers[src], color=colors_gm[src], label=src, alpha=0.8)
-            if not bad.empty:
-                ax.scatter(bad["hyp_dist_km"], bad[col_y], s=40, marker=markers[src],
-                           facecolors="none", edgecolors="gray", label=f"{src}, failed QC")
+        ok, bad = gm_table[gm_table["qc_pass"]], gm_table[~gm_table["qc_pass"]]
+        ax.scatter(ok["hyp_dist_km"], ok[col_y], s=40,
+                   marker="o", color="tab:red", label="catalog", alpha=0.8)
+        if not bad.empty:
+            ax.scatter(bad["hyp_dist_km"], bad[col_y], s=40, marker="o",
+                       facecolors="none", edgecolors="gray", label="catalog, failed QC")
         ax.set_xscale("log"); ax.set_yscale("log")
         ax.set_xlabel("Hypocentral distance (km)", fontsize=12)
         ax.set_ylabel(ylabel, fontsize=12)
@@ -460,7 +446,7 @@ def plot_ground_motion(gm_table, event_id, event_attrs, husid_demo, out_png):
         ax_h.grid(alpha=0.25, ls=":")
 
     fig.suptitle(f"RoSE {event_id}  |  M{mag}, {depth} km depth  |  "
-                 f"Ground motion in D5-95 window", fontsize=13, fontweight="bold")
+                 f"Ground motion in {window} window", fontsize=13, fontweight="bold")
     fig.tight_layout()
     fig.savefig(out_png, dpi=180)
     print(f"  saved {_rel(out_png)}")
@@ -468,7 +454,7 @@ def plot_ground_motion(gm_table, event_id, event_attrs, husid_demo, out_png):
 
 
 # ========================================================================
-# Figure 2: QC summary
+# Figure 3: QC summary
 # ========================================================================
 
 def plot_qc_summary(stream, station_info, out_png):
@@ -557,7 +543,7 @@ def plot_qc_summary(stream, station_info, out_png):
 
 
 # ========================================================================
-# Figure 3: Coda robustness test
+# Figure 4: Coda robustness test
 # ========================================================================
 
 def _verdict(*shifts_s):
@@ -756,30 +742,31 @@ def main():
         f"RED-PAN catalog labels; other DL pickers are deliberately not used "
         f"here (run example 04 for that comparison).",
     )
+    # The window name and its duration column, D5-95 or envelope.
+    window = "D5-95" if args.coda_method == "arias" else "envelope"
+    duration = "d595_s" if args.coda_method == "arias" else "envelope_s"
     gm_rows = []; coda_windows = {}; husid_demo = None
     for info in station_info:
         sta = info["station"]
         vel_st = get_velocity_stream(stream, sta, inv_cache, data, info)
         if vel_st is None: continue
         qc_ok = qc_pass.get(info["idx"], False)
-        pick_sources = {"catalog": (info["p_utc"], info["s_utc"])}
-        for src, (p_t, s_t) in pick_sources.items():
-            t0, t1, diag = get_coda_window(vel_st, p_t, s_t, method=args.coda_method)
-            if t1 <= t0: continue
-            gm = measure_ground_motion(vel_st, t0, t1)
-            if np.isnan(gm["pga"]): continue
-            gm_rows.append({"station": sta, "network": info["network"],
-                            "hyp_dist_km": info["hyp_dist"], "pick_source": src,
-                            "coda_t0_s": round(t0, 3), "coda_t1_s": round(t1, 3),
-                            "d595_s": round(t1 - t0, 3),
-                            "pga_cms2": gm["pga"] * 100, "pgv_cms": gm["pgv"] * 100,
-                            "pgd_cm": gm["pgd"] * 100, "arias_ms": gm["arias"],
-                            "qc_pass": qc_ok})
-            if src == "catalog" and sta not in coda_windows:
-                coda_windows[sta] = (t0, t1)
-            if husid_demo is None and src == "catalog" and qc_ok and "husid" in diag:
-                husid_demo = {"station": sta, "sr": info["sr"],
-                              "husid": diag["husid"], "i5": diag["i5"], "i95": diag["i95"]}
+        t0, t1, diag = get_coda_window(vel_st, info["s_utc"], method=args.coda_method)
+        if t1 <= t0: continue
+        gm = measure_ground_motion(vel_st, t0, t1)
+        if np.isnan(gm["pga"]): continue
+        gm_rows.append({"station": sta, "network": info["network"],
+                        "hyp_dist_km": info["hyp_dist"], "pick_source": "catalog",
+                        "coda_t0_s": round(t0, 3), "coda_t1_s": round(t1, 3),
+                        duration: round(t1 - t0, 3),
+                        "pga_cms2": gm["pga"] * 100, "pgv_cms": gm["pgv"] * 100,
+                        "pgd_cm": gm["pgd"] * 100, "arias_ms": gm["arias"],
+                        "qc_pass": qc_ok})
+        if sta not in coda_windows:
+            coda_windows[sta] = (t0, t1)
+        if husid_demo is None and qc_ok and "husid" in diag:
+            husid_demo = {"station": sta, "sr": info["sr"],
+                          "husid": diag["husid"], "i5": diag["i5"], "i95": diag["i95"]}
 
     if not gm_rows:
         print("  no station gave a ground motion measurement, so there is nothing more to do")
@@ -788,22 +775,21 @@ def main():
     csv_path = str(out_dir / "ground_motion.csv")
     gm_table.to_csv(csv_path, index=False)
     print(f"  wrote {_rel(csv_path)} ({len(gm_table)} rows)")
-    for src in ["catalog"]:
-        sub = gm_table[(gm_table["pick_source"] == src) & gm_table["qc_pass"]]
-        if sub.empty: continue
+    sub = gm_table[gm_table["qc_pass"]]
+    if not sub.empty:
         print(f"  median across {len(sub)} QC-clean stations:  "
               f"PGA = {sub['pga_cms2'].median():.2g} cm/s²    "
               f"PGV = {sub['pgv_cms'].median():.2g} cm/s    "
-              f"shake duration (D5-95) = {sub['d595_s'].median():.1f} s")
+              f"shake duration ({window}) = {sub[duration].median():.1f} s")
 
     # Plot the record section with the catalog picks only (trace_p/s_status
     # tells manual from RED-PAN picks).
     print("  rendering plots ...")
-    plot_record_section(stream, station_info, {},
-                        event_id, event_attrs, coda_windows,
-                        str(out_dir / "fig_record_section.png"), n_show=args.n_show)
+    plot_record_section(stream, station_info, event_id, event_attrs, coda_windows,
+                        str(out_dir / "fig_record_section.png"), n_show=args.n_show,
+                        window=window)
     plot_ground_motion(gm_table, event_id, event_attrs, husid_demo,
-                       str(out_dir / "fig_ground_motion.png"))
+                       str(out_dir / "fig_ground_motion.png"), window=window)
 
     # ────────────────────────────────────────────────────────────
     # Step 4 / 4   Coda-window robustness test  (Q4 — optional with --quick)
@@ -821,8 +807,8 @@ def main():
             "into its largest horizontal, and re-measure both coda windows. "
             f"A window edge that moves less than {ROBUST_TOL_S:.0f} s counts as "
             "stable. Arias intensity squares the amplitude, so large spikes can "
-            "drag both D5-95 edges; the envelope end moves when a spike keeps the "
-            "envelope above its 5 % level. The figure shows both methods side by side.",
+            "drag both D5-95 edges; the envelope end moves when a spike becomes the "
+            "envelope peak, which sets its 5 % level. The figure shows both methods side by side.",
         )
         plot_coda_robustness(stream, station_info, inv_cache, data, qc_pass,
                              str(out_dir / "fig_coda_robustness.png"))

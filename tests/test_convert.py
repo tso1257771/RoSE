@@ -117,8 +117,8 @@ def _write_catalog_csv(path: Path):
              "Mw_quality": None, "Mw_nstations": None, "Mw_fc_Hz": None,
              "ML": 1.8, "ML_nstations": 4, "ML_warning": 1,
              "ML_ROMPLUS": 1.9, "Mw_ROMPLUS": 2.0},
-            # Neither scale measured: the 14 real events like this must come
-            # out with an empty type rather than a magnitude on a guessed scale.
+            # Neither scale measured: such an event must come out with an
+            # empty type rather than a magnitude on a guessed scale.
             {"event_index": "2099_0000003", "Mw": None, "Mw_sigma": None,
              "Mw_quality": None, "Mw_nstations": None, "Mw_fc_Hz": None,
              "ML": None, "ML_nstations": None, "ML_warning": None,
@@ -627,6 +627,21 @@ def test_failed_overwrite_keeps_the_existing_chunk(synthetic_year, tmp_path):
     with pytest.raises(ValueError, match="component Z is missing"):
         _convert(counts, out_dir, catalog, physical, overwrite=True)
     assert {p.name: p.read_bytes() for p in out_dir.iterdir()} == before
+
+
+def test_convert_all_takes_the_years_as_an_array(tmp_path: Path):
+    """``years`` is any iterable of years, a NumPy array too."""
+    from rose import convert_all
+
+    src = tmp_path / "src"
+    src.mkdir()
+    _write_native_counts_h5(src / "2099_TEST_counts.h5")
+    catalog = tmp_path / "catalog.csv"
+    _write_catalog_csv(catalog)
+    n = convert_all(src_dir=str(src), out_dir=str(tmp_path / "out"), tag="TEST",
+                    years=np.array([2098, 2099]), catalog_csv=str(catalog),
+                    include_physical=False)
+    assert n == 4
 
 
 def test_convert_year_lists_its_chunk(synthetic_year):

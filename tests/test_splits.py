@@ -59,21 +59,19 @@ def test_hash_split_proportions_are_close_to_targets():
     assert counts["train"] / n == pytest.approx(0.70, abs=0.02)
     assert counts["val"] / n == pytest.approx(0.15, abs=0.02)
     assert counts["test"] / n == pytest.approx(0.15, abs=0.02)
-    assert sum(counts.values()) == n  # every key landed somewhere
+    assert set(counts) == {"train", "val", "test"}  # no other label
 
 
 # --------------------------------------------------------------------------- #
 # bernoulli_3way
 # --------------------------------------------------------------------------- #
 def test_bernoulli_3way_is_seeded_and_reproducible():
-    s1 = [
-        splits.bernoulli_3way(np.random.default_rng(7), 0.70, 0.15) for _ in range(50)
-    ]
-    s2 = [
-        splits.bernoulli_3way(np.random.default_rng(7), 0.70, 0.15) for _ in range(50)
-    ]
+    """Two generators with the same seed give the same sequence of draws."""
+    rng1, rng2 = np.random.default_rng(7), np.random.default_rng(7)
+    s1 = [splits.bernoulli_3way(rng1, 0.70, 0.15) for _ in range(50)]
+    s2 = [splits.bernoulli_3way(rng2, 0.70, 0.15) for _ in range(50)]
     assert s1 == s2
-    assert set(s1) <= {"train", "val", "test"}
+    assert set(s1) == {"train", "val", "test"}
 
 
 def test_bernoulli_3way_proportions():
@@ -82,7 +80,7 @@ def test_bernoulli_3way_proportions():
     counts = collections.Counter(
         splits.bernoulli_3way(rng, 0.70, 0.15) for _ in range(n)
     )
-    assert sum(counts.values()) == n  # every draw landed in exactly one split
+    assert set(counts) == {"train", "val", "test"}  # no other label
     assert counts["train"] / n == pytest.approx(0.70, abs=0.02)
     assert counts["val"] / n == pytest.approx(0.15, abs=0.02)
     assert counts["test"] / n == pytest.approx(0.15, abs=0.02)

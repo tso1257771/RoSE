@@ -3,13 +3,11 @@
 Records longer than one model window are padded with spectrum-matched noise at
 both ends before the sliding windows run. Repeat calls on the same record give
 the same output, and the padding adds no step in amplitude at the end of the
-record that the model could take for an onset (a back pad matched to the start
-of the record made spurious P picks in the last second of RED-PAN's
-predictions). Every sample of a record is predicted, from records just over
-one window to strides of one window; NaN and Inf samples, the single-entry
-refinement and the postprocessing are tested too. They need TensorFlow, which
-`rose.redpan_inference.core` imports; CI installs the package without it and
-skips them.
+record that the model could take for an onset. Every sample of a record is
+predicted, from records just over one window to strides of one window; NaN and
+Inf samples, the single-entry refinement and the postprocessing are tested too.
+They need TensorFlow, which `rose.redpan_inference.core` imports; CI installs
+the package without it and skips them.
 """
 from __future__ import annotations
 
@@ -124,14 +122,46 @@ def test_a_stride_of_one_window_covers_every_sample():
     assert np.allclose(p, 0.5)
 
 
+def _position_model(x, training=False):
+    """Stand-in whose P and S at each sample are the position of that sample in
+    its window, with a detection probability of 0.5 everywhere."""
+    b, n, _ = np.asarray(x).shape
+    pos = np.broadcast_to(np.arange(n, dtype=np.float32) / n, (b, n))
+    picks = np.stack([pos, pos, 1.0 - pos], -1)
+    masks = np.stack([np.full((b, n), 0.5), np.full((b, n), 0.5)], -1)
+    return picks.astype(np.float32), masks.astype(np.float32)
+
+
 @pytest.mark.parametrize("n", [3000, 7000, 20000])
 def test_single_entry_refinement_on_a_detection_longer_than_the_window(n):
-    """A detection longer than one window is replaced only where the
-    single-entry window reaches, and the rest keeps the sliding output."""
-    p, s, m = _const_picker().predict(_stream(_noise(n)), use_single_entry_refined=True,
-                                      keep_if_refined_mask_lower=False)
+    """The detection covers the whole record, so the single-entry window starts
+    at its first sample. Its output replaces the first window, and the rest of a
+    longer record keeps the sliding output."""
+    rp = REDPAN(model=_position_model, pred_npts=6000, dt=1.0 / SR, pred_interval_sec=10.0,
+                batch_size=8, use_compiled_infer=False)
+    st = _stream(_noise(n))
+    base = rp.predict(st)
+    p, s, m = rp.predict(st, use_single_entry_refined=True)
+    k = min(n, 6000)
     assert p.shape == (n,)
-    assert np.allclose(p, 0.5) and np.allclose(m, 0.5)
+    assert np.array_equal(p[:k], np.arange(k, dtype=np.float32) / 6000)
+    assert np.array_equal(p[k:], base[0][k:])
+    if n > 6000:   # the sliding output, a mean over windows, differs from one window
+        assert not np.allclose(base[0][:k], p[:k])
+
+
+def test_refinement_keeps_the_sliding_output_where_the_refined_mask_is_lower():
+    """By default a refined segment with a lower mean detection probability is
+    not used; with keep_if_refined_mask_lower=False it is."""
+    rp = _const_picker()   # detection probability 0.5
+    n = 20000
+    st = _stream(_noise(n))
+    zeros = np.zeros(n, np.float32)
+    high = np.full(n, 0.9, np.float32)
+    kept = rp._apply_single_entry_refinement(st, zeros, zeros, high)
+    used = rp._apply_single_entry_refinement(st, zeros, zeros, high, keep_if_refined_mask_lower=False)
+    assert not kept[0].any() and not kept[3][0]["applied"]
+    assert np.allclose(used[0][:6000], 0.5) and not used[0][6000:].any()
 
 
 def _amplitude_model(x, training=False):

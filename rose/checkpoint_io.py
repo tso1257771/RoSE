@@ -8,8 +8,7 @@ for a public repo that ships ``.pt`` artifacts and accepts ``--ckpt`` flags.
 
 :func:`safe_torch_load` wraps ``torch.load`` with ``weights_only=True`` (a
 restricted unpickler that only accepts tensors, plain Python scalars, and a
-small allowlist of container types) and falls back transparently for older
-PyTorch versions that don't accept the keyword. All checkpoints written by
+small allowlist of container types). All checkpoints written by
 ``phase_picking/training/train_eqt_rose.py`` and ``phase_picking/training/train_phasenet_rose.py`` (and the
 bundled release weights under ``phase_picking/models/``)
 are plain ``state_dict`` + scalars + a config dict, so the safe loader is
@@ -72,22 +71,9 @@ def safe_torch_load(
             "safe_torch_load(trusted=True) — using unrestricted pickle for %s",
             path,
         )
-        try:
-            # Be explicit: PyTorch >= 2.6 defaults `weights_only` to True, so a
-            # bare torch.load() would *not* be the unrestricted loader the
-            # caller asked for.
-            return torch.load(path, map_location=map_location, weights_only=False)
-        except TypeError:
-            # PyTorch < 1.13 does not accept the `weights_only` keyword.
-            return torch.load(path, map_location=map_location)
+        # Be explicit: PyTorch >= 2.6 defaults `weights_only` to True, so a
+        # bare torch.load() would *not* be the unrestricted loader the
+        # caller asked for.
+        return torch.load(path, map_location=map_location, weights_only=False)
 
-    try:
-        return torch.load(path, map_location=map_location, weights_only=True)
-    except TypeError:
-        # PyTorch < 1.13 does not accept the `weights_only` keyword.
-        logger.warning(
-            "torch.load does not support weights_only=True on this PyTorch "
-            "version; falling back to unrestricted pickle for %s",
-            path,
-        )
-        return torch.load(path, map_location=map_location)
+    return torch.load(path, map_location=map_location, weights_only=True)

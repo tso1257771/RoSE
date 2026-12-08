@@ -480,7 +480,8 @@ def convert_year(
 
     # All inputs are checked and loaded before anything is written. The chunk is
     # written under temporary names and renamed only when it is complete, so a
-    # failed run leaves no partial file and an existing chunk as it was.
+    # run that fails while reading or writing leaves no partial file and an
+    # existing chunk as it was.
     if not Path(src_h5).is_file():
         raise FileNotFoundError(f"source HDF5 not found: {src_h5}")
     stations_df = _load_stations_df(stations_csv)
@@ -587,9 +588,8 @@ def convert_all(
 
     Always reads the ``*_counts.h5`` files for waveforms. If
     ``include_physical=True`` (default) also reads the matching
-    ``*_physical.h5`` to harvest per-component sensitivity values, so users
-    can derive physical units (M/S, M/S**2) on the fly without us shipping
-    the data twice.
+    ``*_physical.h5`` to harvest per-component sensitivity values, so
+    physical units (M/S, M/S**2) can be derived from the counts on the fly.
 
     :return: Total number of traces written across all chunks.
     """
@@ -613,6 +613,7 @@ def convert_all(
     if not counts_available:
         raise FileNotFoundError(f"No files matching *{counts_suffix} in {src_dir}")
 
+    years = list(years) if years is not None else []
     selected_years = sorted(years) if years else sorted(counts_available.keys())
 
     total = 0

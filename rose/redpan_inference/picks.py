@@ -133,16 +133,15 @@ def pred_postprocess(
     r_funM, r_funP, r_funS = np.zeros(n_len), np.zeros(n_len), np.zeros(n_len)
 
     for K in matches.items():
-        if K[1][2] is None or K[1][4] is None:
-            continue
         detect_st_pt = K[0]
         detect_ed_pt = K[1][0]
         # A negative start would count from the end of the record.
         win_st = max(0, detect_st_pt - err_win)
         win_ed = detect_ed_pt + err_win
 
-        r_funM[detect_st_pt:detect_ed_pt] = \
-            deepcopy(array_M_med[detect_st_pt:detect_ed_pt])
+        # trigger_onset gives the last sample of the detection, so it is kept too.
+        r_funM[detect_st_pt:detect_ed_pt + 1] = \
+            deepcopy(array_M_med[detect_st_pt:detect_ed_pt + 1])
         r_funP[win_st:win_ed] = deepcopy(array_P_med[win_st:win_ed])
         r_funS[win_st:win_ed] = deepcopy(array_S_med[win_st:win_ed])
 

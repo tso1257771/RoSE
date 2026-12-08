@@ -148,8 +148,9 @@ class _RP60Wrapper:
         from obspy import Stream
         from obspy.signal.trigger import trigger_onset
 
-        traces = {tr.stats.channel[-1]: tr for tr in stream}
-        if len(stream) != 3 or set(traces) != {"Z", "N", "E"}:
+        traces = {tr.stats.channel[-1:]: tr for tr in stream}
+        if (len(stream) != 3 or set(traces) != {"Z", "N", "E"}
+                or len({tr.id[:-1] for tr in stream}) != 1):
             raise ValueError(
                 "RED-PAN-60s takes one station with three traces Z, N and E, "
                 f"not {[tr.id for tr in stream]}"

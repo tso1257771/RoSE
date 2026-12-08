@@ -57,9 +57,9 @@ def test_generate_matching_noise_short_input_uses_iid_normal():
 
 
 def test_generate_matching_noise_no_rng_decoupled_from_global():
-    """Without a seeded rng, two calls produce *different* noise (so we
-    didn't accidentally make the default deterministic) AND seeding the
-    global np.random state has no effect."""
+    """Without a seeded rng, two calls produce *different* noise (the
+    default is not deterministic) AND seeding the global np.random state has
+    no effect."""
     ref = np.random.default_rng(0).normal(0, 1, 1000).astype(np.float32)
     np.random.seed(999)
     a = generate_matching_noise(ref, 200)
@@ -79,6 +79,23 @@ def test_redpan_wrapper_refuses_two_stations():
                      for sta in ("AAA", "BBB") for comp in "ZNE"])
     with pytest.raises(ValueError, match="one station"):
         _RP60Wrapper(redpan_obj=None).classify(stream)
+
+
+def test_redpan_wrapper_refuses_three_traces_of_different_stations():
+    """Traces Z, N and E of three stations, or one trace without a channel code,
+    are refused, not read as one station."""
+    import pytest
+    from obspy import Stream, Trace
+
+    from rose.pickers import _RP60Wrapper
+
+    mixed = Stream([Trace(np.zeros(100, np.float32), header={"station": sta, "channel": "HH" + comp})
+                    for sta, comp in zip(("AAA", "BBB", "CCC"), "ZNE")])
+    no_channel = Stream([Trace(np.zeros(100, np.float32), header={"station": "AAA", "channel": ch})
+                         for ch in ("HHZ", "HHN", "")])
+    for stream in (mixed, no_channel):
+        with pytest.raises(ValueError, match="one station"):
+            _RP60Wrapper(redpan_obj=None).classify(stream)
 
 
 def _three_traces(data):
@@ -124,7 +141,7 @@ def test_stream_standardize_trace_without_finite_samples_stays_nan():
 
 def test_pred_postprocess_keeps_an_early_detection():
     """A detection that starts less than mask_err_win after the record start
-    keeps its P and S probabilities."""
+    keeps its P and S probabilities, and its mask to its last sample."""
     n = 3000
     m = np.zeros(n)
     m[10:500] = 0.9
@@ -135,6 +152,7 @@ def test_pred_postprocess_keeps_an_early_detection():
     rp, rs, rm = pred_postprocess(p, s, m, dt=0.01)
     assert rp.max() == 0.8 and rs.max() == 0.7 and rm.max() == 0.9
     assert np.array_equal(rp[:600], p[:600]) and np.array_equal(rs[:600], s[:600])
+    assert np.array_equal(rm, m)
 
 
 class _StubRedpan:

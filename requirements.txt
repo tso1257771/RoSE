@@ -1,6 +1,6 @@
-# Pinned to the versions used to produce the published dataset
-# (Python 3.11). For CUDA torch, install separately with the matching
-# CUDA wheel from https://download.pytorch.org/whl/.
+# Pinned to the versions used to produce the published dataset, on Python
+# 3.11; NumPy 1.25 does not install on Python 3.12. For CUDA torch, install
+# separately with the matching CUDA wheel from https://download.pytorch.org/whl/.
 
 seisbench==0.10.2   # the seisbench_compat/ smoke test needs 0.11 or later
 obspy==1.4.0

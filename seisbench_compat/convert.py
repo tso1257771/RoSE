@@ -8,9 +8,8 @@ RoSE saves ``{config, dev_loss, epoch, model}`` dicts under
     <model_lowercase>/<weight_name>.json.v<version> # metadata
 
 This script writes that pair for both EQTransformer-RoSE and PhaseNet-RoSE
-into ``seisbench_compat/weights/``, ready to be uploaded to the SeisBench
-weight repository (the maintainers host the WebDAV server; see this
-directory's ``README.md``).
+into ``seisbench_compat/weights/``, in the layout of the SeisBench weight
+repository.
 
 Run from the RoSE repo root:
 

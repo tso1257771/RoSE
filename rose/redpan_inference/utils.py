@@ -112,7 +112,7 @@ def generate_matching_noise(reference_signal, output_length, rng=None):
         rng: Optional `np.random.Generator` for reproducible noise. When
              None (default), uses `np.random.default_rng()` — a fresh
              generator each call, independent of the global `np.random`
-             state, so calls elsewhere can't shift our distribution.
+             state, so other uses of that state do not change the noise.
 
     Returns:
         Noise array with matched spectral characteristics

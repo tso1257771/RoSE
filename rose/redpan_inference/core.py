@@ -88,7 +88,7 @@ class REDPAN:
         # None uses its defaults.
         self.postprocess_config = None
 
-        # Use uniform weights for accumulation (matches legacy median filter)
+        # Uniform weights: each output sample is the mean over the windows that hold it.
         self.position_weights = np.ones(self.pred_npts, dtype=np.float32)
 
         self._compiled_infer = None
@@ -127,9 +127,7 @@ class REDPAN:
 
         The front pad matches the first non-flat 5 s of each trace and the
         back pad the last, so neither end of the record has a step in
-        amplitude that the model could take for an onset. (A back pad
-        matched to the start of the record made spurious P picks in the
-        last second of the predictions.)
+        amplitude that the model could take for an onset.
 
         Args:
             wf: Input ObsPy stream

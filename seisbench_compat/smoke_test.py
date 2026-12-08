@@ -6,8 +6,8 @@ This script:
      is untouched).
   2. Loads ``EQTransformer.from_pretrained("rose")`` and
      ``PhaseNet.from_pretrained("rose")`` off the staged cache.
-  3. Re-loads the same checkpoints via :mod:`rose.pickers` (the legacy
-     path) and checks that every tensor in the two state_dicts is
+  3. Re-loads the same checkpoints via :mod:`rose.pickers` (the package
+     loaders) and checks that every tensor in the two state_dicts is
      bit-identical.
   4. Runs a forward pass on dummy input to confirm shape contracts.
 

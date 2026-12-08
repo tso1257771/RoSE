@@ -58,6 +58,31 @@ def test_safe_torch_load_rejects_non_allowlisted_object(tmp_path):
         safe_torch_load(path)
 
 
+class _BadTensorArgs:
+    """Pickles as a call of an allowlisted function with wrong arguments, so the
+    restricted unpickler raises TypeError."""
+
+    def __reduce__(self):
+        return (torch._utils._rebuild_tensor_v2, ("not a storage",))
+
+
+def test_safe_torch_load_does_not_retry_after_a_type_error(tmp_path, monkeypatch):
+    """A TypeError from the checkpoint is raised, not taken as a PyTorch without
+    weights_only and answered by a second load with the unrestricted loader."""
+    path = _save([_BadTensorArgs()], tmp_path)
+    calls = []
+    real_load = torch.load
+
+    def spy(*args, **kwargs):
+        calls.append(kwargs.get("weights_only"))
+        return real_load(*args, **kwargs)
+
+    monkeypatch.setattr(torch, "load", spy)
+    with pytest.raises(TypeError):
+        safe_torch_load(path)
+    assert calls == [True]
+
+
 def test_safe_torch_load_trusted_loads_arbitrary_object_and_warns(tmp_path, caplog):
     """`trusted=True` falls back to the unrestricted loader (and logs a warning)."""
     path = _save({"weird": argparse.Namespace(a=1, b=2)}, tmp_path)
