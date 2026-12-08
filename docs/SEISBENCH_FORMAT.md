@@ -84,7 +84,7 @@ chunks. `trace_chunk` and `trace_name` together address one waveform, and
 |---|---|
 | `trace_p_arrival_sample`, `trace_s_arrival_sample` | Sample index of the label on the trace, empty without a label. A negative value is a label shortly before the trace start. 51 P labels lie 5 to 15 ms before the trace start, where the sample would be `-1`: their sample is empty, their time is kept, and `trace_p_in_window` is False |
 | `trace_p_arrival_time`, `trace_s_arrival_time` | Label time, UTC (`final_arrival` of the pick table) |
-| `trace_p_status`, `trace_s_status` | `manual` (analyst time) or `repick` (RED-PAN-60s time) |
+| `trace_p_status`, `trace_s_status` | `manual` (analyst time) or `repick` (RED-PAN-60s time, or for some P labels the time of the AIC minimum, see `trace_p_repick_method`) |
 | `trace_p_repick_method` | `aic` where the RED-PAN P time was replaced by the time of the AIC minimum on the vertical component (22,099 labels), `redpan` for the other repicked P labels (57,597), empty for analyst labels and for 3 repicked P labels whose method is not recorded |
 | `trace_p_snr_db`, `trace_s_snr_db` | SNR of the label in dB, one decimal ([Label SNR](#label-snr)). Empty for a label outside the trace, less than 10 s after the trace start or less than 5 s before its end, and for 2 S labels without a component that counts (rule 4 below) |
 | `trace_p_in_window`, `trace_s_in_window` | True when the label lies inside the trace |
@@ -436,7 +436,7 @@ The metadata keep the `RO_station.csv` values.
 
 `rose_channel_epochs.csv` has one row for each of the 1,600 channel epochs of
 the station files that hold the start of an earthquake trace or noise window
-(225 stations).
+(225 stations: the station file of RO.CBBR has no EH channel for its two EH traces).
 
 | Column | Description |
 |---|---|

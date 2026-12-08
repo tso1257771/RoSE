@@ -121,7 +121,7 @@ _bins = pd.cut(pk.epi_dist, [0, 100, 200, 300, 600])
 for ph in "PS":
     g = pk[_shallow & (pk.phase == ph)].groupby(_bins[_shallow & (pk.phase == ph)], observed=True).TRes
     out(f"{ph} depth<60 median TRes by epi 0-100-200-300-600 km", [round(v, 2) for v in g.median()])
-    out(f"{ph} depth<60 picks by epi 0-100-200-300-600 km", g.size().tolist())
+    out(f"{ph} depth<60 picks with a residual by epi 0-100-200-300-600 km", g.count().tolist())
 
 # ---------------------------------------------------------------- earthquake metadata
 md = pd.concat([pd.read_csv(f, low_memory=False) for f in metadata_files()], ignore_index=True)

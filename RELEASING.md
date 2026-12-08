@@ -44,9 +44,9 @@ A software DOI can exist before the data record. The cross-references are added 
 
 ## What the Zenodo record actually contains
 
-The software record contains the GitHub source archive. Do not attach catalog,
-pick, waveform, or response files to the GitHub Release or the Zenodo software
-record unless the corresponding redistribution rights have been documented.
+The software record contains the GitHub source archive. Catalog, pick, waveform
+and response files belong in the dataset record and are not attached to the
+GitHub Release or the Zenodo software record.
 
 ## Concept DOI vs version DOI
 

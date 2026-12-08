@@ -47,7 +47,7 @@ from _common import (CATALOG_CSV, KOULAKOV_CSV, LAT_MAX, LAT_MIN, LON_MAX, LON_M
 
 R_EARTH = 6371.0
 # The two catalogs are told apart by the panel and its label, so both take one colour: the colour of the
-# Vrancea section trace in the inset. Blue and red mean P and S in Fig. 3, and a second colour pair here
+# Vrancea section trace in the inset. Blue and red mean P and S in fig03_pick_stat.py, and a second colour pair here
 # would give them a second meaning.
 C_BULLETIN = C_RELOC = "#542788"
 # The inset names two section traces, not the two catalogs, so it takes a
@@ -61,8 +61,8 @@ FS_LABEL = 9.5       # axis labels and colorbar labels
 FS_NOTE = 8.5        # labels inside the axes
 FS_TICK = 8.0        # tick labels and the smallest annotations
 CMAP_VP = "Greys"           # neutral, so the colored hypocenters stay readable on it
-CMAP_TIME = "plasma"        # perceptually uniform; viridis means depth in Fig. 1
-# The two lines of the 1-D model beside the Gorj sections take the P and S colours of Fig. 3 (fig03_pick_stat.py),
+CMAP_TIME = "plasma"        # perceptually uniform; viridis means depth in fig01_map.py
+# The two lines of the 1-D model beside the Gorj sections take the P and S colours of fig03_pick_stat.py,
 # so P and S have one colour pair in the paper.
 C_VP, C_VS = "#2f6f9f", "#c0504d"
 GORJ_MAINSHOCK = "2023_0000780"
@@ -168,6 +168,7 @@ def build_figure(kind="koulakov"):
     cat = pd.read_csv(CATALOG_CSV).dropna(
         subset=["latitude", "longitude", "depth", "raw_lat", "raw_lon", "raw_depth"])
     cat["time"] = pd.to_datetime(cat["time"], errors="coerce")
+    cat["raw_time"] = pd.to_datetime(cat["raw_time"], errors="coerce")
 
     deep = cat[cat.depth >= 60]
     vrancea = make_profile("Vrancea", deep.longitude, deep.latitude, 75.0, 40.0,
@@ -178,6 +179,11 @@ def build_figure(kind="koulakov"):
                    & cat.longitude.between(23.0, 23.3)]
     gorj = make_profile("Gorj", gorj_box.longitude, gorj_box.latitude, 8.0, 4.0,
                         0.0, 25.0, along_strike=True)
+    # the bulletin set of the Gorj sections is selected by the bulletin hypocenters and origin times
+    t0_raw = cat.loc[cat.event_index == GORJ_MAINSHOCK, "raw_time"].iloc[0]
+    gorj_raw = cat[(cat.raw_time >= "2023-01-01") & (cat.raw_depth < 60)
+                   & cat.raw_lat.between(45.05, 45.25)
+                   & cat.raw_lon.between(23.0, 23.3)]
     print(f"Vrancea section azimuth {vrancea.azimuth_deg:.0f} deg, "
           f"Gorj section azimuth {gorj.azimuth_deg:.0f} deg")
 
@@ -211,7 +217,7 @@ def build_figure(kind="koulakov"):
     ax_v_label = fig.add_subplot(gs_right_bot[0, 1])
     norm = Normalize(vmin=0.0, vmax=DAYS_MAX)
     sc = _gorj_map(ax_b, gorj_box, gorj, t0, norm)
-    _gorj_sections(ax_d_top, ax_d_bot, gorj_box, gorj, t0, norm)
+    _gorj_sections(ax_d_top, ax_d_bot, gorj_raw, gorj_box, gorj, t0_raw, t0, norm)
     _map_panel(ax_c, cat, vrancea, gorj)
     _koulakov_profile(ax_v, ax_v_label, gorj)
 
@@ -261,12 +267,16 @@ def _vrancea_panels(fig, ax_top, ax_bot, ax_h_top, ax_h_bot, cat, p: Profile, ki
         print(f"  Vp > 8.3 km/s at hypocenter, deeper than 60 km: bulletin "
               f"{100 * (vp_raw[ok_raw] > 8.3).mean():.1f}% of {int(ok_raw.sum())}, relocated "
               f"{100 * (vp_at[ok] > 8.3).mean():.1f}% of {int(ok.sum())}")
+    shared = []
     for lab, a, x, z, sel in (("bulletin", a_raw, x_raw, z_raw, sel_raw),
                               ("relocated", a_new, x_new, z_new, sel_new)):
         d = sel & (z >= 60)
+        shared.append((cat.event_index.values[d], [a[d]]))
         print(f"  {lab}: across strike MAD of hypocenters deeper than 60 km "
               f"{1.4826 * np.median(np.abs(a[d] - np.median(a[d]))):.1f} km, "
               f"depth 5-95% {np.percentile(z[d], 5):.0f}-{np.percentile(z[d], 95):.0f} km")
+    if interp is None:
+        _shared_check("Vrancea section, deeper than 60 km", shared)
 
     bins = np.arange(p.depth_min, p.depth_max + 5, 5)
     hist_max = 0.0
@@ -392,16 +402,37 @@ def _gorj_map(ax, g, p: Profile, t0, norm):
     return sc
 
 
-def _gorj_sections(ax_top, ax_bot, g, p: Profile, t0, norm):
-    days = _days(g, t0)
-    a_raw, x_raw, length = project(g.raw_lon.values, g.raw_lat.values, p)
-    a_new, x_new, _ = project(g.longitude.values, g.latitude.values, p)
+def _mad(v):
+    """Scaled median absolute deviation."""
+    return 1.4826 * np.median(np.abs(v - np.median(v)))
+
+
+def _shared_check(name, sets):
+    """Events in both sets, and the largest change of the printed scaled median absolute deviations when only
+    those events are used. Each set is (event ids, [coordinate arrays])."""
+    ids = [pd.Index(ev) for ev, _ in sets]
+    both = ids[0].intersection(ids[1])
+    diff = 0.0
+    for (_, coords), idx in zip(sets, ids):
+        keep = idx.isin(both)
+        diff = max(diff, *(abs(_mad(v[keep]) - _mad(v)) for v in coords))
+    print(f"{name}: {len(both)} events in both sets, scaled median absolute deviations on them "
+          f"differ by at most {diff:.2f} km")
+
+
+def _gorj_sections(ax_top, ax_bot, g_raw, g_new, p: Profile, t0_raw, t0, norm):
+    days_raw = (g_raw.raw_time - t0_raw).dt.total_seconds().to_numpy() / 86400.0
+    days_new = _days(g_new, t0)
+    a_raw, x_raw, length = project(g_raw.raw_lon.values, g_raw.raw_lat.values, p)
+    a_new, x_new, _ = project(g_new.longitude.values, g_new.latitude.values, p)
     sel_raw = (np.abs(x_raw) <= p.corridor_km) & (a_raw >= 0) & (a_raw <= length)
     sel_new = (np.abs(x_new) <= p.corridor_km) & (a_new >= 0) & (a_new <= length)
-    for ax, sel, a, x, z, label, colour in (
-            (ax_top, sel_raw, a_raw, x_raw, g.raw_depth.values, "Bulletin", C_BULLETIN),
-            (ax_bot, sel_new, a_new, x_new, g.depth.values, "Released", C_RELOC)):
+    shared = []
+    for ax, sel, days, g, a, x, z, label, colour in (
+            (ax_top, sel_raw, days_raw, g_raw, a_raw, x_raw, g_raw.raw_depth.values, "Bulletin", C_BULLETIN),
+            (ax_bot, sel_new, days_new, g_new, a_new, x_new, g_new.depth.values, "Released", C_RELOC)):
         m = sel & (days >= 0)
+        shared.append((g.event_index.values[m], [x[m], z[m]]))
         ax.scatter(a[m], z[m], s=0.7, c=np.clip(days[m], 0, DAYS_MAX), cmap=CMAP_TIME,
                    norm=norm, edgecolors="none", alpha=0.85, rasterized=True)
         ax.set_xlim(0, length)
@@ -419,6 +450,7 @@ def _gorj_sections(ax_top, ax_bot, g, p: Profile, t0, norm):
               f"depth 10-90% {np.percentile(z[m], 10):.1f}-{np.percentile(z[m], 90):.1f} km, "
               f"across strike MAD {1.4826 * np.median(np.abs(x[m] - np.median(x[m]))):.2f} km, "
               f"depth MAD {1.4826 * np.median(np.abs(z[m] - np.median(z[m]))):.2f} km")
+    _shared_check("Gorj sections", shared)
     ax_top.tick_params(axis="x", labelbottom=False)
     ax_top.text(0.0, 1.03, "A", transform=ax_top.transAxes, fontsize=FS_NOTE,
                 fontweight="bold")

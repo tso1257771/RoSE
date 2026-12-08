@@ -93,7 +93,7 @@ def build_figure():
 
     # (c) every pair, out to the farthest station, on a log count axis
     ax3 = fig.add_subplot(gs[1, 0])
-    ax3.hist(epi, bins=np.arange(0, 1325, 25), color=C_ONE,
+    ax3.hist(epi, bins=np.arange(0, 1350, 25), color=C_ONE,
              edgecolor="white", linewidth=0.5)
     ax3.set_yscale("log")
     ax3.set_xlim(0, 1325)

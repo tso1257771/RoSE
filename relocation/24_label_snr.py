@@ -1,6 +1,6 @@
 """SNR of every phase label from the released traces (trace_p_snr_db, trace_s_snr_db of data version 8).
 
-Callers: none import this file; 25_release_tables.py reads its output. It reads the release folder only (metadata
+25_release_tables.py reads its output. It reads the release folder only (metadata
 CSV as text, waveforms HDF5 opened read-only) and computes, for each label with trace_{p,s}_in_window True, the
 value of rose.qc.label_snr_db on the released trace (3 x trace_npts counts, ZNE): mean removed, 1 Hz 4th order
 Butterworth high-pass in one forward pass, RMS of the 5 s from the label sample over the RMS of the 5 s before it,

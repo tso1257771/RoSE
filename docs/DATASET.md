@@ -10,7 +10,7 @@ The files are in the RoSE data record on Zenodo
 ([`10.5281/zenodo.23153183`](https://doi.org/10.5281/zenodo.23153183)), not in
 this repository. They are restricted until the RoSE data paper is accepted.
 Until then, users must provide local copies that they are authorized to use.
-The published ROMPLUS 984--2022 release covers event catalog fields. It does
+The published ROMPLUS 984–2022 release covers event catalog fields. It does
 not include phase picks, waveforms, or response files.
 
 ## Content
@@ -19,8 +19,8 @@ not include phase picks, waveforms, or response files.
 |---|---|
 | Events | 19,230, of which 19,228 have waveforms (`2014_0001698` and `2020_0000816` have no recording with all three components) |
 | Earthquake traces | 222,433: train 157,256, dev 32,356, test 32,821 |
-| Labels inside the traces | 416,720: P 202,537, S 214,183, of which 39.15 % are RED-PAN-60s times. Test split: P 29,899, S 31,614 |
-| Pick table | 429,913 rows: 259,897 analyst times, 170,016 RED-PAN-60s times |
+| Labels inside the traces | 416,720: P 202,537, S 214,183, of which 39.15 % are repicked times (RED-PAN-60s, or the AIC minimum for some P labels). Test split: P 29,899, S 31,614 |
+| Pick table | 429,913 rows: 259,897 analyst times, 170,016 repicked times (RED-PAN-60s times, of which 23,700 P times were replaced by the time of the AIC minimum) |
 | Noise windows of 100 s | 89,670: train 63,205, dev 13,149, test 13,316 |
 | Adopted hypocenter | hypoDD 15,282 events, ADLoc 770, NIEP bulletin 3,178 |
 | Magnitudes | ROMPLUS ML and Mw 18,295 events, NIEP ML 19,076, NIEP Mw 118, no magnitude 77 |

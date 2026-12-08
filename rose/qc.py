@@ -22,7 +22,8 @@ def detect_clipping(
     ----------
     data : 1-D array
     n_consecutive : int
-        Minimum number of consecutive identical samples to flag as clipped.
+        Minimum number of consecutive samples within ``edge_fraction`` of the data range from the maximum, or
+        from the minimum, to flag as clipped (the samples need not be identical).
     edge_fraction : float
         Fraction of the data range that defines "near min/max".
 

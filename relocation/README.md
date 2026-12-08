@@ -52,7 +52,7 @@ lead from those tables to the files of data version 8.
 | 22 | `22_all_solutions.py` | Not in `run_all.sh`: every solution of each event with its own errors, in a copy of the version 7 event table (40 columns). hypoDD: every relocated event, including the crustal results that step 9 replaced by the bulletin origin; ADLoc: every located event, with the errors of step 21 (no depth error where the depth is at 0 or 198 km). Bulletin: the origin time error, the semi-axes and azimuth of the error ellipse, the depth error and the rms that the NIEP bulletin gives for the origin in `raw_*`, as text (`--bulletin-errors`, a local file read from the bulletin) |
 | 23 | `23_native_rates.py` | Not in `run_all.sh`: the sampling rate of every trace and noise window before the build resampled it to 100 Hz, from the header of its raw miniSEED record (the channel response periods only where no raw record is found; none was missing in data version 8). Lists the streams whose raw rate differs from `rose_channel_epochs.csv` |
 | 24 | `24_label_snr.py` | Not in `run_all.sh`: the SNR of every label from the released trace with `rose.qc.label_snr_db` (mean removed, 1 Hz high-pass, RMS of the 5 s from the label over the 5 s before, largest of the components without a run of 100 equal samples, in dB; no value for a label less than 10 s after the trace start or less than 5 s before its end). Reads the HDF5 files only |
-| 25 | `25_release_tables.py` | Not in `run_all.sh`: the 37 tables of data version 8 from those of version 7, step 22, step 23 and step 24, with the headers of `rose/schema.py` ([`docs/SEISBENCH_FORMAT.md`](../docs/SEISBENCH_FORMAT.md#changes-between-versions) lists every change). Every other cell keeps its text. It writes a new folder, and switches named in its docstring turn single changes off |
+| 25 | `25_release_tables.py` | Not in `run_all.sh`: the 37 tables of data version 8 from those of version 7, step 22, step 23 and step 24, with the headers of `rose/schema.py` ([`docs/SEISBENCH_FORMAT.md`](../docs/SEISBENCH_FORMAT.md#changes-between-versions) lists every change). Every other cell keeps its text. It writes a new folder, and switches named in its docstring turn single changes off. The release folder of data version 8 is these 37 tables, hard links to the 35 unchanged files of version 7 (the 33 HDF5 files, `chunks` and `rose_stationxml.zip`) and a new `SHA256SUMS` of the 72 files |
 | 26 | `26_burar_response.py` | Not in `run_all.sh`: no instrument response for RO.BURAR BH before 2017-10-05. The station file gives the channel epochs from 2002-08-08 to 2017-10-05 a response that is flat in neither velocity nor acceleration (`docs/SEISBENCH_FORMAT.md`, [Station files and responses](../docs/SEISBENCH_FORMAT.md#station-files-and-responses)). The step removes that response from `rose_stationxml.zip` and keeps the channel epochs and their sensor description. The metadata rows of the traces and noise windows on these epochs become `missing_response`, with empty `trace_unit_physical` and sensitivities. Their rows of `rose_channel_epochs.csv` get `response` = `none`, count their components as without a sensitivity, and get the flag `response_removed`. `SHA256SUMS` gets the new checksums. The later BH channel epochs of the station have no response in the input release. Waveforms, labels, picks, events and splits do not change. With `--link` it writes a complete release folder and checks every line of its `SHA256SUMS` |
 
 Each script's docstring gives its rule and its outputs. The settings that QuakeConsensus fixes (ADLoc, the
@@ -140,7 +140,7 @@ number in parentheses is the step that writes the file.
 | 14 | `fig05_relocate.out`, written by `paper/run_all.sh` from the event table of the data record | `work/starts.csv` (7), `hypodd_events.csv` (8), `catalog.csv` (9), the run folders (13) | none |
 | 15 | none | `work/picks_input.csv`, `work/seeds.csv` (1), `sites_xyz.csv` (3), `work/starts.csv` (7), `hypodd_events.csv` (8), `catalog.csv` (9), a run folder and the table link `growclust_table/` (13), with `--holdout` also the run on every site (13) | QuakeConsensus |
 | 16 | none | `folds`: the run `starts-stream` (13). `score`: also `work/starts.csv` (7), `hypodd_events.csv` (8), `catalog.csv` (9), the table link of that run (13), `folds.json` (16) and the four runs without a fold (13) | QuakeConsensus, the ISC tables of `--isc` (`matched.csv` and `isc_origins_parsed.csv`: the events matched to the ISC Bulletin), the EDRP90 focal mechanisms of `--fm` |
-| 17 | `Enhanced_ROMPLUS_picks.csv` | `work/sites.csv` (1), `work/velocity.npz` (2), the tables (3), `adloc_catalog.csv` (4), `work/starts.csv` (7), `hypodd_events.csv` (8), `catalog.csv` (9), the run `starts-stream` and its table link (13) | QuakeConsensus, the ISC table of `--isc` (`matched.csv`), the Wadati origin times of `--wadati` (`wadati.csv`), the per-event table of an earlier run of the method (`--step68`, `outside_rule_by_event.csv`) |
+| 17 | `Enhanced_ROMPLUS_picks.csv` | `work/sites.csv` (1), `work/velocity.npz` (2), the tables (3), `adloc_catalog.csv` (4), `work/starts.csv` (7), `hypodd_events.csv` (8), `catalog.csv` (9), the run `starts-stream` and its table link (13) | QuakeConsensus, the ISC table of `--isc` (`matched.csv`), the Wadati origin times of `--wadati` (`wadati.csv`), the per-event table of an earlier run of the method (`--earlier-run`, `outside_rule_by_event.csv`) |
 
 ## GrowClust3D (steps 12 to 15, optional)
 
@@ -197,7 +197,7 @@ differential time exceeds 0.3 s, the percentage whose measured value has the pre
 | Gorj, same events: depth MAD (start, hypoDD, GrowClust3D) | 1.42, 0.98, 0.78 km | 1.44, 0.98, 0.70 km | 1.42, 0.95, 0.76 km |
 | Vrancea, same events: across strike MAD (start, hypoDD, GrowClust3D) | 3.95, 3.69, 3.73 km | 3.99, 3.67, 3.73 km | 3.91, 3.63, 3.74 km |
 
-The MADs are those `paper/fig05_relocate.py` prints for Fig. 5 of the paper (1.4826 times the median absolute
+The MADs are those `paper/fig05_relocate.py` prints for Fig. 6 of the paper (1.4826 times the median absolute
 deviation, on its two sections), here on the events both relocated; step 14 first checks that it gives the numbers
 of `paper/fig05_relocate.py` for the relocated
 catalogue. The `catalog` run starts from hypoDD's locations, so its distance to hypoDD is a shift from its own
@@ -287,7 +287,7 @@ GrowClust3D.
 ## Geometry against the bulletin (step 16, optional)
 
 `16_geometry_check.py` asks where the relocated locations give a better geometry than the bulletin. Units
-fixed before any result: four regions (the Gorj box of Fig. 5 of the paper, Vrancea intermediate depth, Vrancea crustal, other
+fixed before any result: four regions (the Gorj box of Fig. 6 of the paper, Vrancea intermediate depth, Vrancea crustal, other
 crustal) and 0.5° cells of the bulletin epicentre. Only events a program relocated and kept count (the rule of step
 9); elsewhere a catalogue holds the ADLoc start or the bulletin origin. The cross-correlation links exist for 12,611
 of the 19,230 events (5,692 of the 10,746 other crustal ones), all with an ADLoc start; the others, including the
@@ -360,7 +360,7 @@ Each fold run took about 3.3 min on 16 threads.
 `17_fallback_check.py` asks whether the release would be better if no event fell back to the bulletin hypocentre:
 codes 0 and 5 would take the hypoDD result, codes 1, 3 and 4 the free ADLoc solution (hypoDD never ran on 3 and 4),
 code 2 keeps the bulletin. Measures: near-station S−P (`sp_near`), TRes with the origin time refit, the Wadati
-origin time, mean TRes (no vote). The step reads the results of an earlier run of the same method (`--step68`,
+origin time, mean TRes (no vote). The step reads the results of an earlier run of the same method (`--earlier-run`,
 not in this repository) and first reproduces them on its 15,774 hypoDD results. Verdict
 per group: 95 % bootstrap interval of the median paired difference over events; the summary in `groups.csv` follows
 the rule fixed in the script (vote of `sp_near`, refit and Wadati).

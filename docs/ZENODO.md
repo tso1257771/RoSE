@@ -16,7 +16,7 @@ release tags do not contain that file.
 The data record's files are restricted until the RoSE data paper is
 accepted. The authors plan to release the current version under CC BY 4.0 at that time.
 
-The CC BY 4.0 license for ROMPLUS 984--2022 covers the event catalog in that
+The CC BY 4.0 license for ROMPLUS 984–2022 covers the event catalog in that
 release. It does not cover phase picks, waveforms, response metadata, or later
 NIEP products.
 

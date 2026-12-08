@@ -48,7 +48,7 @@ relocation steps that build the release tables (`relocation/`).
 | Reproduce the relocated catalogue (ADLoc, station terms, hypoDD) | `bash relocation/run_all.sh` — see [`relocation/README.md`](relocation/README.md) (needs the data record and QuakeConsensus) |
 | Remake the figures, Table 3 and the text numbers of the dataset paper | `bash paper/run_all.sh` — see [`paper/README.md`](paper/README.md) (needs the data record) |
 | Deposit or update the Zenodo records                | [`docs/ZENODO.md`](docs/ZENODO.md) |
-| Load RoSE weights via `seisbench.models.X.from_pretrained("rose")` | [`seisbench_compat/README.md`](seisbench_compat/README.md) — converter + smoke test + the upstream-submission procedure |
+| Load RoSE weights via `seisbench.models.X.from_pretrained("rose")` | [`seisbench_compat/README.md`](seisbench_compat/README.md) — converter + smoke test |
 
 ---
 
@@ -65,8 +65,8 @@ cd RoSE
 uv venv --python 3.11 && source .venv/bin/activate
 uv pip install -e ".[cpu]"        # or .[cuda] for GPU work
 
-# B) pip (works everywhere)
-python -m venv .venv && source .venv/bin/activate
+# B) pip, Python 3.11 (the pinned versions of requirements.txt)
+python3.11 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt && pip install -e .
 
 # C) Docker (CPU-only image; mount data/ as a volume — see "Docker" below)
@@ -249,6 +249,9 @@ docker run --rm -it -v $(pwd)/data/rose:/data:ro \
     rose:cpu python 01_load_and_browse.py
 ```
 
+Example 03 also reads the station files (`rose_stationxml.zip` unpacked). The
+`Dockerfile` header gives its run line.
+
 The local `data/` directory is excluded from the image (`.dockerignore`). Mount
 it as a volume.
 
@@ -294,7 +297,7 @@ RoSE/                              # ── the RoSE software toolkit
 │   └── benchmark/                 #   the pipeline: run_inference.py (a) + build_leaderboard.py (b)
 │                                  #     + config.json + the bench_*/build_* stage scripts + data/ (test indices)
 └── seisbench_compat/              # ── bridge to seisbench.models.X.from_pretrained("rose")
-    │                              #   convert.py + smoke_test.py + README.md (upstream-submission procedure)
+    │                              #   convert.py + smoke_test.py + README.md
     └── weights/                   #   regenerated artifacts (gitignored): <model>/rose.{pt,json}.v1
 ```
 
@@ -351,7 +354,7 @@ GitHub's "Cite this repository" sidebar renders the same info from
 [`10.5281/zenodo.23153183`](https://doi.org/10.5281/zenodo.23153183), which
 resolves to the newest version; the versions are listed in
 [`docs/ZENODO.md`](docs/ZENODO.md#data-record-versions)) has its files
-restricted until the RoSE data paper is accepted. The ROMPLUS 984--2022 citation applies to
+restricted until the RoSE data paper is accepted. The ROMPLUS 984–2022 citation applies to
 the event catalog fields from that release. It does not apply to phase picks,
 waveforms, response metadata, or later NIEP products. Please also cite the
 networks that recorded the earthquake waveforms: RO ([`10.7914/SN/RO`](https://doi.org/10.7914/SN/RO)), GE ([`10.14470/TR560404`](https://doi.org/10.14470/TR560404)), BS ([`10.7914/SN/BS`](https://doi.org/10.7914/SN/BS)), MD ([`10.7914/SN/MD`](https://doi.org/10.7914/SN/MD)), SJ ([`10.7914/SN/SJ`](https://doi.org/10.7914/SN/SJ)), HU ([`10.14470/UH028726`](https://doi.org/10.14470/UH028726)), MN ([`10.13127/SD/fBBBtDtd6q`](https://doi.org/10.13127/SD/fBBBtDtd6q)), KO ([`10.7914/SN/KO`](https://doi.org/10.7914/SN/KO)), TU ([`10.7914/SN/TU`](https://doi.org/10.7914/SN/TU)) and CZ ([`10.7914/SN/CZ`](https://doi.org/10.7914/SN/CZ)).

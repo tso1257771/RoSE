@@ -1,6 +1,6 @@
 # Figures, Table 3 and text numbers of the dataset paper
 
-These scripts make Figs. 1 to 5, Table 3 and the numbers in the text of the RoSE dataset paper that come from
+These scripts make Figs. 1 to 6, Table 3 and the numbers in the text of the RoSE dataset paper that come from
 the released files and the benchmark tables. They read two sources:
 
 | Source | Path (environment variable) | Files read |
@@ -22,20 +22,21 @@ export MARTIN_VP_NC=/path/to/martin2006.nc          # optional, see below
 PYTHON=python bash paper/run_all.sh                 # outputs in outputs/paper/ (ROSE_PAPER_OUT)
 ```
 
-`run_all.sh` stops at the first script that fails. The Python environment needs pandas, NumPy, matplotlib and
-cartopy, and for the Martin version of Fig. 5 also h5py and SciPy. Cartopy downloads the Natural Earth
+`run_all.sh` stops at the first script that fails. The Python environment needs pandas, NumPy, matplotlib,
+cartopy, h5py and SciPy (h5py and SciPy for `fig_waveforms.py` and the Martin version of Fig. 6). Cartopy downloads the Natural Earth
 coastlines, borders, land and ocean on first use and keeps them in its data folder, so the first run needs a
 network connection. The scripts were run with Python 3.12,
 pandas 3.0.6, NumPy 2.3.5, matplotlib 3.11.2, cartopy 0.26.0, h5py 3.16.0 and SciPy 1.18.1.
 
 | Script | Output | Reads |
 |---|---|---|
-| `fig01_map.py` | `Fig01_Map.{png,pdf}` | event table, pick table, station positions |
-| `fig02_snr.py` | `Fig02_SNR.{png,pdf}` | earthquake metadata (`trace_{p,s}_snr_db`, `trace_{p,s}_status`) |
-| `fig03_pick_stat.py` | `Fig03_Pick_stat.{png,pdf}` | event table, pick table (distances and back azimuths) |
-| `fig04_catalog_stat.py` | `Fig04_Catalog_stat.{png,pdf}` | event table |
+| `fig01_map.py` | `Fig01_Map.{png,pdf}`, Fig. 1 of the paper | event table, pick table, station positions |
+| `fig_waveforms.py` | `Fig_waveforms.{png,pdf}`, Fig. 2 | earthquake metadata, waveform files |
+| `fig02_snr.py` | `Fig02_SNR.{png,pdf}`, Fig. 3 | earthquake metadata (`trace_{p,s}_snr_db`, `trace_{p,s}_status`) |
+| `fig03_pick_stat.py` | `Fig03_Pick_stat.{png,pdf}`, Fig. 4 | event table, pick table (distances and back azimuths) |
+| `fig04_catalog_stat.py` | `Fig04_Catalog_stat.{png,pdf}`, Fig. 5 | event table |
 | `fig05_relocate.py` | `Fig05_Relocate_Koulakov.{png,pdf}` | event table (released and `raw_*` columns), `relocation/koulakov2010_table2.csv` |
-| `fig05_relocate.py --vrancea-model martin` | `Fig05_Relocate.{png,pdf}`, the figure of the paper | the same, and the Martin et al. (2006) P model (`MARTIN_VP_NC`) |
+| `fig05_relocate.py --vrancea-model martin` | `Fig05_Relocate.{png,pdf}`, Fig. 6 | the same, and the Martin et al. (2006) P model (`MARTIN_VP_NC`) |
 | `table03_benchmark.py` | Table 3 values, printed | benchmark tables |
 | `text_numbers.py` | the numbers of the text, one `key<TAB>value` line each | event table, pick table, metadata, response periods, StationXML archive, benchmark tables |
 
@@ -62,5 +63,5 @@ The figure of the paper draws the three dimensional P model of Martin et al. (20
 sections, with its 8.3 km/s contour. The model may not be redistributed, so this repository does not include
 it. `MARTIN_VP_NC` names a local NetCDF file of it, with the variables `depth` (km), `latitude`, `longitude` and
 `vp` (km/s) on a regular grid. `run_all.sh` makes this version only when the variable is set. Without it,
-Fig. 5 is drawn on Table 2 of Koulakov et al. (2010), the one dimensional model of the relocation. Both
+Fig. 6 is drawn on Table 2 of Koulakov et al. (2010), the one dimensional model of the relocation. Both
 versions show that model's P and S velocities beside the relocated Gorj section.

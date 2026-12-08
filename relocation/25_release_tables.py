@@ -1,6 +1,6 @@
 """The tables of data version 8: the version 7 tables with the column changes of data version 8.
 
-Callers: none import this file. Inputs: the version 7 release folder (read only), the 40 column event table of step
+Inputs: the version 7 release folder (read only), the 40 column event table of step
 22, work/all_solutions_errors.csv of step 22 (depth_at_limit_ADLoc), the label SNR of step 24 and the native rates
 of step 23. Every cell is handled as text, so a cell that no rule below names keeps its bytes; the row order of
 every file is kept. The step first checks that pandas writes each unchanged version 7 file back byte for byte, so
