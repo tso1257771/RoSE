@@ -530,6 +530,36 @@ data.metadata.loc[year == "2024", "split"] = "test"
 
 ## Known issues in the earthquake traces
 
+### P times at the first sample of a trace
+
+703 P times with `trace_p_status` = `repick` lie within 0.2 s of the first
+sample of their trace and are not P arrivals. These traces start 31 to 50 s
+after the origin time at epicentral distances of 196 to 321 km, which is about
+the time of the P arrival, and the event waveform files hold no samples before
+this time. Where the analyst P pick was missing, the waveform given to RED-PAN
+started 10 s before the theoretical P time, and the part before the first
+recorded sample was filled with the median of the component. RED-PAN placed
+the P time at the step where the filled part meets the recording. No other
+RED-PAN P time lies within 1 s after the first sample of a trace.
+
+The release keeps the 703 times, and users should leave them out. Of them, 665
+lie before the trace (`trace_p_in_window` False; train 477, dev 83, test 105)
+and 38 are P labels inside it (train 29, dev 7, test 2). The benchmark does not
+score a label before its trace, so it leaves out the 105 and scores the 2. In
+the trace metadata the 703 are exactly the P times with the status `repick`
+whose sample index is below 20 or empty:
+
+```python
+m = data.metadata
+first_sample = (m["trace_p_status"] == "repick") & ~(m["trace_p_arrival_sample"] >= 20)   # 703 traces
+```
+
+Their `trace_p_snr_db` is empty, so a selection that keeps only the P labels
+with an SNR value also leaves them out, together with the other P labels
+without a value. The pick table has no SNR column. Their rows there are the P
+rows with `pick_source` = `repick` and the `event_index` and `station_id` of
+these traces (`source_id` and the stream of the trace).
+
 ### Late RED-PAN S labels at seven streams
 
 At 7 of the 112 streams with 100 or more RED-PAN S times that replaced or added
