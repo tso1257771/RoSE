@@ -66,9 +66,8 @@ def build_figure():
 
     catalog_clean = catalog.dropna(subset=["longitude", "latitude", "depth"])
     mag_data = pd.to_numeric(catalog_clean["Mw_ROMPLUS"], errors="coerce")
-    # Symbol area in points^2 = MW_SIZE * Mw^2, for the scatter and the size key alike. The figure prints at about
-    # half its size, and this factor keeps the symbols of the key apart at that size.
-    MW_SIZE = 4.0
+    # Symbol area in points^2 = MW_SIZE * Mw^2.
+    MW_SIZE = 0.5
     sizes = (mag_data.fillna(mag_data.min()) ** 2) * MW_SIZE
     n_nomag = int(mag_data.isna().sum())
     print(f"Fig1c: {n_nomag} events without a ROMPLUS Mw drawn at the minimum size")
@@ -90,12 +89,7 @@ def build_figure():
     # No ticks at the box corners, where the longitude, latitude and depth labels meet.
     ax_3d.set_xticks([22, 24, 26, 28])
     ax_3d.set_yticks([44, 45, 46, 47, 48])
-    # Size key: symbol area follows the same rule as the scatter above (s = MW_SIZE Mw^2).
-    key = [plt.scatter([], [], s=MW_SIZE * m ** 2, facecolors="none", edgecolors="black", linewidths=0.6)
-           for m in (2, 3, 4, 5)]
-    ax_3d.legend(key, ["2", "3", "4", "5"], title="ROMPLUS $M_w$", loc="center left", fontsize=FS_TICK,
-                 title_fontsize=FS_TICK, frameon=True, framealpha=0.9, borderpad=0.5, labelspacing=0.8,
-                 bbox_to_anchor=(0.0, 0.45))
+    # No size key: the caption states that the symbol area follows the ROMPLUS Mw.
     ax_3d.view_init(elev=20, azim=135)
     ax_3d.grid(True, alpha=0.3)
 

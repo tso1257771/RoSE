@@ -198,7 +198,7 @@ differential time exceeds 0.3 s, the percentage whose measured value has the pre
 | Gorj, same events: depth MAD (start, hypoDD, GrowClust3D) | 1.42, 0.98, 0.78 km | 1.44, 0.98, 0.70 km | 1.42, 0.95, 0.76 km |
 | Vrancea, same events: across strike MAD (start, hypoDD, GrowClust3D) | 3.95, 3.69, 3.73 km | 3.99, 3.67, 3.73 km | 3.91, 3.63, 3.74 km |
 
-The MADs are those `paper/fig05_relocate.py` prints for Fig. 6 of the paper (1.4826 times the median absolute
+The MADs are those `paper/fig05_relocate.py` prints for Fig. 5 of the paper (1.4826 times the median absolute
 deviation, on its two sections), here on the events both relocated; step 14 first checks that it gives the numbers
 of `paper/fig05_relocate.py` for the relocated
 catalogue. The `catalog` run starts from hypoDD's locations, so its distance to hypoDD is a shift from its own
@@ -288,7 +288,7 @@ GrowClust3D.
 ## Geometry against the bulletin (step 16, optional)
 
 `16_geometry_check.py` asks where the relocated locations give a better geometry than the bulletin. Units
-fixed before any result: four regions (the Gorj box of Fig. 6 of the paper, Vrancea intermediate depth, Vrancea crustal, other
+fixed before any result: four regions (the Gorj box of Fig. 5 of the paper, Vrancea intermediate depth, Vrancea crustal, other
 crustal) and 0.5° cells of the bulletin epicentre. Only events a program relocated and kept count (the rule of step
 9); elsewhere a catalogue holds the ADLoc start or the bulletin origin. The cross-correlation links exist for 12,611
 of the 19,230 events (5,692 of the 10,746 other crustal ones), all with an ADLoc start; the others, including the

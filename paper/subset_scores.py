@@ -1,4 +1,4 @@
-"""Table 4 and the benchmark numbers of the text on subsets of the RoSE test labels.
+"""Benchmark scores on subsets of the RoSE test labels.
 
 Reads the picks of each model on the test traces, phase_picking/results/predictions/<model>.preds.csv.gz: one row
 per model, test trace and phase, with every pick of that phase as [offset from the released label time (s),
@@ -7,7 +7,7 @@ in Table 3: of the picks at or above the threshold, the one closest to the label
 tolerance (threshold 0.3, P 0.5 s, S 1.0 s). The 105 P labels before the start of their trace are left out, as in
 Table 3. The script first checks that the picks give the true positives of rose_picking.csv at its six thresholds
 and the F1 of Table 3. It then prints:
-  Table 4   recall by released source depth, shallower than 60 km and 60 km or deeper.
+  depth     recall by released source depth, shallower than 60 km and 60 km or deeper.
   subsets   F1 without the flagged traces (rose_trace_flags.csv) and without the test traces of duplicate pairs
             that share a stream with the other event in another subset. The noise false positives of the full set
             are kept.
@@ -132,12 +132,12 @@ for m in ORDER:
 print(f"the picks give the true positives of rose_picking.csv for {len(ORDER)} models, P and S, "
       f"at {ref.loc[ORDER[0]].index.size} thresholds, and its F1 at {THR}")
 
-# ---------------------------------------------------------------- Table 4
+# ---------------------------------------------------------------- depth
 m0 = d[d.model == ORDER[0]]
 for ph in "PS":
     print(f"{ph} labels: shallower than 60 km {int(((m0.phase == ph) & ~m0.deep).sum()):,}, "
           f"60 km or deeper {int(((m0.phase == ph) & m0.deep).sum()):,}")
-print(f"\nTable 4: recall at {THR}, P shallower than 60 km, P 60 km or deeper, S shallower, S deeper")
+print(f"\nRecall at {THR}, P shallower than 60 km, P 60 km or deeper, S shallower, S deeper")
 for m in ORDER:
     x = d[d.model == m]
     cells = [stat(x[(x.phase == ph) & (x.deep == deep)], ph)["recall"] for ph in "PS" for deep in (False, True)]

@@ -18,7 +18,7 @@ import pandas as pd
 
 from _common import CATALOG_CSV, PICKS_CSV, savefig
 
-# P and S colours, the same in Figs. 4 and 6 of the paper. The pair stays distinct for colour-blind readers.
+# P and S colours. The pair stays distinct for colour-blind readers.
 C_P, C_S = "#2f6f9f", "#c0504d"
 C_ONE = "#5b7f9c"
 

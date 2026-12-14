@@ -8,8 +8,7 @@ the Vrancea intermediate depth nest and the 2023 Gorj Oltenia sequence.
 (b) map of the 2023 Gorj Oltenia sequence, relocated epicenters colored by
     time since the 14 February 2023 mainshock, with the section trace
     with an inset of Romania that shows both section traces
-(c) along strike depth sections of the Gorj sequence, same colors as (b),
-    with the P and S velocities of the 1-D model of the relocation beside them
+(c) along strike depth sections of the Gorj sequence, same colors as (b)
 
 The P model behind the Vrancea sections (--vrancea-model):
   koulakov  Table 2 of Koulakov et al. (2010), the 1-D model of the relocation
@@ -19,7 +18,6 @@ The P model behind the Vrancea sections (--vrancea-model):
             read from a local NetCDF file named by MARTIN_VP_NC (variables
             depth in km, latitude, longitude, vp in km/s); the model is not
             part of the release or of this toolkit; output Fig05_Relocate
-The Gorj panel shows Table 2 of Koulakov et al. (2010) in both.
 
 The strike of each body is the first principal axis of its epicenters, so
 no azimuth is typed in by hand. The script prints the azimuths it used and
@@ -46,10 +44,8 @@ from _common import (CATALOG_CSV, KOULAKOV_CSV, LAT_MAX, LAT_MIN, LON_MAX, LON_M
                      MARTIN_VP_NC, savefig)
 
 R_EARTH = 6371.0
-# The two catalogs are told apart by the panel and its label, so both take one colour: the colour of the
-# Vrancea section trace in the inset. Blue and red mean P and S in fig03_pick_stat.py, and a second colour pair here
-# would give them a second meaning.
-C_BULLETIN = C_RELOC = "#542788"
+# The two catalogs: blue for the bulletin, red for the relocated hypocenters.
+C_BULLETIN, C_RELOC = "#2f6f9f", "#c0504d"
 # The inset names two section traces, not the two catalogs, so it takes a
 # pair of its own.
 C_SEC_A, C_SEC_C = "#542788", "#b35806"
@@ -61,11 +57,13 @@ FS_LABEL = 9.5       # axis labels and colorbar labels
 FS_NOTE = 8.5        # labels inside the axes
 FS_TICK = 8.0        # tick labels and the smallest annotations
 CMAP_VP = "Greys"           # neutral, so the colored hypocenters stay readable on it
-CMAP_TIME = "plasma"        # perceptually uniform; viridis means depth in fig01_map.py
-# The two lines of the 1-D model beside the Gorj sections take the P and S colours of fig03_pick_stat.py,
-# so P and S have one colour pair in the paper.
-C_VP, C_VS = "#2f6f9f", "#c0504d"
+CMAP_TIME = "viridis"       # perceptually uniform, for days since the mainshock
 GORJ_MAINSHOCK = "2023_0000780"
+# The locator map inside panel (b), in axes fractions (x0, y0, width, height), and the latitude range of
+# panel (b), whose top leaves room for the map above the sequence. With the epicenters of data version 8
+# the map lies over one epicenter (23.112 E, 45.241 N); _cover_check prints the count.
+INSET = [0.005, 0.62, 0.52, 0.38]
+GORJ_LAT = (45.05, 45.32)
 DAYS_MAX = 180.0
 
 
@@ -193,13 +191,10 @@ def build_figure(kind="koulakov"):
                              bottom=0.11, hspace=0.30)
     gs_left = outer[:, 0].subgridspec(2, 2, width_ratios=[1.0, 0.17],
                                       hspace=0.12, wspace=0.14)
-    # The locator map only has to show where the two sections are, so it takes the free
-    # space above the epicenter panel rather than a column of its own.
+    # The locator map only has to show where the two sections are, so it sits
+    # inside the epicenter panel rather than taking a column of its own.
     gs_right_top = outer[0, 1].subgridspec(1, 1)
-    # The 1-D model of the relocation sits beside the relocated section, with
-    # its name in the cell above it.
-    gs_right_bot = outer[1, 1].subgridspec(2, 2, width_ratios=[1.0, 0.30], hspace=0.12,
-                                           wspace=0.10)
+    gs_right_bot = outer[1, 1].subgridspec(2, 1, hspace=0.12)
 
     ax_a_top = fig.add_subplot(gs_left[0, 0])
     ax_a_bot = fig.add_subplot(gs_left[1, 0], sharex=ax_a_top, sharey=ax_a_top)
@@ -208,18 +203,15 @@ def build_figure(kind="koulakov"):
     _vrancea_panels(fig, ax_a_top, ax_a_bot, ax_h_top, ax_h_bot, cat, vrancea, kind)
 
     ax_b = fig.add_subplot(gs_right_top[0, 0])
-    # The locator map sits above (b), not inside it: inside the map every corner hides Gorj epicenters.
-    ax_c = fig.add_axes([0.60, 0.905, 0.28, 0.088], projection=ccrs.PlateCarree())
+    ax_c = ax_b.inset_axes(INSET, projection=ccrs.PlateCarree())
     ax_c.set_facecolor("white")
     ax_d_top = fig.add_subplot(gs_right_bot[0, 0])
     ax_d_bot = fig.add_subplot(gs_right_bot[1, 0], sharex=ax_d_top, sharey=ax_d_top)
-    ax_v = fig.add_subplot(gs_right_bot[1, 1], sharey=ax_d_bot)
-    ax_v_label = fig.add_subplot(gs_right_bot[0, 1])
     norm = Normalize(vmin=0.0, vmax=DAYS_MAX)
     sc = _gorj_map(ax_b, gorj_box, gorj, t0, norm)
     _gorj_sections(ax_d_top, ax_d_bot, gorj_raw, gorj_box, gorj, t0_raw, t0, norm)
     _map_panel(ax_c, cat, vrancea, gorj)
-    _koulakov_profile(ax_v, ax_v_label, gorj)
+    _cover_check(fig, ax_b, ax_c, ax_h_top, gorj_box)
 
     # (b) and (c) share this scale, so the bar spans both of them.
     bbox = ax_d_bot.get_position()
@@ -233,7 +225,7 @@ def build_figure(kind="koulakov"):
     # The locator map is an inset of (b) and carries its own title, so it takes
     # no panel letter of its own.
     for ax, tag, dx, dy in ((ax_a_top, "(a)", -0.125, 1.32), (ax_b, "(b)", -0.145, 1.06),
-                            (ax_d_top, "(c)", -0.175, 1.12)):
+                            (ax_d_top, "(c)", -0.115, 1.12)):
         ax.text(dx, dy, tag, transform=ax.transAxes, fontsize=FS_PANEL,
                 fontweight="bold", va="bottom", ha="left")
     return fig
@@ -281,8 +273,8 @@ def _vrancea_panels(fig, ax_top, ax_bot, ax_h_top, ax_h_bot, cat, p: Profile, ki
     bins = np.arange(p.depth_min, p.depth_max + 5, 5)
     hist_max = 0.0
     for ax, axh, sel, a, z, colour, label in (
-            (ax_top, ax_h_top, sel_raw, a_raw, z_raw, C_BULLETIN, "Bulletin"),
-            (ax_bot, ax_h_bot, sel_new, a_new, z_new, C_RELOC, "Released")):
+            (ax_top, ax_h_top, sel_raw, a_raw, z_raw, C_BULLETIN, "bulletin"),
+            (ax_bot, ax_h_bot, sel_new, a_new, z_new, C_RELOC, "relocated")):
         im = ax.imshow(vp_grid, extent=[along.min(), along.max(), depth_axis.max(), depth_axis.min()],
                        aspect="auto", cmap=CMAP_VP, vmin=7.8, vmax=8.9,
                        alpha=0.85, interpolation="bilinear", zorder=0)
@@ -304,7 +296,7 @@ def _vrancea_panels(fig, ax_top, ax_bot, ax_h_top, ax_h_bot, cat, p: Profile, ki
         ax.tick_params(labelsize=FS_TICK)
         ax.xaxis.set_major_locator(plt.MultipleLocator(50))
         ax.text(0.025, 0.94, f"{label} hypocenters", transform=ax.transAxes,
-                fontsize=FS_NOTE, fontweight="bold", va="top", color="0.1",
+                fontsize=FS_NOTE, fontweight="bold", va="top", color=colour,
                 bbox=dict(boxstyle="round,pad=0.25", facecolor="white", alpha=0.9,
                           edgecolor="0.4", linewidth=0.6))
         # depth frequency of this catalog, same corridor, 5 km bins
@@ -329,14 +321,13 @@ def _vrancea_panels(fig, ax_top, ax_bot, ax_h_top, ax_h_bot, cat, p: Profile, ki
     # "events" sits above the top histogram, where the long axis label of the
     # section below cannot reach it.
     ax_h_top.set_title("events", fontsize=FS_TICK, pad=3)
-    ax_h_bot.set_xlabel("events", fontsize=FS_TICK, labelpad=2)
 
     bbox_top = ax_top.get_position()
     cax = fig.add_axes([bbox_top.x0, bbox_top.y1 + 0.024, bbox_top.width, 0.016])
     cbar = fig.colorbar(im, cax=cax, orientation="horizontal")
     source = "Martin et al. (2006)" if interp is not None else "Koulakov et al. (2010), 1-D"
     cbar.set_label(f"P wave velocity (km s$^{{-1}}$)\n{source}", fontsize=FS_LABEL,
-                   fontweight="bold", labelpad=7, linespacing=1.3)
+                   fontweight="bold", labelpad=3, linespacing=1.3)
     cax.tick_params(labelsize=FS_TICK)
     cax.xaxis.set_ticks_position("top")
     cax.xaxis.set_label_position("top")
@@ -388,12 +379,12 @@ def _gorj_map(ax, g, p: Profile, t0, norm):
           f"{int((days > DAYS_MAX).sum())} later than {DAYS_MAX:.0f} days (drawn at the top of the scale)")
     ax.set_xlabel("Longitude (° E)", fontsize=FS_LABEL, fontweight="bold")
     ax.set_ylabel("Latitude (° N)", fontsize=FS_LABEL, fontweight="bold", labelpad=1)
-    ax.set_title("Gorj 2023, released epicenters", fontsize=FS_LABEL,
+    ax.set_title("Gorj 2023, relocated epicenters", fontsize=FS_LABEL,
                  fontweight="bold", pad=4)
     # Room above the sequence for the locator map, so it covers no epicenters.
     # Only the latitude range is fixed: the equal distance aspect then sets the
     # longitude range from the shape of the panel, with no limits to ignore.
-    ax.set_ylim(45.05, 45.30)
+    ax.set_ylim(*GORJ_LAT)
     ax.set_aspect(1.0 / np.cos(np.deg2rad(45.15)), adjustable="datalim")
     ax.grid(True, alpha=0.3, linestyle="--", linewidth=0.5)
     ax.tick_params(labelsize=FS_TICK)
@@ -429,8 +420,8 @@ def _gorj_sections(ax_top, ax_bot, g_raw, g_new, p: Profile, t0_raw, t0, norm):
     sel_new = (np.abs(x_new) <= p.corridor_km) & (a_new >= 0) & (a_new <= length)
     shared = []
     for ax, sel, days, g, a, x, z, label, colour in (
-            (ax_top, sel_raw, days_raw, g_raw, a_raw, x_raw, g_raw.raw_depth.values, "Bulletin", C_BULLETIN),
-            (ax_bot, sel_new, days_new, g_new, a_new, x_new, g_new.depth.values, "Released", C_RELOC)):
+            (ax_top, sel_raw, days_raw, g_raw, a_raw, x_raw, g_raw.raw_depth.values, "bulletin", C_BULLETIN),
+            (ax_bot, sel_new, days_new, g_new, a_new, x_new, g_new.depth.values, "relocated", C_RELOC)):
         m = sel & (days >= 0)
         shared.append((g.event_index.values[m], [x[m], z[m]]))
         ax.scatter(a[m], z[m], s=0.7, c=np.clip(days[m], 0, DAYS_MAX), cmap=CMAP_TIME,
@@ -442,7 +433,7 @@ def _gorj_sections(ax_top, ax_bot, g_raw, g_new, p: Profile, t0_raw, t0, norm):
         ax.xaxis.set_major_locator(plt.MultipleLocator(4))
         ax.yaxis.set_major_locator(plt.MultipleLocator(10))
         ax.text(0.02, 0.94, f"{label} hypocenters", transform=ax.transAxes,
-                fontsize=FS_NOTE, fontweight="bold", va="top", color="0.1",
+                fontsize=FS_NOTE, fontweight="bold", va="top", color=colour,
                 bbox=dict(boxstyle="round,pad=0.25", facecolor="white", alpha=0.9,
                           edgecolor="0.4", linewidth=0.6))
         ax.grid(True, alpha=0.3, linestyle="--", linewidth=0.5)
@@ -461,31 +452,20 @@ def _gorj_sections(ax_top, ax_bot, g_raw, g_new, p: Profile, t0_raw, t0, norm):
                       fontsize=FS_LABEL, fontweight="bold", linespacing=1.3)
 
 
-def _koulakov_profile(ax, ax_label, p: Profile):
-    """P and S velocities of the 1-D model of the relocation over the depth range of the Gorj sections,
-    with the nodes of Table 2 as dots (the model is linear between them). The lines are labeled where they
-    start, and the model and unit are named in the cell above, because an axis label here would run into
-    the long label of the section beside it."""
-    z = np.linspace(p.depth_min, p.depth_max, 251)
-    vp, vs = koulakov_vp_vs(z)
-    k = pd.read_csv(KOULAKOV_CSV, comment="#")
-    nodes = k[k.depth_km.between(p.depth_min, p.depth_max)]
-    for v, vn, colour, lab, dx, ha in ((vp, nodes.vp_kms, C_VP, "P", -0.25, "right"),
-                                       (vs, nodes.vs_kms, C_VS, "S", 0.25, "left")):
-        ax.plot(v, z, color=colour, lw=1.3)
-        ax.plot(vn, nodes.depth_km, "o", color=colour, ms=3.2, zorder=3)
-        ax.text(v[0] + dx, p.depth_min + 3.0, lab, color=colour, fontsize=FS_LABEL, fontweight="bold",
-                ha=ha, va="center")
-    ax.set_xlim(2.8, 7.0)
-    ax.xaxis.set_major_locator(plt.MultipleLocator(2))
-    ax.tick_params(axis="y", labelleft=False)
-    ax.tick_params(axis="x", labelsize=FS_TICK)
-    ax.grid(True, alpha=0.3, linestyle="--", linewidth=0.5)
-    ax_label.axis("off")
-    ax_label.text(0.5, 0.0, "Velocity\n(km s$^{-1}$),\nKoulakov\net al. (2010)", transform=ax_label.transAxes,
-                  ha="center", va="bottom", fontsize=FS_TICK, linespacing=1.3)
-    for zn, a_vp, a_vs in zip(nodes.depth_km, nodes.vp_kms, nodes.vs_kms):
-        print(f"Koulakov node {zn:.0f} km: Vp {a_vp:.2f}, Vs {a_vs:.2f} km/s")
+def _cover_check(fig, ax_b, ax_c, ax_h, g):
+    """Print the number of Gorj epicenters of panel (b) under the locator map, and the gap between the latitude
+    label of (b) and the longest bar of the histogram beside it."""
+    fig.canvas.draw()
+    box = ax_c.get_window_extent()
+    xy = ax_b.transData.transform(np.column_stack([g.longitude.values, g.latitude.values]))
+    under = (xy[:, 0] > box.x0) & (xy[:, 0] < box.x1) & (xy[:, 1] > box.y0) & (xy[:, 1] < box.y1)
+    print(f"Locator map inside (b): {int(under.sum())} of {len(g)} epicenters lie under it")
+    lab = ax_b.yaxis.label.get_window_extent()
+    bars = [b.get_window_extent() for b in ax_h.patches]
+    beside = [b for b in bars if b.y1 > lab.y0 and b.y0 < lab.y1]
+    gap = (lab.x0 - max(b.x1 for b in beside)) / fig.dpi * 72 if beside else float("nan")
+    print(f"Latitude label of (b): {gap:.1f} pt right of the longest histogram bar beside it")
+    assert not beside or gap > 0, "the latitude label of (b) lies over the histogram of (a)"
 
 
 def _map_panel(ax, cat, vrancea: Profile, gorj: Profile):
@@ -507,8 +487,8 @@ def _map_panel(ax, cat, vrancea: Profile, gorj: Profile):
     # Each section is named beside itself. A legend box inside a locator map
     # this size covers more of the map than it explains.
     for p, colour, label, dx, dy, ha in (
-            (vrancea, C_SEC_A, "Vrancea (a)", -1.6, 1.6, "center"),
-            (gorj, C_SEC_C, "Gorj (b, c)", 1.2, -0.80, "center")):
+            (vrancea, C_SEC_A, "Vrancea (a)", 0.35, 0.45, "left"),
+            (gorj, C_SEC_C, "Gorj (c)", 0.0, -0.80, "center")):
         ax.plot([p.lon0, p.lon1], [p.lat0, p.lat1], color=colour, linewidth=2.0,
                 transform=ccrs.PlateCarree(), zorder=5)
         ax.text((p.lon0 + p.lon1) / 2 + dx, (p.lat0 + p.lat1) / 2 + dy, label,

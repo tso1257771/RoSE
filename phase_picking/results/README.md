@@ -57,7 +57,7 @@ tables.
   trace and labelled phase (`trace_name`, `source_id` and `phase` join it to
   the release metadata), and in `preds` every pick of that phase at a
   probability of 0.05 or more as `[offset from the label time (s),
-  probability]`. `paper/table04_subsets.py` scores the subsets of the paper
+  probability]`. `paper/subset_scores.py` scores subsets of the test labels
   from them and first checks that they give the true positives of
   `rose_picking.csv`.
 
