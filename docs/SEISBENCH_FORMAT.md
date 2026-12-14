@@ -539,8 +539,10 @@ the time of the P arrival, and the event waveform files hold no samples before
 this time. Where the analyst P pick was missing, the waveform given to RED-PAN
 started 10 s before the theoretical P time, and the part before the first
 recorded sample was filled with the median of the component. RED-PAN placed
-the P time at the step where the filled part meets the recording. No other
-RED-PAN P time lies within 1 s after the first sample of a trace.
+the P time at the step where the filled part meets the recording. For 3 of
+the 703 the method of the repick is not recorded (`trace_p_repick_method` is
+empty). No other RED-PAN P time lies within 1 s after the first sample of a
+trace.
 
 The release keeps the 703 times, and users should leave them out. Of them, 665
 lie before the trace (`trace_p_in_window` False; train 477, dev 83, test 105)
