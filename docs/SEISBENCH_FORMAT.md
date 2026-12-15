@@ -591,9 +591,11 @@ data = RoSE(path)
 data.filter(data.metadata["trace_p_status"].notna(), inplace=True)   # leaves out 19,230 traces
 ```
 
-Their S labels can be used for S picking. The benchmark of this toolkit
-(`phase_picking/benchmark/bench_pickers_rose.py`) scores these traces, and a
-P pick on one of them has no label to match, so it counts as a false positive.
+Their S labels can be used for S picking. The RoSE benchmark of this toolkit
+counts false picks on the noise windows only
+([`phase_picking/results/README.md`](../phase_picking/results/README.md)), so
+a P pick on one of these traces counts neither as a true nor as a false
+positive there.
 
 ### Late RED-PAN S labels at seven streams
 
