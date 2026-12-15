@@ -314,9 +314,10 @@ RoSE/                              # ── the RoSE software toolkit
 the dataset: event parameters, hypocenters, magnitudes, analyst picks,
 RED-PAN-60s repicks, waveforms and station files.
 [`docs/SEISBENCH_FORMAT.md`](docs/SEISBENCH_FORMAT.md#known-issues-in-the-earthquake-traces)
-lists the known issues, among them 45 earthquakes entered twice in the
-bulletin, late RED-PAN S labels at seven streams, and traces recorded at 200 Hz
-that were decimated without a low-pass filter.
+lists the known issues, among them 19,230 traces without a P label, 45
+earthquakes entered twice in the bulletin, late RED-PAN S labels at seven
+streams, and traces recorded at 200 Hz that were decimated without a low-pass
+filter.
 
 ---
 

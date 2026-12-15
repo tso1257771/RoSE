@@ -128,6 +128,18 @@ larger events (median magnitude 4.6) whose noise above 1 Hz is low (2 to 120
 counts RMS, 5 to 95 % range). 69 values lie below −10 dB (42 P, 27 S, 61 of
 them analyst labels). Their noise window is louder than the signal window.
 
+The release applies no minimum SNR. Every earthquake trace with a label is
+kept, and users set their own threshold. The larger of the two label SNR
+values of a trace is below 0 dB for 979 of the 222,433 earthquake traces
+(0.4 %), below 3 dB for 12,789 (5.7 %) and below 6 dB for 37,019 (16.6 %).
+To keep the traces with a label of 6 dB or more:
+
+```python
+data = RoSE(path)
+m = data.metadata
+data.filter(m[["trace_p_snr_db", "trace_s_snr_db"]].max(axis=1) >= 6, inplace=True)
+```
+
 ### Units and instrument response
 
 | Column | Description |
@@ -561,6 +573,27 @@ with an SNR value also leaves them out, together with the other P labels
 without a value. The pick table has no SNR column. Their rows there are the P
 rows with `pick_source` = `repick` and the `event_index` and `station_id` of
 these traces (`source_id` and the stream of the trace).
+
+### Traces without a P label
+
+19,230 earthquake traces (train 13,591, dev 2,822, test 2,817) have no P
+label, and their `trace_p_status` is empty. The analyst picked only S for
+their stream, and the repicking added no P time. Their waveform starts 30 s
+before the analyst S time (29.9 to 30.1 s for 99.4 % of them), so the time of
+the P arrival lies inside most of these traces, without a label. The theoretical P time, computed
+as for `trace_p_theoretical_time` (which is empty for these traces), lies
+inside 18,925 of them, 6,127 of these in the first 10 s, and before the first
+sample of 305. Whether the P arrival is visible was not checked. A selection
+for training or testing P picking should leave them out:
+
+```python
+data = RoSE(path)
+data.filter(data.metadata["trace_p_status"].notna(), inplace=True)   # leaves out 19,230 traces
+```
+
+Their S labels can be used for S picking. The benchmark of this toolkit
+(`phase_picking/benchmark/bench_pickers_rose.py`) scores these traces, and a
+P pick on one of them has no label to match, so it counts as a false positive.
 
 ### Late RED-PAN S labels at seven streams
 
