@@ -60,7 +60,7 @@ CMAP_VP = "Greys"           # neutral, so the colored hypocenters stay readable 
 CMAP_TIME = "viridis"       # perceptually uniform, for days since the mainshock
 GORJ_MAINSHOCK = "2023_0000780"
 # The locator map inside panel (b), in axes fractions (x0, y0, width, height), and the latitude range of
-# panel (b), whose top leaves room for the map above the sequence. With the epicenters of data version 8
+# panel (b), whose top leaves room for the map above the sequence. With the released epicenters
 # the map lies over one epicenter (23.112 E, 45.241 N); _cover_check prints the count.
 INSET = [0.005, 0.62, 0.52, 0.38]
 GORJ_LAT = (45.05, 45.32)

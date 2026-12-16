@@ -9,8 +9,8 @@ trained on Taiwan + STEAD + INSTANCE plus Romanian (RO) events with the same
 development and test split as RoSE — see `../models/README.md`) — plus six
 SeisBench baselines (EQT and PhaseNet with the `instance`, `ethz` and `stead` weights,
 version 2 of each, the version `from_pretrained` returned when the tables were made).
-The RoSE tables are computed on the test split of data version 6. Data versions
-7 and 8 have the same traces, labels and split.
+The RoSE tables are computed on the test split of data version 6. Later versions
+have the same traces, labels and split.
 
 Each pool is scored with its own noise: the RoSE test traces with the 13 316
 noise windows of the RoSE test split, and the STEAD events with the STEAD noise

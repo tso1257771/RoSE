@@ -8,9 +8,8 @@ multi-GB waveform datasets. This script (re)builds them:
   * ``rose_test_index.csv``: the ``split == "test"`` rows of the split index
     given by --split-index. The committed file was taken from the ``split``
     column of the released metadata of every chunk, with a ``trace_chunk``
-    column. The ``rose_split_index.csv`` that ``training/build_rose_split_index.py``
-    writes into the data folder has no ``trace_chunk`` column and leaves out
-    the ``{YEAR}b`` chunks (458 test traces), so it does not give the same file.
+    column, which the ``rose_split_index.csv`` of
+    ``training/build_rose_split_index.py`` does not have.
   * ``stead_test_index.csv`` / ``stead_noise_index.csv`` — byte copies of
     ``metadata.csv`` / ``metadata_noise.csv`` from the prepared STEAD test
     directory. Only refreshed when ``--stead-dir`` is given (the STEAD

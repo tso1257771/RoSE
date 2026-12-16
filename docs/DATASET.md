@@ -3,15 +3,12 @@
 RoSE holds waveforms of Romanian local earthquakes of 2014 to 2024 in
 SeisBench format, with phase labels, an event table, a pick table and station
 files. This page gives the content
-of data version 8 and where each part comes from.
+of data version 9 and where each part comes from.
 [`SEISBENCH_FORMAT.md`](SEISBENCH_FORMAT.md) describes every file and column.
 
 The files are in the RoSE data record on Zenodo
 ([`10.5281/zenodo.23153183`](https://doi.org/10.5281/zenodo.23153183)), not in
-this repository. They are restricted until the RoSE data paper is accepted.
-Until then, users must provide local copies that they are authorized to use.
-The published ROMPLUS 984–2022 release covers event catalog fields. It does
-not include phase picks, waveforms, or response files.
+this repository. [`ZENODO.md`](ZENODO.md) describes the record and its versions.
 
 ## Content
 

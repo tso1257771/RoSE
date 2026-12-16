@@ -1,4 +1,4 @@
-"""The release headers of rose.schema (data version 8), and the release itself when ROSE_V8_DIR is set."""
+"""The release headers of rose.schema, and the release itself when ROSE_RELEASE is set."""
 from __future__ import annotations
 
 import os
@@ -40,9 +40,9 @@ def test_renamed_and_dropped_names_are_gone():
     assert found == ["trace_p_arrival_sample", "trace_s_arrival_sample"]
 
 
-@pytest.mark.skipif(not os.environ.get("ROSE_V8_DIR"), reason="set ROSE_V8_DIR to a data version 8 folder")
+@pytest.mark.skipif(not os.environ.get("ROSE_RELEASE"), reason="set ROSE_RELEASE to the unpacked data record")
 def test_release_headers():
-    root = Path(os.environ["ROSE_V8_DIR"])
+    root = Path(os.environ["ROSE_RELEASE"])
 
     def header(p):
         return p.open().readline().rstrip("\n").split(",")

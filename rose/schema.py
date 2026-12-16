@@ -1,4 +1,4 @@
-"""Column order of the released tables from data version 8.
+"""Column order of the released tables (data versions 8 and 9).
 
 One list per file, in file order. relocation/25_release_tables.py writes the files with these headers and the
 tests check them. Earlier data versions have other headers (docs/SEISBENCH_FORMAT.md, section "Changes between versions").
@@ -83,7 +83,7 @@ BUILD_RECORD_COLUMNS = {
 TIME_FORMAT = "%Y-%m-%dT%H:%M:%S.%f"
 TIME_PATTERN = r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}$"
 
-# Old name -> new name, data version 7 -> 8 (values: docs/SEISBENCH_FORMAT.md, "Changes between versions").
+# Old name -> new name, data version 7 -> 8 (values: docs/ZENODO.md, "Reading earlier versions").
 RENAMED_V8 = {
     "Enhanced_ROMPLUS_catalog.csv": {"TRes_MAD": "TRes_MedAE"},
     "rose_channel_epochs.csv": {"sample_rate": "sample_rate_hz"},

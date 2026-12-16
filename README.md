@@ -10,15 +10,14 @@
 
 This repository contains software for the **RoSE Romanian seismic dataset**
 (2014–2024) in [SeisBench](https://github.com/seisbench/seisbench) format.
-Data version 8 has 19,230 events, 222,433 earthquake traces with 416,720 phase
+Data version 9 has 19,230 events, 222,433 earthquake traces with 416,720 phase
 labels, a pick table of 429,913 picks, and 89,670 noise windows of 100 s from
 the same stations ([`docs/DATASET.md`](docs/DATASET.md)). The bulletin origins
 of all events come from the NIEP analyst bulletin, and the magnitudes from the
 ROMPLUS catalog and the NIEP bulletin. The hypocenters are relocated with ADLoc
 and hypoDD ([`relocation/`](relocation/README.md)). The analyst picks, waveform
 windows, and response files were supplied separately for this study. They are
-not part of ROMPLUS. The data files are restricted until the RoSE data paper is
-accepted. The authors plan to release them under CC BY 4.0 at that time.
+not part of ROMPLUS.
 
 The repository also has the train, dev and test split, training scripts that
 fine-tune `seisbench.models.EQTransformer` and `PhaseNet` on RoSE, three
@@ -44,7 +43,7 @@ release tables (`relocation/`).
 | Build the SeisBench bundle from the native HDF5    | [`docs/DATASET.md`](docs/DATASET.md#native-hdf5-schema) + `rose.convert.convert_all` |
 | Reproduce the relocated catalogue (ADLoc, station terms, hypoDD) | `bash relocation/run_all.sh` — see [`relocation/README.md`](relocation/README.md) (needs the data record and QuakeConsensus) |
 | Remake the figures, Table 3 and the text numbers of the dataset paper | `bash paper/run_all.sh` — see [`paper/README.md`](paper/README.md) (needs the data record) |
-| Deposit or update the Zenodo records                | [`docs/ZENODO.md`](docs/ZENODO.md) |
+| See the Zenodo records and what changed between data versions | [`docs/ZENODO.md`](docs/ZENODO.md) |
 | Load RoSE weights via `seisbench.models.X.from_pretrained("rose")` | [`seisbench_compat/README.md`](seisbench_compat/README.md) — converter + smoke test |
 
 ---
@@ -112,7 +111,7 @@ Three runnable examples, each end-to-end against the published dataset:
 
 1. **`01_load_and_browse.py`** — open the bundle, filter on
    `trace_p_snr_db` / `source_magnitude`, plot a random pick.
-2. **`02_eqt_instance_vrancea.py`** — full demo on the *M*<sub>w</sub> 5.55
+2. **`02_eqt_instance_vrancea.py`** — full demo on the ROMPLUS *M*<sub>w</sub> 5.5
    Vrancea slab event (2018-10-28, 153 km depth, 68 stations): rebuild an
    ObsPy `Stream` from SeisBench, run `EQTransformer.from_pretrained("instance")`
    for comparison with a picker not trained on RoSE, plot a record section with catalog
@@ -164,14 +163,13 @@ To load the SeisBench checkpoints with the upstream `from_pretrained` API
 instead of the `rose.load_*` helpers,
 [`seisbench_compat/`](seisbench_compat/README.md) converts the same `.pt` files
 into the SeisBench weight format (`<model>/rose.pt.v1` + `<model>/rose.json.v1`),
-which gives weights identical to those of the helpers. The same README
-describes how to submit the weights to SeisBench.
+which gives weights identical to those of the helpers.
 
 ---
 
 ## Benchmark headlines
 
-Threshold 0.30, on the test split of RoSE data version 6 (versions 7 and 8 keep its traces, labels and
+Threshold 0.30, on the test split of RoSE data version 6 (later versions keep its traces, labels and
 split) and on the STEAD test set.
 [`results/README.md`](phase_picking/results/README.md) has the full tables
 for all 9 models (the 3 bundled checkpoints and the EQT and PhaseNet
@@ -187,10 +185,9 @@ baselines), all 6 thresholds and the onset residuals, and the CSVs are
 ([`phase_picking/benchmark/README.md`](phase_picking/benchmark/README.md)).
 Each pool is scored with its own noise: the RoSE false positives are counted on
 the 13,316 noise windows of the RoSE test split. On STEAD they are the unmatched
-picks on the event traces and all picks on the STEAD noise traces. `results/README.md` also scores the analysts' picks alone (39% of the
-P and 40% of the S test labels are RED-PAN-60s repicks, and on the analysts'
-picks PhaseNet-RoSE leads both phases), and describes how RED-PAN-60s pads
-records longer than 60 s.
+picks on the event traces and all picks on the STEAD noise traces.
+39 % of the P and 40 % of the S test labels are RED-PAN-60s repicks, so
+`results/README.md` also scores the analyst picks alone.
 
 ---
 
@@ -268,7 +265,7 @@ push and PR (the badge at the top reflects current status).
 RoSE/                              # ── the RoSE software toolkit
 ├── rose/                          # the importable package: RoSE loader · convert · qc · splits
 │                                  #   + the picker loaders (pickers.load_*, checkpoint_io, redpan_inference/)
-├── docs/                          # DATASET.md (content), SEISBENCH_FORMAT.md (files, columns), ZENODO.md
+├── docs/                          # DATASET.md (content), SEISBENCH_FORMAT.md (files, columns), ZENODO.md (records, versions)
 ├── examples/                      # 01, 02, 03 — runnable tutorials
 ├── tests/                         # pytest unit tests
 ├── stationxml_sources/sc3ml_niep/ # SeisComP SC3ML → FDSN StationXML helper
@@ -310,17 +307,8 @@ filter.
 
 **Toolkit (this repository) — v0.7.0.** Cite the concept DOI
 [`10.5281/zenodo.20250669`](https://doi.org/10.5281/zenodo.20250669), which always
-resolves to the newest version, and name the version you used. The v0.7.0 record
-is [`10.5281/zenodo.25172430`](https://doi.org/10.5281/zenodo.25172430), the v0.6.0 record
-is [`10.5281/zenodo.24810666`](https://doi.org/10.5281/zenodo.24810666), the v0.5.0 record
-is [`10.5281/zenodo.24753373`](https://doi.org/10.5281/zenodo.24753373), the v0.4.4 record
-is [`10.5281/zenodo.24269651`](https://doi.org/10.5281/zenodo.24269651), the v0.4.3 record
-is [`10.5281/zenodo.23840686`](https://doi.org/10.5281/zenodo.23840686), the v0.4.2 record
-is [`10.5281/zenodo.23790328`](https://doi.org/10.5281/zenodo.23790328), the v0.4.1 record
-is [`10.5281/zenodo.23786822`](https://doi.org/10.5281/zenodo.23786822), the v0.4.0 record
-is [`10.5281/zenodo.23717128`](https://doi.org/10.5281/zenodo.23717128), the v0.3.0 record
-is [`10.5281/zenodo.23157260`](https://doi.org/10.5281/zenodo.23157260), and the v0.1.0
-record is [`10.5281/zenodo.20250670`](https://doi.org/10.5281/zenodo.20250670).
+resolves to the newest version, and name the version you used. [`CITATION.cff`](CITATION.cff)
+lists the version DOIs.
 
 ```bibtex
 @software{liao_rose_2026,
@@ -340,11 +328,9 @@ GitHub's "Cite this repository" sidebar renders the same info from
 **Dataset.** The RoSE dataset record (concept DOI
 [`10.5281/zenodo.23153183`](https://doi.org/10.5281/zenodo.23153183), which
 resolves to the newest version; the versions are listed in
-[`docs/ZENODO.md`](docs/ZENODO.md#data-record-versions)) has its files
-restricted until the RoSE data paper is accepted. The ROMPLUS 984–2022 citation applies to
-the event catalog fields from that release. It does not apply to phase picks,
-waveforms, response metadata, or later NIEP products. Please also cite the
-networks that recorded the earthquake waveforms: RO ([`10.7914/SN/RO`](https://doi.org/10.7914/SN/RO)), GE ([`10.14470/TR560404`](https://doi.org/10.14470/TR560404)), BS ([`10.7914/SN/BS`](https://doi.org/10.7914/SN/BS)), MD ([`10.7914/SN/MD`](https://doi.org/10.7914/SN/MD)), SJ ([`10.7914/SN/SJ`](https://doi.org/10.7914/SN/SJ)), HU ([`10.14470/UH028726`](https://doi.org/10.14470/UH028726)), MN ([`10.13127/SD/fBBBtDtd6q`](https://doi.org/10.13127/SD/fBBBtDtd6q)), KO ([`10.7914/SN/KO`](https://doi.org/10.7914/SN/KO)), TU ([`10.7914/SN/TU`](https://doi.org/10.7914/SN/TU)) and CZ ([`10.7914/SN/CZ`](https://doi.org/10.7914/SN/CZ)).
+[`docs/ZENODO.md`](docs/ZENODO.md#data-record-versions)) states the
+access conditions and the license of the files. Please also cite the networks that
+recorded the earthquake waveforms: RO ([`10.7914/SN/RO`](https://doi.org/10.7914/SN/RO)), GE ([`10.14470/TR560404`](https://doi.org/10.14470/TR560404)), BS ([`10.7914/SN/BS`](https://doi.org/10.7914/SN/BS)), MD ([`10.7914/SN/MD`](https://doi.org/10.7914/SN/MD)), SJ ([`10.7914/SN/SJ`](https://doi.org/10.7914/SN/SJ)), HU ([`10.14470/UH028726`](https://doi.org/10.14470/UH028726)), MN ([`10.13127/SD/fBBBtDtd6q`](https://doi.org/10.13127/SD/fBBBtDtd6q)), KO ([`10.7914/SN/KO`](https://doi.org/10.7914/SN/KO)), TU ([`10.7914/SN/TU`](https://doi.org/10.7914/SN/TU)) and CZ ([`10.7914/SN/CZ`](https://doi.org/10.7914/SN/CZ)).
 
 **Model architectures** the bundled pickers extend: RED-PAN —
 Liao et al. 2022; SeisBench — Woollam et al. 2022; PhaseNet —
@@ -367,9 +353,5 @@ bundled model weights (`*.pt` / `*.hdf5`), the examples, tests, docs,
 configs, and `SHA256SUMS` — is released under the **MIT License**
 ([`LICENSE`](LICENSE)).
 
-The RoSE dataset is not included in this repository. The authors plan to
-release its files under CC BY 4.0 when the RoSE data paper is accepted.
-The archived v0.1.0 and v0.3.0 code records are also restricted because their
-original source packages contained the event catalog. ROMPLUS supplies the
-ROMPLUS magnitudes of the event table. It is not the source or license for the
-phase picks, waveforms, or StationXML files.
+The RoSE dataset is not included in this repository. Its Zenodo record states
+its license ([`docs/ZENODO.md`](docs/ZENODO.md#data-record)).

@@ -1,10 +1,10 @@
 # RoSE file formats
 
-This page describes the files of data version 8 of the RoSE data record: their
+This page describes the files of data version 9 of the RoSE data record: their
 layout, their columns and the rules behind the values.
 [`DATASET.md`](DATASET.md) gives the content of the dataset and its numbers.
-[Changes between versions](#changes-between-versions) lists what differs in
-earlier versions and translates their column names.
+[`ZENODO.md`](ZENODO.md#data-record-versions) lists what differs in earlier
+versions and translates their column names.
 
 ## Files of the data record
 
@@ -12,7 +12,6 @@ earlier versions and translates their column names.
 |---|---|
 | `chunks` | Chunk names, one per line |
 | `metadata{YEAR}.csv`, `waveforms{YEAR}.hdf5` | Earthquake traces of one year, chunk `{YEAR}` (2014 to 2024) |
-| `metadata{YEAR}b.csv`, `waveforms{YEAR}b.hdf5` | Earthquake traces added in data version 6, chunk `{YEAR}b` |
 | `metadatanoise{YEAR}.csv`, `waveformsnoise{YEAR}.hdf5` | Noise windows, chunk `noise{YEAR}` ([Noise chunks](#noise-chunks)) |
 | `Enhanced_ROMPLUS_catalog.csv` | [Event table](#event-table) |
 | `Enhanced_ROMPLUS_picks.csv` | [Pick table](#pick-table) |
@@ -68,7 +67,7 @@ chunks. `trace_chunk` and `trace_name` together address one waveform, and
 |---|---|
 | `trace_name` | SeisBench bucket address |
 | `trace_name_original` | `{source_id}_{NET.STA.LOC.BAND}`, with `_pre100` or `_pre200` added for a noise window. It names one trace in every chunk |
-| `trace_chunk` | Chunk name, as in the file name: the year, `{YEAR}b` or `noise{YEAR}`. Read it as text |
+| `trace_chunk` | Chunk name, as in the file name: the year or `noise{YEAR}`. Read it as text |
 | `trace_start_time` | UTC time of sample 0 |
 | `trace_sampling_rate_hz` | 100.0 |
 | `trace_dt_s` | 0.01 |
@@ -116,16 +115,9 @@ released trace:
 
 202,304 P and 214,179 S labels have a value. The medians are 10.2 dB and
 9.3 dB. 875 values exceed 60 dB (852 P, 23 S). The largest, 104.2 dB, is an S
-label whose signal window holds a spike of one sample. Each of the 875 labels
-falls in the first of these groups that it meets: 71 lie on traces listed in
-`rose_trace_flags.csv`, 6 have a signal window with a spike of 3 samples or
-fewer above half its peak, 24 have one component whose ratio is 30 times that
-of the median component (16 of the 23 S labels), 38 have a noise window 10
-times quieter than the 20 s before it, 715 (all P) have ratios within a factor
-of 10 on all three components, and 21 remain, whose components differ by more
-than a factor of 10 without one of them dominating. The 715 are records of
-larger events (median magnitude 4.6) whose noise above 1 Hz is low (2 to 120
-counts RMS, 5 to 95 % range). 69 values lie below −10 dB (42 P, 27 S, 61 of
+label whose signal window holds a spike of one sample. 715 of the 875 are P
+labels of larger events (median magnitude 4.6) whose noise above 1 Hz is low,
+with similar ratios on all three components. 69 values lie below −10 dB (42 P, 27 S, 61 of
 them analyst labels). Their noise window is louder than the signal window.
 
 The release applies no minimum SNR. Every earthquake trace with a label is
@@ -423,8 +415,7 @@ II.KIV and IU.ANTO have picks only and no file.
   GE.TIRR, HU.AMBH, HU.BSZH, HU.LTVH, HU.MORH, HU.TRPA, KO.BCA, KO.BZK,
   KO.CTYL, KO.EZN, KO.KDZE, KO.KLYT, KO.KTUT, KO.PHSR, KO.SILT and MN.BLY
   (7,864 rows).
-* 16 files come from the version 5 archive, converted from a SeisComP
-  inventory. At these stations a row has a sensitivity only where that file
+* 16 files were converted from a SeisComP inventory. At these stations a row has a sensitivity only where that file
   and the operator's station file agree within 0.1 % on all three components
   (358 rows of CZ.MORC, GE.APE, GE.PSZ, MN.VTS, SJ.FRGS and SJ.GRUS).
 
@@ -456,8 +447,8 @@ Exceptions:
   several times low. The station file keeps the
   channel epochs and their sensor description without a response
   (`relocation/26_burar_response.py`).
-* At the 33 stations whose file comes from the operators or the version 5
-  archive, 1,331 rows are `missing_response`: SJ.BOVS and eight TU stations
+* At the 33 stations whose file comes from the operators' services or from the
+  SeisComP inventory, 1,331 rows are `missing_response`: SJ.BOVS and eight TU stations
   (878, no operator file), SJ.DJES (435, other or no values in the operator's
   file and no operator waveforms to compare), and 18 rows where the operator's
   file has no entry for the time.
@@ -536,18 +527,14 @@ list is not a full quality check.
 
 `RoSE(path)` reads the chunk names from the `chunks` file (or, without that
 file, from the file names) and joins the chunks into one dataset. It loads the
-earthquake chunks `{YEAR}` and `{YEAR}b`. SeisBench sorts chunk names, so chunk
-`{YEAR}b` follows chunk `{YEAR}`. `RoSE(path, include_noise=True)` loads both
+earthquake chunks, one per year. `RoSE(path, include_noise=True)` loads both
 classes, and `RoSE(path, chunks=[f"noise{y}" for y in range(2014, 2025)])` the
 noise alone. Select a class on `trace_category`. A plain
 `seisbench.data.WaveformDataset` loads every chunk. To keep the noise out, pass
-it `chunks=[f"{y}{b}" for y in range(2014, 2025) for b in ("", "b")]`. To
-restrict to some years:
+it `chunks=[str(y) for y in range(2014, 2025)]`. To load some years only:
 
 ```python
-data = RoSE(path)
-data.filter(data.metadata["trace_chunk"].astype(str).str[:4].isin(["2018", "2019", "2020"]),
-            inplace=True)
+data = RoSE(path, chunks=["2018", "2019", "2020"])
 ```
 
 The `split` column is `train`, `dev` or `test`, set per event by
@@ -559,7 +546,7 @@ different splits ([Earthquakes entered twice](#earthquakes-entered-twice)).
 For another split, overwrite the column, for example by year:
 
 ```python
-year = data.metadata["trace_chunk"].astype(str).str.extract(r"(\d{4})")[0]   # "2023" for 2023, 2023b and noise2023
+year = data.metadata["trace_chunk"].astype(str).str.extract(r"(\d{4})")[0]   # "2023" for 2023 and noise2023
 data.metadata["split"] = "train"                            # replaces the published split
 data.metadata.loc[year == "2023", "split"] = "dev"
 data.metadata.loc[year == "2024", "split"] = "test"
@@ -628,10 +615,8 @@ At 7 of the 112 streams with 100 or more RED-PAN S times that replaced or added
 an S label, the median RED-PAN minus analyst S time exceeds 1 s: RO.GRER..EH
 2.44 s, RO.ODBI..BH 1.84 s, RO.ISR..BH 1.80 s, RO.ODBI..EH 1.18 s, RO.MLR..HH
 1.15 s, RO.BISRR..HH 1.14 s and RO.BURAR..BH 1.02 s. P at these streams is not
-late (median −0.09 to +0.02 s), so the delay is not a clock error. These
-RED-PAN S times fit the released hypocenters worse than the analyst S times
-kept at the same streams: the median residual minus station term is +0.89 s
-against −0.18 s. They are 4,124 released S labels (train 2,910, dev 592, test
+late (median −0.09 to +0.02 s), so the delay is not a clock error. They are
+4,124 released S labels (train 2,910, dev 592, test
 622). The release keeps them unchanged, and the analyst time stays in
 `manual_arrival` of the pick table where one exists. Select them by stream
 (`station_network_code`, `station_code`, `station_location_code`,
@@ -739,167 +724,3 @@ epochs.
 Gaps in the raw records were filled by interpolation when the SAC files were
 made, and the fill is not recorded. Padding of 5 s or more and dead components
 are in `rose_trace_flags.csv` ([Trace flag list](#trace-flag-list)).
-
-### One wrong sample at the end of 3,067 BH traces (data versions 1 to 3)
-
-In data versions 1 to 3, one or more components of 3,067 earthquake traces
-(1.4 %) have one wrong sample at their end: infinite (928 traces) or finite
-with a step from the previous sample 10 to more than 1,000 times the largest
-step elsewhere in the trace (train 2,139, val 451, test 477).
-All are BH traces recorded at 20 or 50 Hz. The build resampled them with
-ObsPy's `Trace.interpolate(100)`, whose default method reads one value past
-the end of its input arrays when rounding puts the last output time just after
-the last input sample. In a few traces the wrong sample is the last one before
-median padding. Version 4 replaces the wrong sample with the sample before it
-in 3,537 BH traces (6,773 samples in 6,771 components): the 3,067 traces and
-470 with a milder case. Later versions need no repair. For versions 1 to 3,
-apply this function to the output of `dataset.get_waveforms(i)`:
-
-```python
-import numpy as np
-
-
-def repair_trace_end(x, factor=10.0):
-    """Repair the end-sample defect of RoSE data versions 1 to 3 in one (3, npts) trace."""
-    x = np.array(x, dtype=np.float64)
-    for c in x:
-        n = len(c)
-        r = n - 1
-        while r > 0 and c[r - 1] == c[n - 1]:
-            r -= 1  # c[r:] is the constant run at the end
-        cand = sorted({i for i in (r - 1, n - 2, n - 1) if i >= 1})
-        body = c[:cand[0]]
-        body = body[np.isfinite(body)]
-        lim = factor * (np.max(np.abs(np.diff(body))) if body.size > 1 else 0.0)
-        for i in cand:
-            if not np.isfinite(c[i]) or abs(c[i] - c[i - 1]) > lim:
-                c[i] = c[i - 1]
-    return x
-```
-
-or register it as the first augmentation of a SeisBench generator, before any
-window is cut:
-
-```python
-@generator.augmentation
-def repair(state_dict):
-    x, meta = state_dict["X"]
-    state_dict["X"] = (repair_trace_end(x).astype(x.dtype), meta)
-```
-
-## Changes between versions
-
-[`ZENODO.md`](ZENODO.md#data-record-versions) lists the DOI and the changed
-files of each version.
-
-| Version | Changes |
-|---|---|
-| 1 | Earthquake chunks `2014` … `2024`, event table, pick table and station files. A missing label sample is `-1`, which SeisBench labellers read as an onset at sample 0 |
-| 2 | Adds the noise chunks. A missing label sample is empty, and every time has fractional seconds. Its noise metadata do not match its noise waveforms, so do not use its noise chunks |
-| 3 | Replaces the noise metadata and two noise waveform files so that they match (89,693 noise windows) |
-| 4 | Repairs the end sample of 3,537 BH traces ([above](#one-wrong-sample-at-the-end-of-3067-bh-traces-data-versions-1-to-3)) and recomputes the Mw and ML measured for this dataset |
-| 5 | Drops the measured magnitudes and gives the bulletin magnitudes instead (`ML_ROMPLUS`, `Mw_ROMPLUS`, `ML_NIEP`, `Mw_NIEP`) |
-| 6 | New pick table and relocated hypocenters, with the labels and hypocenter columns taken from them. Adds 3,234 traces (chunks `{YEAR}b`), station files with response stages, `rose_channel_epochs.csv` and `rose_trace_flags.csv` |
-| 7 | Adds the location and origin time errors of the adopted hypoDD and ADLoc solutions to the event table |
-| 8 | Changes the columns of every table (below). Waveforms, label times, label samples, splits and hypocenters are those of version 7 |
-
-**Versions 1 to 5.** `source_catalog` and `source` are `hypoDD_3D`, `SSST` or
-`ROMPLUS`. The theoretical times come from NonLinLoc. `Nsta` and `Npha` are the
-stations and phases used by that relocation. A label could be the pick of
-another station code on the same stream (102 labels on 62 traces).
-
-**Versions 2 to 4** have the measured magnitudes `Mw`, `Mw_sigma`, `Mw_quality`,
-`Mw_nstations`, `Mw_fc_Hz`, `ML`, `ML_nstations` and `ML_warning` in the event
-table, `Mw` and `ML` in the pick table, and `source_mw`, `source_mw_sigma`,
-`source_mw_quality`, `source_mw_nstations`, `source_mw_fc_hz`, `source_ml`,
-`source_ml_nstations`, `source_ml_warning` and `source_magnitude_uncertainty`
-in the metadata. Their integer fields are
-`-1` when the event has no magnitude on that scale, also in the noise rows.
-`source_magnitude_type` is `mw` where a moment magnitude was measured,
-otherwise `ml`, and empty if neither. The magnitudes of version 4 are computed
-from the repaired waveforms.
-
-**Version 5.** `source_magnitude` is the ROMPLUS ML, or the NIEP ML where
-ROMPLUS gives none. `rose_stationxml.zip` no longer has
-`_merged_for_sourcespec.xml`. The noise windows of versions 3 to 5 include two IU.ANTO windows,
-whose horizontal channels BH1 and BH2 (196° and 286°) are stored as E and N.
-In 29 of their noise windows `trace_status_physical` differs from the
-earthquake traces of the same station and band, and `station_region` is empty
-in 345.
-
-**Version 6.** `source_catalog` and `source` are `hypoDD`, `ADLoc` or
-`ROMPLUS`. New columns: `station_term` (pick table) and `raw_depth_fixed`
-(event table). Every `trace_name_original` has the form
-`{source_id}_{NET.STA.LOC.BAND}`. The row index of a version 5 trace shifts.
-Join version 5 and version 6 rows on `trace_name_original`. 73 version 5 traces are not in version 6 (train 52, val
-10, test 11): 17 have no label once the streams with an S at or before the P
-are left out, 35 have no pick of their own station code (RO.SCHLR..HN 33,
-GE.TIRR..BH 2), and 21 are the RO.SCHL..HH records whose Z file holds another
-station. 23 version 5 noise windows are not in version 6 (train 19, val 3,
-test 1): 21 do not meet the selection rules with the version 6 picks and
-traces, and 2 are the IU.ANTO windows. Their samples remain in the HDF5 files,
-and no metadata row points to them.
-
-**Version 7.** Adds `ERH_hypoDD`, `ERZ_hypoDD`, `ERT_hypoDD` (filled for the
-15,282 events with `source` `hypoDD`) and `ERH_ADLoc`, `ERZ_ADLoc`,
-`ERT_ADLoc` (the 770 events with `source` `ADLoc`) after `Mw_NIEP`.
-
-**Version 8.** The 33 HDF5 files and `chunks` are those of version 7.
-`relocation/25_release_tables.py` rewrites the 37 tables with the headers of
-`rose/schema.py`, and `relocation/26_burar_response.py` removes the RO.BURAR BH
-response. Every file keeps its rows and their order.
-
-| File | Version 7 name | Version 8 name |
-|---|---|---|
-| `Enhanced_ROMPLUS_catalog.csv` | `TRes_MAD` | `TRes_MedAE` |
-| `rose_channel_epochs.csv` | `sample_rate` | `sample_rate_hz` |
-| `metadata*.csv` | `source_tres_mad_s` | `source_tres_medae_s` |
-
-`TRes_MAD` and `source_tres_mad_s` hold the median of \|`TRes`\|, not a median
-absolute deviation.
-
-* Added: `depth_at_limit_ADLoc` (event table), `repick_method` (pick table),
-  `trace_native_sampling_rate_hz`, `trace_p_repick_method` and
-  `source_magnitude_author` (metadata).
-* Dropped: `trace_completeness` (`ok` in every row), and in the noise metadata
-  `trace_screen_rule` and `trace_screen_pick_threshold` (the same rule and
-  `0.1` in every row, see [Noise chunks](#noise-chunks)). Also dropped are the
-  columns computed on data that the release does not contain: `final_snr` of
-  the pick table (the ratio compared in the choice of the label time, see
-  [Pick table](#pick-table)), and the record score
-  `trace_screen_record_max_score` and the eight per picker maxima
-  `trace_screen_max_{p,s}_{redpan_60s,phasenetplus,eqtransformer,phasenet}` of
-  the noise metadata, computed over the 200 s record of which the window is
-  100 s.
-* `trace_p_snr_db` and `trace_s_snr_db` are recomputed in dB
-  ([Label SNR](#label-snr)). In versions 1 to 7 they hold `final_snr`, a
-  linear ratio despite the name: a threshold of 5 there is about 14 dB.
-* The value `ROMPLUS` of `source` (3,178 events) and `source_catalog` (27,881
-  traces) is now `bulletin`. These hypocenters are the origins of the NIEP
-  bulletin, and 75 of these events have no ROMPLUS row. `ROMPLUS` now names
-  only the catalogue of `ML_ROMPLUS` and `Mw_ROMPLUS`.
-* `split`: `val` is now `dev` (32,356 traces, 13,149 noise windows, 1,761 rows
-  of `rose_trace_flags.csv`).
-* The event table has every hypoDD and ADLoc solution with its own errors. In
-  version 7 the six `ER*` columns were filled only for the adopted solution.
-  The bulletin errors `raw_time_err` to `raw_rms` are new.
-* Times end without `Z`, and `source_origin_time` has a `T` in place of a
-  space. A trailing `Z` made SeisBench read the earthquake times as zone aware
-  and the empty noise times as naive, so that `source_origin_time` of a dataset
-  with both classes was no datetime column.
-* `-1` is now empty in `source_nsta` and `source_npha` of the noise rows.
-* `back_azimuth`, `epi_dist`, `hyp_dist` of the pick table and `path_*` of the
-  metadata are rounded to 3 decimals (0.001 degree, 1 m).
-* RO.BURAR BH has no response in any channel epoch
-  ([Station files and responses](#station-files-and-responses)). In version 7
-  the channel epochs before 2017-10-05 had one.
-
-The toolkit reads versions 1 to 8. `RoSE.dev()` and `RoSE.train_dev_test()`
-take `val` and `dev` alike, and `rose.convert` reads `TRes_MedAE` or
-`TRes_MAD`. SeisBench's own `WaveformDataset.dev()` finds no trace in versions
-1 to 7. The `chunks` file of versions 2 to 8 lists the noise chunks, and from
-version 6 also the chunks `{YEAR}b`. Toolkit versions before v0.4.0 load every
-chunk in that file. Pass them
-`chunks=[f"{y}{b}" for y in range(2014, 2025) for b in ("", "b")]` (versions 6
-to 8) or `chunks=[str(y) for y in range(2014, 2025)]` (versions 1 to 5) to keep
-the noise out.
