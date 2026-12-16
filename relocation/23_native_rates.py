@@ -10,8 +10,7 @@ empty) is used. Raw records with more than one rate leave the trace empty. The s
 trace have different rates in the response periods.
 
 Every trace with both rates is compared, and each stream whose raw rate differs from the response period rate is
-listed (a check made on 2,000 random traces found 28 such traces, so the response periods cannot stand in for the
-raw header).
+listed.
 
 Writes OUT/native_rates.csv (kind, trace_chunk, trace_name, native_rate_hz, rate_from: raw_header, epoch or empty,
 epoch_rate_hz) and OUT/native_rates.json (counts, the streams that differ).
