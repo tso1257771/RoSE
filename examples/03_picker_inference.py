@@ -31,15 +31,15 @@ RED-PAN-60s requires TensorFlow; if it isn't installed (or you pass
 RED-PAN row is omitted.
 
 Usage:
-    python examples/04_picker_inference.py                     # default 1-45 Hz bandpass
-    python examples/04_picker_inference.py --highpass 0.5      # bandpass 0.5-45 Hz
-    python examples/04_picker_inference.py --lowpass 0         # highpass-only at 1 Hz
-    python examples/04_picker_inference.py --highpass 0 --lowpass 0   # no filter (demean and detrend only)
-    python examples/04_picker_inference.py --n-traces 8 --seed 7
-    python examples/04_picker_inference.py --device cuda
-    python examples/04_picker_inference.py --no-redpan         # PyTorch only
+    python examples/03_picker_inference.py                     # default 1-45 Hz bandpass
+    python examples/03_picker_inference.py --highpass 0.5      # bandpass 0.5-45 Hz
+    python examples/03_picker_inference.py --lowpass 0         # highpass-only at 1 Hz
+    python examples/03_picker_inference.py --highpass 0 --lowpass 0   # no filter (demean and detrend only)
+    python examples/03_picker_inference.py --n-traces 8 --seed 7
+    python examples/03_picker_inference.py --device cuda
+    python examples/03_picker_inference.py --no-redpan         # PyTorch only
 
-Outputs: ``outputs/04_picker_inference/trace_<idx>.png`` (one per trace) +
+Outputs: ``outputs/03_picker_inference/trace_<idx>.png`` (one per trace) +
 a residual summary on stdout.
 """
 
@@ -81,7 +81,7 @@ from rose import (  # noqa: E402
 
 DATA_DIR = os.environ.get("ROSE_DATA_DIR", str(REPO_ROOT / "data" / "rose"))
 MODELS_DIR = REPO_ROOT / "phase_picking" / "models"
-OUT_DIR = REPO_ROOT / "outputs" / "04_picker_inference"
+OUT_DIR = REPO_ROOT / "outputs" / "03_picker_inference"
 
 # RoSE waveform geometry (the dataset is fixed at these values).
 DATASET_SAMPLE_RATE_HZ = 100.0  # native RoSE sampling rate

@@ -9,12 +9,6 @@
 #       -v $(pwd)/data/rose:/data:ro \
 #       rose:cpu python 01_load_and_browse.py
 #
-# Example 03 also reads the station files (rose_stationxml.zip unpacked):
-#   docker run --rm -it \
-#       -v $(pwd)/data/rose:/data:ro \
-#       -v $(pwd)/data/rose_stationxml:/stationxml:ro -e ROSE_STATIONXML_DIR=/stationxml \
-#       rose:cpu python 03_event_ground_motion.py
-#
 # For GPU training, build with the CUDA target:
 #   docker build --build-arg TORCH_VARIANT=cuda -t rose:cuda .
 #   docker run --rm -it --gpus all -v $(pwd)/data/rose:/data:ro rose:cuda
@@ -56,7 +50,7 @@ RUN if [ "${TORCH_VARIANT}" = "cuda" ]; then \
 # (~35 GB) is intentionally excluded by .dockerignore — mount it at /data.
 COPY docs ./docs
 COPY examples ./examples
-# The published picker checkpoints, read by rose.pickers and examples/04.
+# The published picker checkpoints, read by rose.pickers and examples/03.
 COPY phase_picking/models ./phase_picking/models
 
 # Sanity check that the package and key heavy deps import.

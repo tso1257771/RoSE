@@ -18,7 +18,7 @@ phase_picking/
 ```
 
 - **Use a picker** on your own data: `from rose import load_eqt_rose, ...`
-  (see `models/README.md`). `examples/04_picker_inference.py` is a runnable
+  (see `models/README.md`). `examples/03_picker_inference.py` is a runnable
   demo.
 - **Retrain** EQT or PhaseNet on RoSE: `training/` (see the section "Training &
   benchmarking" of the top level README).

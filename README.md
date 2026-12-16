@@ -37,7 +37,7 @@ release tables (`relocation/`).
 | **Load and browse the dataset**                   | [Quickstart](#quickstart) below + `examples/01_load_and_browse.py` |
 | See what the dataset contains and where it comes from | [`docs/DATASET.md`](docs/DATASET.md) |
 | Look up a file or column, or a known issue         | [`docs/SEISBENCH_FORMAT.md`](docs/SEISBENCH_FORMAT.md) |
-| **Use a published picker on my data**             | [Use the published pickers](#use-the-published-pickers) below + `examples/04_picker_inference.py` + [`phase_picking/models/README.md`](phase_picking/models/README.md) |
+| **Use a published picker on my data**             | [Use the published pickers](#use-the-published-pickers) below + `examples/03_picker_inference.py` + [`phase_picking/models/README.md`](phase_picking/models/README.md) |
 | Reproduce the benchmark tables (`phase_picking/results/*.csv`)   | `bash phase_picking/benchmark/regenerate_results.sh` — see [`phase_picking/benchmark/README.md`](phase_picking/benchmark/README.md) (needs the RoSE + STEAD test data) |
 | **Fine-tune EQT / PhaseNet on RoSE**              | [Training & benchmarking](#training--benchmarking) below + `phase_picking/training/` |
 | Run a single picker on RoSE / STEAD                | `phase_picking/benchmark/bench_pickers_rose.py`, `bench_stead_test.py` |
@@ -108,7 +108,7 @@ sensitivity
 
 ## Tutorials (`examples/`)
 
-Four runnable examples, each end-to-end against the published dataset:
+Three runnable examples, each end-to-end against the published dataset:
 
 1. **`01_load_and_browse.py`** — open the bundle, filter on
    `trace_p_snr_db` / `source_magnitude`, plot a random pick.
@@ -117,24 +117,20 @@ Four runnable examples, each end-to-end against the published dataset:
    ObsPy `Stream` from SeisBench, run `EQTransformer.from_pretrained("instance")`
    for comparison with a picker not trained on RoSE, plot a record section with catalog
    and model picks plus residuals.
-3. **`03_event_ground_motion.py`** — single-event ground-motion workflow:
-   waveform QC (`rose.qc`), Arias-intensity D5–95 coda window, instrument
-   response removal from the bundled StationXML, PGA / PGV / PGD per pick
-   source. Requires `data/rose_stationxml/`.
-4. **`04_picker_inference.py`** — runs the three published checkpoints
+3. **`03_picker_inference.py`** — runs the three published checkpoints
    (PhaseNet-RoSE, EQT-RoSE, RED-PAN-60s) on a few test traces. Input is in
    **Z, N, E** order. Each model normalises its own input (`norm="peak"` for
    the SeisBench checkpoints, Z-score per window for RED-PAN), so the script
    only demeans, detrends and band-passes the stream (1–45 Hz Butterworth by
    default; `--highpass` and `--lowpass` override, `0` disables either). It
-   saves one PNG per trace, `outputs/04_picker_inference/trace_<idx>.png`,
+   saves one PNG per trace, `outputs/03_picker_inference/trace_<idx>.png`,
    with the Z, N, E waveforms above the probability curves of the three
    models on one time axis, and prints a residual table per model.
    RED-PAN-60s needs `.[tf]` (TensorFlow). `--no-redpan` skips it.
 
 ```bash
 python examples/01_load_and_browse.py     # outputs/01_load_and_browse.png
-python examples/04_picker_inference.py    # outputs/04_picker_inference/trace_*.png
+python examples/03_picker_inference.py    # outputs/03_picker_inference/trace_*.png
 ```
 
 ---
@@ -159,7 +155,7 @@ ENZ internally. To avoid TensorFlow, port the bundled checkpoint to PyTorch with
 `scripts/convert_redpan_60s.py` from
 [RED-PAN-Motion](https://github.com/tso1257771/RED-PAN-Motion), which
 reproduces it to 1.2e-7 (largest absolute difference, picker and detector).
-`examples/04_picker_inference.py` runs all three on test traces.
+`examples/03_picker_inference.py` runs all three on test traces.
 [`phase_picking/models/README.md`](phase_picking/models/README.md) has the model
 cards (architecture, training recipe, dev loss) and `SHA256SUMS` to verify the
 checkpoints.
@@ -246,9 +242,6 @@ docker run --rm -it -v $(pwd)/data/rose:/data:ro \
     rose:cpu python 01_load_and_browse.py
 ```
 
-Example 03 also reads the station files (`rose_stationxml.zip` unpacked). The
-`Dockerfile` header gives its run line.
-
 The local `data/` directory is excluded from the image (`.dockerignore`). Mount
 it as a volume.
 
@@ -276,7 +269,7 @@ RoSE/                              # ── the RoSE software toolkit
 ├── rose/                          # the importable package: RoSE loader · convert · qc · splits
 │                                  #   + the picker loaders (pickers.load_*, checkpoint_io, redpan_inference/)
 ├── docs/                          # DATASET.md (content), SEISBENCH_FORMAT.md (files, columns), ZENODO.md
-├── examples/                      # 01, 02, 03, 04 — runnable tutorials
+├── examples/                      # 01, 02, 03 — runnable tutorials
 ├── tests/                         # pytest unit tests
 ├── stationxml_sources/sc3ml_niep/ # SeisComP SC3ML → FDSN StationXML helper
 ├── relocation/                    # ── the relocation of the catalogue (ADLoc, station terms, hypoDD) and the release tables
