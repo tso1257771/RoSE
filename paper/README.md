@@ -5,7 +5,7 @@ from the released files and the benchmark tables. They read two sources:
 
 | Source | Path (environment variable) | Files read |
 |---|---|---|
-| The RoSE data record (version 8): the downloaded files in one folder, or with `chunks`, the metadata and the waveform files in a subfolder `rose/` | `ROSE_RELEASE` (default `data/`) | `Enhanced_ROMPLUS_catalog.csv`, `Enhanced_ROMPLUS_picks.csv`, `rose_channel_epochs.csv`, `rose_stationxml.zip`, `metadata*.csv`, `metadatanoise*.csv`, the waveform files (sizes, and the four traces of `fig_waveforms.py`) |
+| The RoSE data record (version 8): the downloaded files in one folder, or with `chunks`, the metadata and the waveform files in a subfolder `rose/` | `ROSE_RELEASE` (default `data/`) | `Enhanced_ROMPLUS_catalog.csv`, `Enhanced_ROMPLUS_picks.csv`, `rose_channel_epochs.csv`, `rose_stationxml.zip`, `metadata*.csv`, `metadatanoise*.csv`, the waveform files (sizes) |
 | The benchmark tables | `ROSE_RESULTS` (default `phase_picking/results/`) | `rose_picking.csv`, `rose_picking_manual_only.csv`, `rose_detection.csv`, `rose_noise_false_picks.csv`, and the picks of each model on the test traces in `predictions/` |
 
 Station positions come from the release metadata, plus `relocation/stations_extra.csv` for the two pick
@@ -23,7 +23,7 @@ PYTHON=python bash paper/run_all.sh                 # outputs in outputs/paper/ 
 ```
 
 `run_all.sh` stops at the first script that fails. The Python environment needs pandas, NumPy, matplotlib,
-cartopy, h5py and SciPy (h5py and SciPy for `fig_waveforms.py` and the Martin version of Fig. 5). Cartopy downloads the Natural Earth
+cartopy, h5py and SciPy (h5py and SciPy for the Martin version of Fig. 5). Cartopy downloads the Natural Earth
 coastlines, borders, land and ocean on first use and keeps them in its data folder, so the first run needs a
 network connection. The scripts were run with Python 3.12,
 pandas 3.0.6, NumPy 2.3.5, matplotlib 3.11.2, cartopy 0.26.0, h5py 3.16.0 and SciPy 1.18.1.
@@ -38,12 +38,6 @@ pandas 3.0.6, NumPy 2.3.5, matplotlib 3.11.2, cartopy 0.26.0, h5py 3.16.0 and Sc
 | `fig05_relocate.py --vrancea-model martin` | `Fig05_Relocate.{png,pdf}`, Fig. 5 | the same, and the Martin et al. (2006) P model (`MARTIN_VP_NC`) |
 | `table03_benchmark.py` | Table 3 values, printed | benchmark tables |
 | `text_numbers.py` | numbers of the text, one `key<TAB>value` line each | event table, pick table, metadata, response periods, StationXML archive, benchmark tables |
-
-Two more scripts make material that the paper does not show:
-
-| Script | Output | Reads |
-|---|---|---|
-| `fig_waveforms.py` | `Fig_waveforms.{png,pdf}`, four example traces with their labels | earthquake metadata, waveform files |
 | `subset_scores.py` | recall by source depth, F1 without the flagged traces and without the traces of duplicate events, and recall against the analyst times, printed | picks of each model on the test traces, `rose_picking.csv`, earthquake metadata, event table, `rose_trace_flags.csv` |
 
 `run_all.sh` saves what each script prints in `outputs/paper/<script>.out`. The figure scripts print the

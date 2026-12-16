@@ -1,9 +1,8 @@
 """Recompute the numbers of the manuscript text.
 
 Reads the event table and pick table of the release, the released earthquake and noise metadata and
-StationXML archive, and the toolkit benchmark result tables. The pick residuals come from the pick table and
-the origin times from the event table. Prints one line per number: key, value. Numbers read from a figure are
-printed by the figure scripts, and the benchmark table by table03_benchmark.py.
+StationXML archive, and the toolkit benchmark result tables. Prints one line per number: key, value. Numbers
+read from a figure are printed by the figure scripts, and the benchmark table by table03_benchmark.py.
 
     python text_numbers.py > outputs/paper/text_numbers.out
 """
@@ -97,11 +96,6 @@ out("added P at analyst-S-only stream", pairP)
 out("added S at analyst-P-only stream", pairS)
 out("added completing pair", pairP + pairS)
 out("added completing pair %", round(100 * (pairP + pairS) / (~an).sum(), 1))
-# residual within 1 s, by source
-for ph in "PS":
-    for src in ["manual", "repick"]:
-        r = pk[(pk.phase == ph) & (pk.pick_source == src)].TRes.dropna()
-        out(f"{ph} {src} |TRes|<=1.0 %", round(100 * (r.abs() <= 1.0).mean(), 1))
 pairs = pk.drop_duplicates(key)
 epi = pairs.epi_dist
 out("event-station pairs", len(pairs))
@@ -115,25 +109,8 @@ q = pd.cut(baz, [0, 90, 180, 270, 360], right=False).value_counts()
 out("baz quadrant min-max", f"{q.min()}-{q.max()}")
 b10 = pd.cut(baz, np.arange(0, 370, 10), right=False).value_counts()
 out("baz 10deg min-max", f"{b10.min()}-{b10.max()}")
-# residuals against the first arrivals of the relocation model by epicentral distance, events shallower than 60 km
-_shallow = pk.event_index.map(cat.set_index("event_index").depth) < 60
-_bins = pd.cut(pk.epi_dist, [0, 100, 200, 300, 600])
-for ph in "PS":
-    g = pk[_shallow & (pk.phase == ph)].groupby(_bins[_shallow & (pk.phase == ph)], observed=True).TRes
-    out(f"{ph} depth<60 median TRes by epi 0-100-200-300-600 km", [round(v, 2) for v in g.median()])
-    out(f"{ph} depth<60 picks with a residual by epi 0-100-200-300-600 km", g.count().tolist())
-
 # ---------------------------------------------------------------- earthquake metadata
 md = pd.concat([pd.read_csv(f, low_memory=False) for f in metadata_files()], ignore_index=True)
-# the residual of each trace's P and S pick, from the pick table, which has one row per event, stream and phase
-_sid = (md.station_network_code + "." + md.station_code + "."
-        + md.station_location_code.fillna("").astype(str) + "." + md.station_channel)
-assert not pk.duplicated(["event_index", "station_id", "phase_hint"]).any()
-_dd = pk
-tres = {}
-for _ph in "ps":
-    _tres = _dd[_dd.phase_hint.str.lower() == _ph].set_index(["event_index", "station_id"]).TRes
-    tres[_ph] = pd.Series(pd.MultiIndex.from_arrays([md.source_id, _sid]).map(_tres), index=md.index)
 out("metadata columns", md.shape[1])
 out("traces", len(md))
 out("trace events", md.source_id.nunique())
@@ -171,11 +148,6 @@ tot_md = {k: int(sum((md[f"trace_{ph}_arrival_time"].notna() & (md[f"trace_{ph}_
 out("picks in metadata, all / analyst / RED-PAN", (sum(tot_md.values()), tot_md["manual"], tot_md["repick"]))
 out("labels inside, analyst / RED-PAN", (inside_all - rep_all, rep_all))
 out("pick table rows without a trace", len(pk) - sum(tot_md.values()))
-# Sect. 3.1: residual of the released picks that have a trace
-for ph in "ps":
-    for src in ("manual", "repick"):
-        r = tres[ph][md[f"trace_{ph}_status"] == src].dropna()
-        out(f"{ph.upper()} {src} |residual|<=1.0 s, picks with a trace %", round(100 * (r.abs() <= 1.0).mean(), 1))
 te = md.split == "test"
 for ph in "ps":
     ins, st = lab[ph]

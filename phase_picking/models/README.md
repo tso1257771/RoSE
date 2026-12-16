@@ -137,7 +137,7 @@ A `SHA256SUMS` file lives alongside the checkpoints. Verify your checkout
 matches the published artifacts before loading:
 
 ```bash
-cd models
+cd phase_picking/models
 sha256sum -c SHA256SUMS
 # eqt_rose/eqt_rose.pt: OK
 # phasenet_rose/phasenet_rose.pt: OK

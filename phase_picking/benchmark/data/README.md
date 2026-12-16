@@ -37,7 +37,8 @@ and reproducible; only the waveform arrays themselves need to be fetched.
   them in sliding windows. The 100-s noise windows are in the
   `noise{YEAR}` chunks; `../export_rose_noise.py` writes the test-split ones in
   the STEAD noise layout below.
-* **Source**: published RoSE bundle (TRANSFORM² consortium release / Zenodo).
+* **Source**: the RoSE data record on Zenodo
+  ([`10.5281/zenodo.23153183`](https://doi.org/10.5281/zenodo.23153183)).
 * **Split column**: the released `metadata{CHUNK}.csv` have the `split`
   column (`train`, `dev`, `test`; `val` in place of `dev` before data version
   8). `rose.dataset.RoSE.dev()` and `train_dev_test()` read both. Nothing needs
