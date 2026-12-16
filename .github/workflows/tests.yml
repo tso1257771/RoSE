@@ -1,30 +1,3 @@
-# Continuous Integration for RoSE.
-#
-# What this does, on every push and every pull-request:
-#   1. Fresh Ubuntu Linux runner (clean, no pre-existing env).
-#   2. Install Python 3.10 / 3.11 / 3.12 (matrix) plus the package via
-#      `uv pip install -e ".[dev,cpu,bench]"`.
-#   3. `ruff check` for lint regressions.
-#   4. `pytest` to run the test suite.
-#
-# Why uv (not plain pip): pyproject.toml configures `[tool.uv.sources]`
-# to route the .[cpu] extra's `torch` through the official PyTorch CPU
-# index (https://download.pytorch.org/whl/cpu). Plain `pip` ignores
-# tool.uv tables and would pull the ~2.5 GB CUDA-bundled torch wheel
-# from PyPI instead — wastes runner minutes and disk space. uv honors
-# the source routing AND is ~10× faster at dependency resolution.
-#
-# Why a Python version matrix: pyproject.toml asks for Python 3.10 or later,
-# and the matrix runs the suite on 3.10, 3.11 and 3.12.
-#
-# Why .[dev,cpu,bench]: pytest + ruff (dev), torch (cpu, for the
-# safe_torch_load tests), and scikit-learn (bench). The .[tf] extra is left
-# out because TensorFlow takes about 3 min to install, so
-# tests/test_redpan_predict.py, which needs it, is skipped here.
-#
-# What this does not do: no coverage upload, no publishing step, and no GPU
-# runner, so the benchmark scripts that need a GPU are not run here.
-
 name: tests
 
 on:
@@ -32,18 +5,12 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-  # Allow manual runs from the Actions tab — useful for re-running
-  # after a transient install hiccup without making a no-op commit.
   workflow_dispatch:
 
-# If a new push lands on a PR while a previous run is still going,
-# cancel the older run. Saves credits and stops PR pages from showing
-# stale ❌ from a since-fixed commit.
 concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
 
-# Least-privilege token: read-only checkout, no write back to the repo.
 permissions:
   contents: read
 
@@ -51,15 +18,12 @@ jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
-      # Don't abort the other matrix entries if one fails — we want
-      # to see *which* Python versions break, not just the first.
       fail-fast: false
       matrix:
         python-version: ["3.10", "3.11", "3.12"]
 
     steps:
       - name: Checkout
-        # v5+: Node.js 24 (silences the Node 20 deprecation warning).
         uses: actions/checkout@v5
 
       - name: Set up Python ${{ matrix.python-version }}
@@ -68,12 +32,6 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Install uv
-        # Official Astral action: pins the uv version and sets up its
-        # cache between runs (different cache dir than pip's). v8+ is
-        # required for Node.js 24 (v6 ships Node 20, which GitHub
-        # deprecates September 2026). v8 dropped floating major/minor
-        # tags for supply-chain reasons — must pin to an immutable
-        # release (use a commit SHA if you want even stricter pinning).
         uses: astral-sh/setup-uv@v8.1.0
         with:
           enable-cache: true
@@ -86,13 +44,9 @@ jobs:
           uv pip install --system -e ".[dev,cpu,bench]"
 
       - name: ruff check
-        # `--output-format=github` annotates each lint hit on the
-        # relevant source line in the PR's "Files changed" tab.
         run: |
           ruff check rose/ tests/ examples/ seisbench_compat/ phase_picking/ relocation/ paper/ --output-format=github
 
       - name: pytest
-        # `-q` for quieter output, `--tb=short` for compact tracebacks.
-        # `--strict-markers` catches typos in @pytest.mark.* decorators.
         run: |
           pytest tests/ -q --tb=short --strict-markers

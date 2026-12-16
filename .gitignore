@@ -18,13 +18,6 @@ checkpoints/
 eval/
 eval_rerun/
 
-# Output of benchmark/run_inference.py (per-model JSONs + aggregated CSVs) lands
-# under <eval_dir>/, default eval/ — already ignored above. The committed
-# reference numbers are the *.csv files directly under results/, which
-# build_leaderboard.py --update-results overwrites. (Older runs used a
-# results/runs/ staging dir — kept ignored just in case.)
-/phase_picking/results/runs/
-
 # Derived split index (full train/dev/test assignment for the local copy of the
 # RoSE dataset). Regenerated idempotently by training/build_rose_split_index.py;
 # the pinned test-set composition is committed under
@@ -33,17 +26,12 @@ eval_rerun/
 rose_split_index.csv
 rose_split_index.json
 
-# ---------------------------------------------------------------------------
-# Excluded from the public dataset-companion repository
-# (kept on disk locally; not pushed to GitHub)
-# NOTE: .gitignore does NOT support inline comments — keep patterns alone.
-# ---------------------------------------------------------------------------
-# Manuscript and figures
+# Local folders
 draft/
-# Third-party supplementary PDFs
 reference/
-# Internal data-prep pipeline (not user-facing); anchored to the repo root.
 /scripts/
+zenodo/
+
 # Raw StationXML / dataless dumps. Keep only the SC3ML→StationXML
 # conversion script for reproducibility of the response-archive build.
 # (Negation works only when the parent dir itself isn't ignored, so we
@@ -52,18 +40,6 @@ stationxml_sources/*
 !stationxml_sources/sc3ml_niep
 stationxml_sources/sc3ml_niep/*
 !stationxml_sources/sc3ml_niep/sc3ml_to_stationxml.py
-# Engineering ground-motion DB pipeline (separate scope)
-gmdb/
-# Deprecated tutorial
-examples/02_train_phasenet.py
-# gmdb tests
-tests/test_intensity.py
-tests/test_io_rose.py
-tests/test_response.py
-# gmdb docs
-docs/gmdb/
-# Internal review artifact
-docs/PYTHON_REVIEW.md
 
 # Generated SeisBench-format weights: regenerable from
 # phase_picking/models/{eqt_rose,phasenet_rose}/*.pt via
@@ -115,13 +91,10 @@ env/
 .ipynb_checkpoints/
 
 # ---------------------------------------------------------------------------
-# Editors / OS / agent metadata
+# Editors / OS
 # ---------------------------------------------------------------------------
 .vscode/
 .idea/
-.claude/
-.codex/
-.antigravity/
 *.swp
 *.swo
 .DS_Store
@@ -139,11 +112,9 @@ credentials*.json
 
 # ---------------------------------------------------------------------------
 # ML pipeline (training / benchmark / published checkpoints + results)
-# These dirs ARE versioned — re-include the few paths/binaries that the generic
-# safety-net patterns above would otherwise swallow. Negation rules must come
-# after the patterns they override, so they live here at the end of the file.
+# These folders are versioned: the rules below re-include the files that the
+# patterns above leave out.
 # ---------------------------------------------------------------------------
-!training/
 !phase_picking/benchmark/
 # Pinned test-set index CSVs + download notes under benchmark/data/ (the
 # generic `data/` rule above is for the multi-GB waveform dataset mount).
@@ -154,5 +125,3 @@ credentials*.json
 !phase_picking/models/**/*.pt
 !phase_picking/models/**/*.hdf5
 
-# Zenodo API token. Never leaves this machine.
-zenodo/

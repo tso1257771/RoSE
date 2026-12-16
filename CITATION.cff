@@ -1,7 +1,5 @@
 # Citation metadata for the RoSE toolkit.
 # GitHub renders this as the "Cite this repository" button in the sidebar.
-# On each tagged release, bump `version`, `date-released`, and `doi`
-# (and `identifiers[].value`) to the new release's values.
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 type: software
@@ -82,12 +80,7 @@ keywords:
 references:
   - type: data
     title: "RoSE: a Romanian seismic waveform dataset with enhanced phase labels"
-    # concept DOI (all versions); version 3, 10.5281/zenodo.23681945, is the
-    # first whose noise metadata match the noise waveforms; version 4,
-    # 10.5281/zenodo.23809729, repairs one end sample in 3,537 earthquake traces;
-    # version 5, 10.5281/zenodo.24268413, gives the ROMPLUS and NIEP magnitudes;
-    # version 6, 10.5281/zenodo.24747987, has the new pick table and the relocated hypocenters;
-    # version 7, 10.5281/zenodo.24810302, adds the location and origin time errors
+    # concept DOI (all versions)
     doi: "10.5281/zenodo.23153183"
     authors:
       - family-names: "Liao"
