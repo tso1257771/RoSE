@@ -32,7 +32,7 @@ describes the newest version.
 | 6 | [`10.5281/zenodo.24747987`](https://doi.org/10.5281/zenodo.24747987) | 2026-12-02 | New pick table, relocated hypocenters and the labels taken from them, 3,234 more traces (chunks `{YEAR}b`), station files with response stages, `rose_channel_epochs.csv` and `rose_trace_flags.csv` |
 | 7 | [`10.5281/zenodo.24810302`](https://doi.org/10.5281/zenodo.24810302) | 2026-12-04 | Location and origin time errors in the event table |
 | 8 | [`10.5281/zenodo.24958794`](https://doi.org/10.5281/zenodo.24958794) | 2026-12-14 | New columns in every table, label SNR in dB, split `dev`, no response for RO.BURAR BH |
-| 9 | @V9DOI@ | @V9DATE@ | One earthquake chunk per year. Traces, labels and tables are those of version 8 |
+| 9 | [`10.5281/zenodo.25269923`](https://doi.org/10.5281/zenodo.25269923) | 2026-12-16 | One earthquake chunk per year. Traces, labels and tables are those of version 8 |
 
 ## Reading earlier versions
 
@@ -135,8 +135,9 @@ absolute deviation.
 
 **Version 9.** The traces of the chunks `{YEAR}b` are in the chunks `{YEAR}`,
 after the traces that were there. The 3,234 traces have a new `trace_name` and
-`trace_chunk`, in the metadata and in `rose_trace_flags.csv`. Every other value
-and the order of the traces are those of version 8. Join the two versions on
+`trace_chunk` in the metadata, and the new `trace_chunk` in
+`rose_trace_flags.csv`. Every other value and the order of the traces are those
+of version 8. Join the two versions on
 `trace_name_original`. The noise files, the event table, the pick table, the
 station files and `rose_channel_epochs.csv` are the files of version 8.
 
