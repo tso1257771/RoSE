@@ -1,4 +1,4 @@
-"""Tutorial 4 — Run all three published RoSE pickers on test traces.
+"""Tutorial 3 — Run all three published RoSE pickers on test traces.
 
 End-to-end demo of the released checkpoints under ``phase_picking/models/``:
 
