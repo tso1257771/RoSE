@@ -6,7 +6,7 @@ from importlib.metadata import PackageNotFoundError, version as _pkg_version
 try:
     __version__ = _pkg_version("rose-seismic")
 except PackageNotFoundError:  # run from a checkout that is not installed
-    __version__ = "0.7.0"     # keep equal to the version in pyproject.toml
+    __version__ = "0.8.0"     # keep equal to the version in pyproject.toml
 
 # Resolved on first use, so that `rose.qc` and `rose.splits` import without
 # SeisBench, ObsPy and h5py.

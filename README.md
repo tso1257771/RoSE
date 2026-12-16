@@ -305,7 +305,7 @@ filter.
 
 ## Citation
 
-**Toolkit (this repository) — v0.7.0.** Cite the concept DOI
+**Toolkit (this repository) — v0.8.0.** Cite the concept DOI
 [`10.5281/zenodo.20250669`](https://doi.org/10.5281/zenodo.20250669), which always
 resolves to the newest version, and name the version you used. [`CITATION.cff`](CITATION.cff)
 lists the version DOIs.
@@ -315,7 +315,7 @@ lists the version DOIs.
   author    = {Liao, Wu-Yu and Manea, Elena-Florinela and M{\u a}rmureanu, Alexandru and Lee, En-Jui},
   title     = {{RoSE — Romanian SEismic Dataset Toolkit}},
   year      = 2026,
-  version   = {v0.7.0},
+  version   = {v0.8.0},
   publisher = {Zenodo},
   doi       = {10.5281/zenodo.20250669},
   url       = {https://doi.org/10.5281/zenodo.20250669}
