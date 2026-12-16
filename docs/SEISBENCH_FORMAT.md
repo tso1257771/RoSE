@@ -182,7 +182,7 @@ the sources of the sensitivities.
 | `source_catalog` | Adopted solution: `hypoDD`, `ADLoc` or `bulletin` (the NIEP bulletin origin) |
 | `source_magnitude`, `source_magnitude_type` | Preferred magnitude: the ROMPLUS ML, or the NIEP ML where ROMPLUS gives none. The type is `ml`. Both are empty for the 77 events with neither (456 traces) |
 | `source_magnitude_author` | Catalogue of `source_magnitude`: `ROMPLUS` (216,396 traces) or `NIEP` (5,581). Empty without a magnitude (456) |
-| `source_ml_romplus`, `source_mw_romplus` | ML and Mw of the ROMPLUS catalog ([`MAGNITUDES.md`](MAGNITUDES.md#bulletin-columns)) |
+| `source_ml_romplus`, `source_mw_romplus` | ML and Mw of the ROMPLUS catalog ([Magnitudes](#magnitudes)) |
 | `source_ml_niep`, `source_mw_niep` | ML of the NIEP analyst bulletin and Mw of the NIEP FDSN event service |
 | `source_gap_deg` | Azimuthal gap at the adopted hypocenter |
 | `source_tres_mae_s`, `source_tres_medae_s` | Mean and median of \|`TRes`\| over the event's picks that have a residual, s |
@@ -273,7 +273,7 @@ hypoDD solution and its errors.
 | `event_index` | | Event, `YYYY_NNNNNNN`: the year and the original ROMPLUS event id. `source_id` of the metadata, `trace_reference_event_id` of the noise metadata |
 | `time`, `latitude`, `longitude`, `depth` | UTC, deg, deg, km | Adopted hypocenter (`source_origin_time`, `source_latitude_deg`, `source_longitude_deg`, `source_depth_km` of the metadata). Relocated depths are below sea level |
 | `source` | | Adopted solution: `hypoDD` (15,282 events), `ADLoc` (770) or `bulletin` (3,178), the NIEP bulletin origin |
-| `ML_ROMPLUS`, `Mw_ROMPLUS` | | ML and Mw of the ROMPLUS catalog |
+| `ML_ROMPLUS`, `Mw_ROMPLUS` | | ML and Mw of the ROMPLUS catalog ([Magnitudes](#magnitudes)) |
 | `ML_NIEP`, `Mw_NIEP` | | ML of the NIEP analyst bulletin and Mw of the NIEP FDSN event service |
 | `Nsta`, `Npha` | | Number of distinct station codes with a pick row of the event, and number of its pick rows (with or without a residual) |
 | `gap` | deg | Azimuthal gap at the adopted hypocenter |
@@ -328,6 +328,31 @@ The error of the adopted hypocenter is `ER*_hypoDD` where `source` is
 `hypoDD`, `ER*_ADLoc` where it is `ADLoc`, and the bulletin errors
 `raw_time_err` to `raw_depth_err` where it is `bulletin`.
 Neither method's errors include the error of the velocity model.
+
+### Magnitudes
+
+| Column | Meaning |
+|---|---|
+| `ML_ROMPLUS`, `Mw_ROMPLUS` | ML and Mw of the ROMPLUS file `romplus.txt` published by NIEP, updated 2026-08-24 (18,295 of 19,230 events) |
+| `ML_NIEP` | ML of the NIEP analyst bulletin (19,076 events) |
+| `Mw_NIEP` | Mw of the NIEP FDSN event service (118 events from 2017 to 2020, all with ROMPLUS values) |
+
+A ROMPLUS row is given to the event with the same bulletin origin time (to
+0.01 s) and epicentre (17,918 events). An event left over takes the closest
+unused row within 5 s and 0.3 degrees (377 events). No row is given to two
+events. In 43 of the 45 pairs of events that are one earthquake entered twice,
+only one event has ROMPLUS magnitudes
+([Earthquakes entered twice](#earthquakes-entered-twice)).
+
+The preferred magnitude `source_magnitude` of the metadata is the ROMPLUS ML,
+or the NIEP ML for the 858 events that ROMPLUS does not list.
+`source_magnitude_author` names the bulletin. 77 events have no magnitude.
+
+The NIEP ML equals the ROMPLUS ML in 17,224 of the 18,218 events that have
+both, and differs by more than 0.1 in 91. The two Mw columns differ: in the 118
+events with both, NIEP Mw and ROMPLUS Mw differ by 0.48 in the median and by
+up to 1.44. ROMPLUS gives the same value for ML and Mw in 962 events, so
+`Mw_ROMPLUS` is not an independent moment magnitude.
 
 ## Pick table
 
@@ -788,7 +813,7 @@ another station code on the same stream (102 labels on 62 traces).
 table, `Mw` and `ML` in the pick table, and `source_mw`, `source_mw_sigma`,
 `source_mw_quality`, `source_mw_nstations`, `source_mw_fc_hz`, `source_ml`,
 `source_ml_nstations`, `source_ml_warning` and `source_magnitude_uncertainty`
-in the metadata ([`MAGNITUDES.md`](MAGNITUDES.md)). Their integer fields are
+in the metadata. Their integer fields are
 `-1` when the event has no magnitude on that scale, also in the noise rows.
 `source_magnitude_type` is `mw` where a moment magnitude was measured,
 otherwise `ml`, and empty if neither. The magnitudes of version 4 are computed
@@ -796,9 +821,7 @@ from the repaired waveforms.
 
 **Version 5.** `source_magnitude` is the ROMPLUS ML, or the NIEP ML where
 ROMPLUS gives none. `rose_stationxml.zip` no longer has
-`_merged_for_sourcespec.xml`, a merge of the station files made for the Mw
-calculation, which `magnitudes/mw/sourcespec/run_sourcespec.py` writes when it
-is missing. The noise windows of versions 3 to 5 include two IU.ANTO windows,
+`_merged_for_sourcespec.xml`. The noise windows of versions 3 to 5 include two IU.ANTO windows,
 whose horizontal channels BH1 and BH2 (196° and 286°) are stored as E and N.
 In 29 of their noise windows `trace_status_physical` differs from the
 earthquake traces of the same station and band, and `station_region` is empty

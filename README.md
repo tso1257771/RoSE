@@ -25,8 +25,8 @@ fine-tune `seisbench.models.EQTransformer` and `PhaseNet` on RoSE, three
 published phase picker checkpoints (`phase_picking/models/`) with loaders
 (`rose.load_eqt_rose`, `load_phasenet_rose`, `load_redpan_tf60`), the benchmark
 tables (`phase_picking/results/`) and the code that produces them
-(`phase_picking/benchmark/`), the magnitude scales (`magnitudes/`), and the
-relocation steps that build the release tables (`relocation/`).
+(`phase_picking/benchmark/`), and the relocation steps that build the
+release tables (`relocation/`).
 
 ---
 
@@ -42,9 +42,6 @@ relocation steps that build the release tables (`relocation/`).
 | **Fine-tune EQT / PhaseNet on RoSE**              | [Training & benchmarking](#training--benchmarking) below + `phase_picking/training/` |
 | Run a single picker on RoSE / STEAD                | `phase_picking/benchmark/bench_pickers_rose.py`, `bench_stead_test.py` |
 | Build the SeisBench bundle from the native HDF5    | [`docs/DATASET.md`](docs/DATASET.md#native-hdf5-schema) + `rose.convert.convert_all` |
-| **Pick which magnitude to use**                    | [`docs/MAGNITUDES.md`](docs/MAGNITUDES.md) |
-| Apply the released magnitude scale to another earthquake | `rose.magnitudes` — see [`magnitudes/README.md`](magnitudes/README.md) |
-| Reproduce the magnitude calibration tables         | `ROMANIA_ROOT=… bash magnitudes/regenerate_magnitudes.sh` (needs the driver inputs, which are not published; see [`magnitudes/README.md`](magnitudes/README.md#rerunning-the-drivers)) |
 | Reproduce the relocated catalogue (ADLoc, station terms, hypoDD) | `bash relocation/run_all.sh` — see [`relocation/README.md`](relocation/README.md) (needs the data record and QuakeConsensus) |
 | Remake the figures, Table 3 and the text numbers of the dataset paper | `bash paper/run_all.sh` — see [`paper/README.md`](paper/README.md) (needs the data record) |
 | Deposit or update the Zenodo records                | [`docs/ZENODO.md`](docs/ZENODO.md) |
@@ -277,16 +274,11 @@ push and PR (the badge at the top reflects current status).
 ```
 RoSE/                              # ── the RoSE software toolkit
 ├── rose/                          # the importable package: RoSE loader · convert · qc · splits
-│   │                              #   + the picker loaders (pickers.load_*, checkpoint_io, redpan_inference/)
-│   └── magnitudes/                #   the released Mw and ML scales (+ the two vendored measurement packages)
-├── docs/                          # DATASET.md (content), SEISBENCH_FORMAT.md (files, columns), MAGNITUDES.md, ZENODO.md
+│                                  #   + the picker loaders (pickers.load_*, checkpoint_io, redpan_inference/)
+├── docs/                          # DATASET.md (content), SEISBENCH_FORMAT.md (files, columns), ZENODO.md
 ├── examples/                      # 01, 02, 03, 04 — runnable tutorials
 ├── tests/                         # pytest unit tests
 ├── stationxml_sources/sc3ml_niep/ # SeisComP SC3ML → FDSN StationXML helper
-├── magnitudes/                    # ── the magnitude calibration: the tables, the drivers that made them
-│   ├── calibration/               #   every coefficient of both scales, with its standard error
-│   ├── ml/                        #   local magnitude drivers + README (the method)
-│   └── mw/                        #   moment magnitude drivers + README (the method)
 ├── relocation/                    # ── the relocation of the catalogue (ADLoc, station terms, hypoDD) and the release tables
 ├── paper/                         # ── the figures, Table 3 and the text numbers of the dataset paper
 ├── phase_picking/                 # ── the phase-picking extension (built on the `rose` API + SeisBench)
@@ -370,8 +362,7 @@ cards: [`phase_picking/models/README.md`](phase_picking/models/README.md).
 `redpan_tf60/train.hdf5` is the published `REDPAN_60s_240107` checkpoint.
 [RED-PAN-Motion](https://github.com/tso1257771/RED-PAN-Motion) (MIT) has a
 PyTorch implementation of the same architecture and the converter named in
-[Use the published pickers](#use-the-published-pickers). The amplitude window
-of the measured magnitudes comes from the same package.
+[Use the published pickers](#use-the-published-pickers).
 
 ---
 

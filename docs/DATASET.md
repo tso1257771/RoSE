@@ -39,7 +39,7 @@ split is set per event, so all traces of one event share a split
 |---|---|
 | Bulletin origins | The NIEP analyst bulletin of 2014 to 2024, kept in the `raw_*` columns. For most events they equal the origins of the ROMPLUS catalog file updated 2026-08-24 |
 | Hypocenters | Located with ADLoc and station terms and relocated with hypoDD on a 1D model ([`relocation/README.md`](../relocation/README.md)). The other 3,178 events keep the bulletin origin |
-| Magnitudes | ML and Mw of the ROMPLUS catalog and of NIEP, side by side ([`MAGNITUDES.md`](MAGNITUDES.md)) |
+| Magnitudes | ML and Mw of the ROMPLUS catalog and of NIEP, side by side ([Magnitudes](SEISBENCH_FORMAT.md#magnitudes)) |
 | Analyst picks | Supplied separately by Alexandru Mărmureanu for this study. They are not part of ROMPLUS |
 | Repicks | RED-PAN-60s, searched within 3 s (P) and 5 s (S) of the analyst pick, or of the theoretical arrival (NonLinLoc, 3D model) when the analyst phase is missing. The label is the time with the higher SNR, and a theoretical time is never used ([Pick table](SEISBENCH_FORMAT.md#pick-table)) |
 | Waveforms | The catalog SAC archive, resampled to 100 Hz on one time axis per station ([Alignment and resampling](#alignment-and-resampling)) |

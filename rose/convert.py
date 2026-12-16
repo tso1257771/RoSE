@@ -463,7 +463,7 @@ def convert_year(
         ``trace_sensitivity_{e,n,z}`` columns.
     :param stations_csv: Optional station CSV for lat/lon/elev enrichment.
     :param catalog_csv: Optional event catalog CSV supplying the released
-        magnitudes. Defaults to the catalog shipped with this repository.
+        magnitudes. Defaults to ``data/Enhanced_ROMPLUS_catalog.csv``.
     :param physical_h5: Optional companion ``*_physical.h5`` to harvest
         per-component sensitivity values and response status.
     :param bucket_size: Bucket size for the SeisBench writer.

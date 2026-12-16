@@ -89,12 +89,10 @@ jobs:
         # `--output-format=github` annotates each lint hit on the
         # relevant source line in the PR's "Files changed" tab.
         run: |
-          ruff check rose/ tests/ examples/ tools/ seisbench_compat/ phase_picking/ magnitudes/ --output-format=github
+          ruff check rose/ tests/ examples/ seisbench_compat/ phase_picking/ relocation/ paper/ --output-format=github
 
       - name: pytest
         # `-q` for quieter output, `--tb=short` for compact tracebacks.
         # `--strict-markers` catches typos in @pytest.mark.* decorators.
         run: |
           pytest tests/ -q --tb=short --strict-markers
-          # The published docstring examples are part of the documentation.
-          pytest --doctest-modules rose/magnitudes -q

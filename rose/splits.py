@@ -20,8 +20,7 @@ Three helpers:
 Default proportions: 70 % train / 15 % val / 15 % test. These helpers return the
 RED-PAN split vocabulary (``"train"`` / ``"val"`` / ``"test"``); SeisBench uses
 ``"dev"`` for the validation split, so callers must remap ``"val" -> "dev"``
-(``phase_picking/training/build_rose_split_index.py`` and
-``tools/repair_archive_metadata.py`` do this). The released metadata write
+(``phase_picking/training/build_rose_split_index.py`` does this). The released metadata write
 ``dev`` from data version 8 and wrote ``val`` in versions 1 to 7.
 """
 

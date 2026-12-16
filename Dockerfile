@@ -45,9 +45,6 @@ WORKDIR /app
 ARG TORCH_VARIANT=cpu
 COPY pyproject.toml requirements.txt README.md ./
 COPY rose ./rose
-# The magnitude calibration tables. pyproject.toml packages them, so the
-# install below fails without them, and rose.magnitudes reads them.
-COPY magnitudes/calibration ./magnitudes/calibration
 
 RUN if [ "${TORCH_VARIANT}" = "cuda" ]; then \
         uv pip install --system -e ".[cuda]" ; \

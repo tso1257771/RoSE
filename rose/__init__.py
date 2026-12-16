@@ -8,11 +8,8 @@ try:
 except PackageNotFoundError:  # run from a checkout that is not installed
     __version__ = "0.7.0"     # keep equal to the version in pyproject.toml
 
-# Resolved on first use. Loading the dataset and the pickers needs SeisBench,
-# ObsPy and h5py, while rose.magnitudes needs only NumPy, pandas, SciPy and odrpack.
-# Importing those eagerly here would make `import rose.magnitudes` fail in an
-# environment that has no SeisBench, which is the environment someone checking
-# a published magnitude is most likely to be in.
+# Resolved on first use, so that `rose.qc` and `rose.splits` import without
+# SeisBench, ObsPy and h5py.
 _LAZY = {
     "RoSE": ".dataset",
     "convert_year": ".convert",
@@ -20,7 +17,6 @@ _LAZY = {
     "load_eqt_rose": ".pickers",
     "load_phasenet_rose": ".pickers",
     "load_redpan_tf60": ".pickers",
-    "magnitudes": None,
     "qc": None,
     "splits": None,
 }
@@ -32,7 +28,6 @@ __all__ = [
     "load_eqt_rose",
     "load_phasenet_rose",
     "load_redpan_tf60",
-    "magnitudes",
     "qc",
     "splits",
     "__version__",
@@ -50,9 +45,6 @@ def __getattr__(name):
             value = getattr(import_module(where, __name__), name)
     except ImportError as exc:
         # Only the dataset and picker names need SeisBench, ObsPy and h5py.
-        # rose.magnitudes, qc and splits can fail for their own reasons, and
-        # telling the reader to install a picker stack would send them after
-        # the wrong package.
         if where is None:
             raise
         missing = getattr(exc, "name", None) or "a dependency"
