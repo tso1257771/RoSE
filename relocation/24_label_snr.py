@@ -12,7 +12,7 @@ empty when no value), reason (no_label, outside, window, no_component, not_finit
 ratio_z, ratio_n, ratio_e, left_out_z, left_out_n, left_out_e. Chunks already written are skipped, so the step can
 be resumed. --chunks limits the chunks (for a first test).
 
-Usage: 24_label_snr.py --release DIR --out DIR [--chunks 2024b ...] [--workers 6]
+Usage: 24_label_snr.py --release DIR --out DIR [--chunks 2024 ...] [--workers 6]
 """
 import argparse
 import sys

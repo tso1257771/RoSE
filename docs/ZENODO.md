@@ -134,9 +134,9 @@ absolute deviation.
   the channel epochs before 2017-10-05 had one.
 
 **Version 9.** The traces of the chunks `{YEAR}b` are in the chunks `{YEAR}`,
-after the traces that were there. The 3,234 traces have a new `trace_name` and
-`trace_chunk` in the metadata, and the new `trace_chunk` in
-`rose_trace_flags.csv`. Every other value and the order of the traces are those
+after the traces that were there. The 3,234 traces have a new `trace_chunk` in
+the metadata and in `rose_trace_flags.csv`, and all but five of them have a new
+`trace_name`. Every other value and the order of the traces are those
 of version 8. Join the two versions on
 `trace_name_original`. The noise files, the event table, the pick table, the
 station files and `rose_channel_epochs.csv` are the files of version 8.
